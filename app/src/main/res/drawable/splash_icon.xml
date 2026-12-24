@@ -1,0 +1,21 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:tint="@color/splash_glyph"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:translateX="29.4"
+        android:translateY="29.4"
+        android:scaleX="2.05"
+        android:scaleY="2.05">
+        <!-- Path 1 (body): Outer vinyl disc ring -->
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M13,2.050 A10,10 0 1,1 11,2.050 L11,4.063 A8,8 0 1,0 13,4.063 Z" />
+        <!-- Path 2 (note): Inner music note stem & notehead -->
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M13,2.050 A10,10 0 0,1 15,2.461 L15,12 A3,3 0 1,1 13,9.172 L13,2.050 Z" />
+    </group>
+</vector>

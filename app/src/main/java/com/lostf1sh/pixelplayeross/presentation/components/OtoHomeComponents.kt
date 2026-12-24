@@ -1,0 +1,1324 @@
+package com.lostf1sh.pixelplayeross.presentation.components
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.automirrored.rounded.TrendingUp
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.Cast
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Menu
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil.size.Size
+import com.lostf1sh.pixelplayeross.R
+import com.lostf1sh.pixelplayeross.data.model.Album
+import com.lostf1sh.pixelplayeross.data.model.Artist
+import com.lostf1sh.pixelplayeross.data.model.Song
+import com.lostf1sh.pixelplayeross.ui.theme.LocalPixelPlayerDarkTheme
+import java.time.LocalTime
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlinx.collections.immutable.ImmutableList
+
+private val OtoMixCardWidth = 190.dp
+private val OtoMixCardHeight = 250.dp
+private val OtoRecentSongTileWidth = 188.dp
+private val OtoAlbumCardSize = 158.dp
+private val OtoArtistAvatarSize = 144.dp
+private val OtoCompactArtSize = Size(240, 240)
+private val OtoAlbumArtSize = Size(420, 420)
+
+/**
+ * Floating pill search bar matching Oto Music's Home header:
+ * menu button on the left, "Search your music" prompt in the center, audio output / cast on the right.
+ */
+@Composable
+fun OtoHomeSearchBar(
+    onMenuClick: () -> Unit,
+    onSearchClick: () -> Unit,
+    onAudioOutputClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .height(54.dp)
+            .clip(CircleShape)
+            .clickable(onClick = onSearchClick),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        tonalElevation = 2.dp
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onMenuClick) {
+                Icon(
+                    imageVector = Icons.Rounded.Menu,
+                    contentDescription = stringResource(R.string.sidebar_open),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Text(
+                text = stringResource(R.string.home_oto_search_placeholder),
+                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.86f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 4.dp)
+            )
+            IconButton(onClick = onAudioOutputClick) {
+                Icon(
+                    imageVector = Icons.Rounded.Cast,
+                    contentDescription = stringResource(R.string.home_oto_cast_cd),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Four tinted circular quick-action shortcuts matching Oto Music:
+ * History, Favorites, Most played, and Shuffle.
+ */
+@Composable
+fun OtoQuickActionsRow(
+    onHistoryClick: () -> Unit,
+    onFavoritesClick: () -> Unit,
+    onMostPlayedClick: () -> Unit,
+    onMostPlayedLongClick: () -> Unit,
+    onShuffleClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val isDark = LocalPixelPlayerDarkTheme.current
+
+    val historyBg = if (isDark) Color(0xFF193152) else Color(0xFFDCE8FF)
+    val historyIcon = if (isDark) Color(0xFF8AB4F8) else Color(0xFF1A4B94)
+
+    val favoritesBg = if (isDark) Color(0xFF4D1D34) else Color(0xFFFCE0EC)
+    val favoritesIcon = if (isDark) Color(0xFFF48FB1) else Color(0xFFA3245C)
+
+    val mostPlayedBg = if (isDark) Color(0xFF44340C) else Color(0xFFFFF0C2)
+    val mostPlayedIcon = if (isDark) Color(0xFFFFD54F) else Color(0xFF8A6100)
+
+    val shuffleBg = if (isDark) Color(0xFF0F4636) else Color(0xFFD2F5E7)
+    val shuffleIcon = if (isDark) Color(0xFF69F0AE) else Color(0xFF0B6B4F)
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        OtoQuickActionItem(
+            label = stringResource(R.string.home_oto_action_history),
+            icon = Icons.Rounded.History,
+            containerColor = historyBg,
+            iconTint = historyIcon,
+            onClick = onHistoryClick,
+            modifier = Modifier.weight(1f)
+        )
+        OtoQuickActionItem(
+            label = stringResource(R.string.home_oto_action_favorites),
+            icon = Icons.Rounded.FavoriteBorder,
+            containerColor = favoritesBg,
+            iconTint = favoritesIcon,
+            onClick = onFavoritesClick,
+            modifier = Modifier.weight(1f)
+        )
+        OtoQuickActionItem(
+            label = stringResource(R.string.home_oto_action_most_played),
+            icon = Icons.AutoMirrored.Rounded.TrendingUp,
+            containerColor = mostPlayedBg,
+            iconTint = mostPlayedIcon,
+            onClick = onMostPlayedClick,
+            onLongClick = onMostPlayedLongClick,
+            modifier = Modifier.weight(1f)
+        )
+        OtoQuickActionItem(
+            label = stringResource(R.string.home_oto_action_shuffle),
+            icon = Icons.Rounded.Shuffle,
+            containerColor = shuffleBg,
+            iconTint = shuffleIcon,
+            onClick = onShuffleClick,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun OtoQuickActionItem(
+    label: String,
+    icon: ImageVector,
+    containerColor: Color,
+    iconTint: Color,
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Surface(
+            modifier = Modifier
+                .size(56.dp)
+                .clip(CircleShape)
+                .combinedClickable(
+                    onClick = onClick,
+                    onLongClick = onLongClick
+                ),
+            shape = CircleShape,
+            color = containerColor
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = label,
+                    tint = iconTint,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontSize = 12.5.sp,
+                fontWeight = FontWeight.Normal
+            ),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+/**
+ * Horizontal carousel of Oto Music's signature tall gradient editorial mix cards:
+ * Time-of-day Mix (with live analog clock artwork), Rediscover (with vinyl artwork), and Your Mix.
+ */
+@Composable
+fun OtoFeaturedMixesCarousel(
+    hasDailyMix: Boolean,
+    hasRediscover: Boolean,
+    hasYourMix: Boolean,
+    onTimeOfDayMixClick: () -> Unit,
+    onRediscoverClick: () -> Unit,
+    onYourMixClick: () -> Unit,
+    cardWidth: Dp = OtoMixCardWidth,
+    modifier: Modifier = Modifier
+) {
+    val currentTime = remember { LocalTime.now() }
+    val timeOfDayTitleRes = remember(currentTime.hour) {
+        when (currentTime.hour) {
+            in 5..11 -> R.string.home_oto_mix_morning
+            in 12..16 -> R.string.home_oto_mix_afternoon
+            in 17..20 -> R.string.home_oto_mix_evening
+            else -> R.string.home_oto_mix_late_night
+        }
+    }
+
+    LazyRow(
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        if (hasDailyMix) {
+            item(key = "oto_mix_time_of_day", contentType = "oto_mix_card") {
+                OtoEditorialMixCard(
+                    eyebrow = stringResource(R.string.home_oto_mix_for_this_hour),
+                    title = stringResource(timeOfDayTitleRes),
+                    gradientColors = listOf(
+                        Color(0xFF5D3C36),
+                        Color(0xFF422824),
+                        Color(0xFF261716)
+                    ),
+                    accentColor = Color(0xFFEBCBC5),
+                    onClick = onTimeOfDayMixClick,
+                    cardWidth = cardWidth,
+                    artwork = {
+                        ClockMixArtwork(
+                            hour = currentTime.hour,
+                            minute = currentTime.minute,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                )
+            }
+        }
+
+        if (hasRediscover) {
+            item(key = "oto_mix_rediscover", contentType = "oto_mix_card") {
+                OtoEditorialMixCard(
+                    eyebrow = stringResource(R.string.home_oto_mix_from_your_past),
+                    title = stringResource(R.string.home_oto_mix_rediscover),
+                    gradientColors = listOf(
+                        Color(0xFF493B5B),
+                        Color(0xFF322741),
+                        Color(0xFF1C1626)
+                    ),
+                    accentColor = Color(0xFFD9CBEB),
+                    onClick = onRediscoverClick,
+                    cardWidth = cardWidth,
+                    artwork = {
+                        VinylMixArtwork(modifier = Modifier.fillMaxSize())
+                    }
+                )
+            }
+        }
+
+        if (hasYourMix) {
+            item(key = "oto_mix_your_mix", contentType = "oto_mix_card") {
+                OtoEditorialMixCard(
+                    eyebrow = stringResource(R.string.home_oto_mix_made_for_you),
+                    title = stringResource(R.string.home_oto_mix_your_mix),
+                    gradientColors = listOf(
+                        Color(0xFF25484E),
+                        Color(0xFF1A3338),
+                        Color(0xFF112126)
+                    ),
+                    accentColor = Color(0xFFBEE3E8),
+                    onClick = onYourMixClick,
+                    cardWidth = cardWidth,
+                    artwork = {
+                        PulseRingsMixArtwork(modifier = Modifier.fillMaxSize())
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun OtoEditorialMixCard(
+    eyebrow: String,
+    title: String,
+    gradientColors: List<Color>,
+    accentColor: Color,
+    onClick: () -> Unit,
+    cardWidth: Dp,
+    artwork: @Composable () -> Unit
+) {
+    val cardShape = RoundedCornerShape(24.dp)
+    Box(
+        modifier = Modifier
+            .width(cardWidth)
+            .height(OtoMixCardHeight)
+            .clip(cardShape)
+            .background(
+                brush = Brush.linearGradient(
+                    colors = gradientColors,
+                    start = Offset(0f, 0f),
+                    end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY)
+                )
+            )
+            .clickable(onClick = onClick)
+    ) {
+        // Decorative graphic bleeding past the right edge, matching Oto Music.
+        artwork()
+
+        // Subtle bottom scrim so text stays effortlessly crisp over bright illustrations.
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        0.0f to Color.Transparent,
+                        0.52f to Color.Transparent,
+                        1.0f to Color.Black.copy(alpha = 0.34f)
+                    )
+                )
+        )
+
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(start = 18.dp, end = 16.dp, bottom = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(5.dp)
+                        .clip(CircleShape)
+                        .background(accentColor)
+                )
+                Text(
+                    text = eyebrow,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 10.5.sp,
+                        letterSpacing = 1.15.sp,
+                        fontWeight = FontWeight.Medium
+                    ),
+                    color = accentColor.copy(alpha = 0.92f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineSmall.copy(
+                    fontSize = 25.sp,
+                    lineHeight = 29.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-0.3).sp
+                ),
+                color = Color.White,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun ClockMixArtwork(
+    hour: Int,
+    minute: Int,
+    modifier: Modifier = Modifier
+) {
+    Canvas(modifier = modifier) {
+        val radius = size.width * 0.36f
+        val center = Offset(size.width * 0.78f, size.height * 0.38f)
+
+        // Soft glow behind dial
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(Color(0x55F9D5CE), Color.Transparent),
+                center = center,
+                radius = radius * 1.45f
+            ),
+            radius = radius * 1.45f,
+            center = center
+        )
+
+        // Blush-peach clock face
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    Color(0xFFFEEBE7),
+                    Color(0xFFF2D2CC),
+                    Color(0xFFD6ADA5)
+                ),
+                center = Offset(center.x - radius * 0.25f, center.y - radius * 0.25f),
+                radius = radius * 1.5f
+            ),
+            radius = radius,
+            center = center
+        )
+
+        // Subtle hour tick dots
+        val dotDistance = radius * 0.82f
+        val dotColor = Color(0x453A2320)
+        for (i in 0 until 12) {
+            val angleRad = (i * 30.0 - 90.0) * PI / 180.0
+            val dotCenter = Offset(
+                x = center.x + (cos(angleRad) * dotDistance).toFloat(),
+                y = center.y + (sin(angleRad) * dotDistance).toFloat()
+            )
+            drawCircle(
+                color = dotColor,
+                radius = if (i % 3 == 0) 2.2.dp.toPx() else 1.3.dp.toPx(),
+                center = dotCenter
+            )
+        }
+
+        // Hour & minute hands reflecting the real current time
+        val hourAngleDeg = ((hour % 12) + minute / 60f) * 30f - 90f
+        val minuteAngleDeg = minute * 6f - 90f
+        val hourRad = hourAngleDeg * PI / 180.0
+        val minuteRad = minuteAngleDeg * PI / 180.0
+        val handColor = Color(0xFF3A2421)
+
+        drawLine(
+            color = handColor,
+            start = center,
+            end = Offset(
+                x = center.x + (cos(hourRad) * radius * 0.44f).toFloat(),
+                y = center.y + (sin(hourRad) * radius * 0.44f).toFloat()
+            ),
+            strokeWidth = 2.6.dp.toPx(),
+            cap = StrokeCap.Round
+        )
+        drawLine(
+            color = handColor.copy(alpha = 0.9f),
+            start = center,
+            end = Offset(
+                x = center.x + (cos(minuteRad) * radius * 0.66f).toFloat(),
+                y = center.y + (sin(minuteRad) * radius * 0.66f).toFloat()
+            ),
+            strokeWidth = 1.8.dp.toPx(),
+            cap = StrokeCap.Round
+        )
+        drawCircle(
+            color = handColor,
+            radius = 3.dp.toPx(),
+            center = center
+        )
+    }
+}
+
+@Composable
+private fun VinylMixArtwork(modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        val radius = size.width * 0.56f
+        val center = Offset(size.width * 0.92f, size.height * 0.56f)
+
+        // Soft lavender glow
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(Color(0x40E6D9F7), Color.Transparent),
+                center = center,
+                radius = radius * 1.25f
+            ),
+            radius = radius * 1.25f,
+            center = center
+        )
+
+        // Porcelain-lavender vinyl disc
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    Color(0xFFF6F0FC),
+                    Color(0xFFE7DBF4),
+                    Color(0xFFCBBBD9)
+                ),
+                center = Offset(center.x - radius * 0.25f, center.y - radius * 0.2f),
+                radius = radius * 1.4f
+            ),
+            radius = radius,
+            center = center
+        )
+
+        // Concentric micro-grooves
+        val grooveStroke = 1.dp.toPx()
+        val grooveFractions = floatArrayOf(0.90f, 0.82f, 0.74f, 0.66f, 0.58f, 0.50f, 0.42f)
+        for (fraction in grooveFractions) {
+            drawCircle(
+                color = Color(0x22433359),
+                radius = radius * fraction,
+                center = center,
+                style = Stroke(width = grooveStroke)
+            )
+        }
+
+        // Inner label ring & spindle hole
+        drawCircle(
+            color = Color(0xFFEBE2F6),
+            radius = radius * 0.28f,
+            center = center
+        )
+        drawCircle(
+            color = Color(0x334A3861),
+            radius = radius * 0.28f,
+            center = center,
+            style = Stroke(width = 1.2.dp.toPx())
+        )
+        drawCircle(
+            color = Color(0xFF211A2B),
+            radius = radius * 0.11f,
+            center = center
+        )
+        drawCircle(
+            color = Color(0xFFEEE8F7),
+            radius = radius * 0.032f,
+            center = center
+        )
+    }
+}
+
+@Composable
+private fun PulseRingsMixArtwork(modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        val radius = size.width * 0.52f
+        val center = Offset(size.width * 0.88f, size.height * 0.44f)
+
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(Color(0x45B2E6EC), Color.Transparent),
+                center = center,
+                radius = radius * 1.35f
+            ),
+            radius = radius * 1.35f,
+            center = center
+        )
+
+        val ringFractions = floatArrayOf(1.0f, 0.78f, 0.56f, 0.34f)
+        ringFractions.forEachIndexed { index, frac ->
+            val alpha = 0.22f + index * 0.14f
+            drawCircle(
+                color = Color(0xFFD6F1F4).copy(alpha = alpha),
+                radius = radius * frac,
+                center = center,
+                style = Stroke(width = (2.4f - index * 0.3f).dp.toPx())
+            )
+        }
+        drawCircle(
+            color = Color(0xFFDDF5F7).copy(alpha = 0.85f),
+            radius = radius * 0.14f,
+            center = center
+        )
+    }
+}
+
+/**
+ * Clean Oto Music section header: bold left title + subtle right arrow button.
+ */
+@Composable
+fun OtoSectionHeader(
+    title: String,
+    onActionClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(start = 18.dp, end = 8.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleLarge.copy(
+                fontSize = 21.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-0.25).sp
+            ),
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        IconButton(onClick = onActionClick) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                contentDescription = stringResource(R.string.home_oto_see_all_cd),
+                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.86f),
+                modifier = Modifier.size(22.dp)
+            )
+        }
+    }
+}
+
+/**
+ * 2-row horizontally scrollable grid of compact rounded song tiles matching
+ * Oto Music's "Recently added songs" shelf.
+ */
+@Composable
+fun OtoRecentlyAddedSection(
+    songs: ImmutableList<Song>,
+    currentSongId: String?,
+    onSongClick: (Song) -> Unit,
+    onSongLongClick: (Song) -> Unit,
+    onSeeAllClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val visibleSongs = remember(songs) { songs.take(20) }
+    if (visibleSongs.isEmpty()) return
+
+    val columns = remember(visibleSongs) { visibleSongs.chunked(2) }
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        OtoSectionHeader(
+            title = stringResource(R.string.home_oto_recently_added_songs),
+            onActionClick = onSeeAllClick
+        )
+
+        LazyRow(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            items(
+                items = columns,
+                key = { column -> column.joinToString(separator = "_") { it.id } },
+                contentType = { "oto_recent_song_column" }
+            ) { columnSongs ->
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    columnSongs.forEach { song ->
+                        OtoCompactSongTile(
+                            song = song,
+                            isCurrentSong = currentSongId == song.id,
+                            onClick = { onSongClick(song) },
+                            onLongClick = { onSongLongClick(song) }
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun OtoCompactSongTile(
+    song: Song,
+    isCurrentSong: Boolean,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit
+) {
+    val shape = RoundedCornerShape(16.dp)
+    val containerColor = if (isCurrentSong) {
+        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f)
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerLow
+    }
+    val titleColor = if (isCurrentSong) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
+    val border = if (isCurrentSong) {
+        BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f))
+    } else {
+        null
+    }
+
+    Card(
+        modifier = Modifier
+            .width(OtoRecentSongTileWidth)
+            .clip(shape)
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onLongClick
+            ),
+        shape = shape,
+        colors = CardDefaults.cardColors(containerColor = containerColor),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = border
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            SmartImage(
+                model = song.albumArtUriString,
+                contentDescription = stringResource(R.string.cd_album_art_for_title, song.title),
+                targetSize = OtoCompactArtSize,
+                contentScale = ContentScale.Crop,
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.size(46.dp)
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    text = song.title,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontSize = 14.5.sp,
+                        fontWeight = FontWeight.Medium
+                    ),
+                    color = titleColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.height(1.dp))
+                Text(
+                    text = song.displayArtist,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Horizontal carousel of square album art cards with bottom-left quick play button
+ * and top-right overflow icon, matching Oto Music's "Recently played albums".
+ */
+@Composable
+fun OtoRecentlyPlayedAlbumsSection(
+    albums: ImmutableList<Album>,
+    onAlbumClick: (Album) -> Unit,
+    onPlayAlbumClick: (Album) -> Unit,
+    onAlbumOptionsClick: (Album) -> Unit,
+    onSeeAllClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (albums.isEmpty()) return
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        OtoSectionHeader(
+            title = stringResource(R.string.home_oto_recently_played_albums),
+            onActionClick = onSeeAllClick
+        )
+
+        LazyRow(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            items(
+                items = albums,
+                key = { it.id },
+                contentType = { "oto_album_card" }
+            ) { album ->
+                OtoAlbumCard(
+                    album = album,
+                    onClick = { onAlbumClick(album) },
+                    onPlayClick = { onPlayAlbumClick(album) },
+                    onMoreClick = { onAlbumOptionsClick(album) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun OtoAlbumCard(
+    album: Album,
+    onClick: () -> Unit,
+    onPlayClick: () -> Unit,
+    onMoreClick: () -> Unit
+) {
+    val artShape = RoundedCornerShape(18.dp)
+    Column(
+        modifier = Modifier
+            .width(OtoAlbumCardSize)
+            .clickable(onClick = onClick)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(OtoAlbumCardSize)
+                .clip(artShape)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+        ) {
+            SmartImage(
+                model = album.albumArtUriString,
+                contentDescription = stringResource(R.string.cd_album_art_for_title, album.title),
+                targetSize = OtoAlbumArtSize,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+
+            // Subtle top-right scrim to keep the overflow dots readable over light artwork.
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.radialGradient(
+                            colors = listOf(Color.Black.copy(alpha = 0.42f), Color.Transparent),
+                            center = Offset(Float.POSITIVE_INFINITY, 0f),
+                            radius = 220f
+                        )
+                    )
+            )
+
+            // Top-right 3-dot menu icon
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(6.dp)
+                    .size(30.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onMoreClick),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.MoreVert,
+                    contentDescription = stringResource(R.string.home_oto_album_options_cd),
+                    tint = Color.White,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+
+            // Bottom-left dark translucent play circle
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(10.dp)
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.56f))
+                    .clickable(onClick = onPlayClick),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.PlayArrow,
+                    contentDescription = stringResource(R.string.home_oto_play_album_cd),
+                    tint = Color.White,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = album.title,
+            style = MaterialTheme.typography.bodyLarge.copy(
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Medium
+            ),
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Spacer(modifier = Modifier.height(1.dp))
+        Text(
+            text = album.artist,
+            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+/**
+ * Horizontal carousel of circular artist avatars with clean person+note fallback,
+ * matching Oto Music's "Recent Artists".
+ */
+@Composable
+fun OtoRecentArtistsSection(
+    artists: ImmutableList<Artist>,
+    onArtistClick: (Artist) -> Unit,
+    onSeeAllClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (artists.isEmpty()) return
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        OtoSectionHeader(
+            title = stringResource(R.string.home_oto_recent_artists),
+            onActionClick = onSeeAllClick
+        )
+
+        LazyRow(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            items(
+                items = artists,
+                key = { it.id },
+                contentType = { "oto_artist_avatar" }
+            ) { artist ->
+                OtoArtistItem(
+                    artist = artist,
+                    onClick = { onArtistClick(artist) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun OtoArtistItem(
+    artist: Artist,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .width(OtoArtistAvatarSize)
+            .clickable(onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            modifier = Modifier
+                .size(OtoArtistAvatarSize)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+            contentAlignment = Alignment.Center
+        ) {
+            val imageUrl = artist.effectiveImageUrl
+            if (imageUrl != null) {
+                SmartImage(
+                    model = imageUrl,
+                    contentDescription = stringResource(R.string.cd_artist_format, artist.name),
+                    targetSize = OtoAlbumArtSize,
+                    contentScale = ContentScale.Crop,
+                    shape = CircleShape,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                // Clean Oto-style person + music note placeholder glyph
+                Box(
+                    modifier = Modifier.size(72.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Person,
+                        contentDescription = stringResource(R.string.cd_artist_format, artist.name),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.34f),
+                        modifier = Modifier
+                            .size(58.dp)
+                            .offset(x = (-8).dp)
+                    )
+                    Icon(
+                        imageVector = Icons.Rounded.MusicNote,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.34f),
+                        modifier = Modifier
+                            .size(34.dp)
+                            .align(Alignment.BottomEnd)
+                            .offset(x = (-4).dp, y = (-6).dp)
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+        Text(
+            text = artist.name,
+            style = MaterialTheme.typography.bodyLarge.copy(
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Medium
+            ),
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+/**
+ * Clean options sheet triggered from the 3-dot button on an album card.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun OtoAlbumOptionsSheet(
+    album: Album,
+    onDismiss: () -> Unit,
+    onPlayAlbum: () -> Unit,
+    onPlayNext: () -> Unit,
+    onAddToQueue: () -> Unit,
+    onOpenAlbum: () -> Unit
+) {
+    val sheetState = rememberModalSheetState()
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 24.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                SmartImage(
+                    model = album.albumArtUriString,
+                    contentDescription = album.title,
+                    contentScale = ContentScale.Crop,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.size(52.dp)
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = album.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = album.artist,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 8.dp),
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+            )
+
+            val itemColors = ListItemDefaults.colors(containerColor = Color.Transparent)
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.home_oto_play_all)) },
+                leadingContent = { Icon(Icons.Rounded.PlayArrow, contentDescription = null) },
+                colors = itemColors,
+                modifier = Modifier.clickable {
+                    onDismiss()
+                    onPlayAlbum()
+                }
+            )
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.detail_hero_play_next)) },
+                leadingContent = { Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, contentDescription = null) },
+                colors = itemColors,
+                modifier = Modifier.clickable {
+                    onDismiss()
+                    onPlayNext()
+                }
+            )
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.detail_hero_add_to_queue)) },
+                leadingContent = { Icon(Icons.AutoMirrored.Rounded.QueueMusic, contentDescription = null) },
+                colors = itemColors,
+                modifier = Modifier.clickable {
+                    onDismiss()
+                    onAddToQueue()
+                }
+            )
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.home_oto_open_album)) },
+                leadingContent = { Icon(Icons.Rounded.Album, contentDescription = null) },
+                colors = itemColors,
+                modifier = Modifier.clickable {
+                    onDismiss()
+                    onOpenAlbum()
+                }
+            )
+        }
+    }
+}
+
+/**
+ * Interactive preview bottom sheet for Rediscover and Your Mix editorial cards,
+ * letting the user inspect the curated songs, play all, shuffle, or tap any track.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun OtoMixPreviewBottomSheet(
+    title: String,
+    subtitle: String,
+    songs: ImmutableList<Song>,
+    currentSongId: String?,
+    onDismiss: () -> Unit,
+    onPlayAll: () -> Unit,
+    onShuffleAll: () -> Unit,
+    onSongClick: (Song) -> Unit
+) {
+    val sheetState = rememberModalSheetState()
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = title.replace("\n", " "),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = "$subtitle • ${stringResource(R.string.home_oto_mix_tracks_count, songs.size)}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Button(
+                    onClick = {
+                        onDismiss()
+                        onPlayAll()
+                    },
+                    modifier = Modifier.weight(1f),
+                    shape = CircleShape,
+                    enabled = songs.isNotEmpty()
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.PlayArrow,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(stringResource(R.string.home_oto_play_all))
+                }
+                FilledTonalButton(
+                    onClick = {
+                        onDismiss()
+                        onShuffleAll()
+                    },
+                    modifier = Modifier.weight(1f),
+                    shape = CircleShape,
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                    ),
+                    enabled = songs.isNotEmpty()
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Shuffle,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(stringResource(R.string.home_oto_shuffle_mix))
+                }
+            }
+
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 360.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                items(
+                    items = songs,
+                    key = { it.id }
+                ) { song ->
+                    val isCurrent = currentSongId == song.id
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(
+                                if (isCurrent) {
+                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
+                                } else {
+                                    Color.Transparent
+                                }
+                            )
+                            .clickable {
+                                onDismiss()
+                                onSongClick(song)
+                            }
+                            .padding(horizontal = 8.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        SmartImage(
+                            model = song.albumArtUriString,
+                            contentDescription = song.title,
+                            targetSize = OtoCompactArtSize,
+                            contentScale = ContentScale.Crop,
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.size(44.dp)
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = song.title,
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Medium,
+                                color = if (isCurrent) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                },
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = song.displayArtist,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

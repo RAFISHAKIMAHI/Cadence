@@ -1,0 +1,757 @@
+package com.lostf1sh.pixelplayeross.presentation.screens
+
+import androidx.activity.compose.ReportDrawnWhen
+import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.DragInteraction
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.currentStateAsState
+import androidx.media3.common.util.UnstableApi
+import androidx.navigation.NavController
+import androidx.window.core.layout.WindowSizeClass
+import com.lostf1sh.pixelplayeross.R
+import com.lostf1sh.pixelplayeross.data.model.Album
+import com.lostf1sh.pixelplayeross.data.model.LibraryTabId
+import com.lostf1sh.pixelplayeross.data.model.Song
+import com.lostf1sh.pixelplayeross.presentation.components.MiniPlayerHeight
+import com.lostf1sh.pixelplayeross.presentation.components.OtoAlbumOptionsSheet
+import com.lostf1sh.pixelplayeross.presentation.components.OtoFeaturedMixesCarousel
+import com.lostf1sh.pixelplayeross.presentation.components.OtoHomeSearchBar
+import com.lostf1sh.pixelplayeross.presentation.components.OtoMixPreviewBottomSheet
+import com.lostf1sh.pixelplayeross.presentation.components.OtoQuickActionsRow
+import com.lostf1sh.pixelplayeross.presentation.components.OtoRecentArtistsSection
+import com.lostf1sh.pixelplayeross.presentation.components.OtoRecentlyAddedSection
+import com.lostf1sh.pixelplayeross.presentation.components.OtoRecentlyPlayedAlbumsSection
+import com.lostf1sh.pixelplayeross.presentation.components.RecentlyPlayedSongOptionsSheet
+import com.lostf1sh.pixelplayeross.presentation.components.StatsOverviewCard
+import com.lostf1sh.pixelplayeross.presentation.components.player.AudioOutputBottomSheet
+import com.lostf1sh.pixelplayeross.presentation.components.rememberModalSheetState
+import com.lostf1sh.pixelplayeross.presentation.components.resolveMainScreenBottomGradientHeight
+import com.lostf1sh.pixelplayeross.presentation.navigation.Screen
+import com.lostf1sh.pixelplayeross.presentation.navigation.navigateSafely
+import com.lostf1sh.pixelplayeross.presentation.navigation.navigateSafelyReplacing
+import com.lostf1sh.pixelplayeross.presentation.navigation.navigateToTopLevelSafely
+import com.lostf1sh.pixelplayeross.presentation.recap.RecapHomeCard
+import com.lostf1sh.pixelplayeross.presentation.viewmodel.HomeOtoViewModel
+import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerViewModel
+import com.lostf1sh.pixelplayeross.presentation.viewmodel.RecapEntryViewModel
+import com.lostf1sh.pixelplayeross.presentation.viewmodel.SettingsViewModel
+import com.lostf1sh.pixelplayeross.presentation.viewmodel.StatsViewModel
+import com.lostf1sh.pixelplayeross.presentation.viewmodel.StreamingProviderLoginViewModel
+import com.lostf1sh.pixelplayeross.presentation.viewmodel.sharedPlayerViewModel
+import com.lostf1sh.pixelplayeross.ui.theme.PixelPlayerStatusBarStyle
+import com.lostf1sh.pixelplayeross.ui.theme.ShapeCache
+import java.net.URLEncoder
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
+import com.lostf1sh.pixelplayeross.data.model.HomeAlbumsSort
+import com.lostf1sh.pixelplayeross.data.model.HomeRecentlyAddedSort
+import com.lostf1sh.pixelplayeross.data.model.HomeSectionId
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+
+private const val HomeLoadingPlaceholderMinDurationMillis = 1200L
+private const val HomeScrollRestoreGraceMillis = 1_500L
+
+/** A Home song a long press opened options for, with the queue that playing it from there uses. */
+private data class HomeSongOptions(
+    val song: Song,
+    val queueSongs: ImmutableList<Song>,
+    val queueName: String,
+    val playFromLibrary: Boolean = false
+)
+
+/** Active editorial mix preview modal state (Rediscover or Your Mix). */
+private data class HomeMixPreviewSheetState(
+    val title: String,
+    val subtitle: String,
+    val songs: ImmutableList<Song>,
+    val queueName: String
+)
+
+@androidx.annotation.OptIn(UnstableApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HomeScreen(
+    navController: NavController,
+    paddingValuesParent: PaddingValues,
+    playerViewModel: PlayerViewModel = sharedPlayerViewModel(),
+    settingsViewModel: SettingsViewModel = hiltViewModel(),
+    @Suppress("UNUSED_PARAMETER")
+    streamingLoginViewModel: StreamingProviderLoginViewModel = hiltViewModel(),
+    onOpenSidebar: () -> Unit
+) {
+    val context = LocalContext.current
+    val isBenchmarkMode = remember {
+        (context as? android.app.Activity)?.intent?.getBooleanExtra("is_benchmark", false) ?: false
+    }
+    val statsViewModel: StatsViewModel = hiltViewModel()
+    val recapEntryViewModel: RecapEntryViewModel = hiltViewModel()
+    val homeOtoViewModel: HomeOtoViewModel = hiltViewModel()
+
+    val dailyMixSongs by playerViewModel.dailyMixSongs.collectAsStateWithLifecycle()
+    val curatedYourMixSongs by playerViewModel.yourMixSongs.collectAsStateWithLifecycle()
+    val homeMixPreviewSongs by playerViewModel.homeMixPreviewSongs.collectAsStateWithLifecycle()
+    val playbackHistory by playerViewModel.playbackHistory.collectAsStateWithLifecycle()
+    val otoUiState by homeOtoViewModel.uiState.collectAsStateWithLifecycle()
+    val homeStatsOverviewState by statsViewModel.homeOverviewState.collectAsStateWithLifecycle()
+    val recapHomeCard by recapEntryViewModel.homeCard.collectAsStateWithLifecycle()
+    val homeLayoutConfig by settingsViewModel.homeLayoutConfig.collectAsStateWithLifecycle()
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    val displayedRecentlyAddedSongs = remember(
+        homeMixPreviewSongs,
+        homeLayoutConfig.recentlyAddedSort,
+        homeLayoutConfig.recentlyAddedLimit
+    ) {
+        val sorted = when (homeLayoutConfig.recentlyAddedSort) {
+            HomeRecentlyAddedSort.NEWEST_FIRST ->
+                homeMixPreviewSongs.sortedByDescending { it.dateAdded }
+            HomeRecentlyAddedSort.OLDEST_FIRST ->
+                homeMixPreviewSongs.sortedBy { it.dateAdded }
+            HomeRecentlyAddedSort.TITLE_ASC ->
+                homeMixPreviewSongs.sortedBy { it.title.lowercase() }
+        }
+        sorted.take(homeLayoutConfig.recentlyAddedLimit).toImmutableList()
+    }
+
+    val displayedRecentAlbums = remember(
+        otoUiState.recentlyPlayedAlbums,
+        homeLayoutConfig.recentAlbumsSort,
+        homeLayoutConfig.recentAlbumsLimit
+    ) {
+        val sorted = when (homeLayoutConfig.recentAlbumsSort) {
+            HomeAlbumsSort.RECENTLY_PLAYED ->
+                otoUiState.recentlyPlayedAlbums
+            HomeAlbumsSort.NAME_ASC ->
+                otoUiState.recentlyPlayedAlbums.sortedBy { it.title.lowercase() }
+            HomeAlbumsSort.MOST_SONGS ->
+                otoUiState.recentlyPlayedAlbums.sortedByDescending { it.songCount }
+        }
+        sorted.take(homeLayoutConfig.recentAlbumsLimit).toImmutableList()
+    }
+
+    val yourMixSongs = remember(curatedYourMixSongs, dailyMixSongs, homeMixPreviewSongs) {
+        when {
+            curatedYourMixSongs.isNotEmpty() -> curatedYourMixSongs
+            dailyMixSongs.isNotEmpty() -> dailyMixSongs
+            else -> homeMixPreviewSongs
+        }
+    }
+
+    val hasAnyLibraryContent = yourMixSongs.isNotEmpty() ||
+        homeMixPreviewSongs.isNotEmpty() ||
+        otoUiState.recentlyPlayedAlbums.isNotEmpty() ||
+        otoUiState.recentArtists.isNotEmpty()
+
+    var homePlaceholderRefreshGeneration by rememberSaveable { mutableIntStateOf(0) }
+    var hasHomeLoadingMinimumElapsed by rememberSaveable(homePlaceholderRefreshGeneration) {
+        mutableStateOf(false)
+    }
+
+    LaunchedEffect(homePlaceholderRefreshGeneration, hasAnyLibraryContent) {
+        if (!hasAnyLibraryContent) {
+            hasHomeLoadingMinimumElapsed = false
+            delay(HomeLoadingPlaceholderMinDurationMillis)
+            hasHomeLoadingMinimumElapsed = true
+        } else {
+            hasHomeLoadingMinimumElapsed = true
+        }
+    }
+
+    // Refresh recent albums and recent artists whenever playback history updates.
+    LaunchedEffect(playbackHistory.size) {
+        if (playbackHistory.isNotEmpty()) {
+            homeOtoViewModel.refresh()
+        }
+    }
+
+    val shouldShowLoadingPlaceholder = !hasAnyLibraryContent && !hasHomeLoadingMinimumElapsed
+
+    ReportDrawnWhen {
+        hasAnyLibraryContent || hasHomeLoadingMinimumElapsed || isBenchmarkMode
+    }
+
+    val yourMixQueueName = stringResource(R.string.home_your_mix_queue_name)
+    val recentlyAddedQueueName = stringResource(R.string.home_oto_recently_added_songs)
+    val rediscoverTitle = stringResource(R.string.home_oto_mix_rediscover)
+    val rediscoverSubtitle = stringResource(R.string.home_oto_mix_rediscover_subtitle)
+    val yourMixCardTitle = stringResource(R.string.home_oto_mix_your_mix)
+    val yourMixCardSubtitle = stringResource(R.string.home_oto_mix_your_mix_subtitle)
+    val mostPlayedQueueName = stringResource(R.string.home_oto_action_most_played)
+
+    val initialCurrentSong = remember(playerViewModel) {
+        playerViewModel.stablePlayerState.value.currentSong
+    }
+    val currentSong by remember(playerViewModel.stablePlayerState) {
+        playerViewModel.stablePlayerState.map { it.currentSong }
+    }.collectAsStateWithLifecycle(initialValue = initialCurrentSong)
+
+    val bottomPadding = if (currentSong != null) MiniPlayerHeight else 0.dp
+    val navBarCompactMode by playerViewModel.navBarCompactMode.collectAsStateWithLifecycle()
+    val windowSizeClass = currentWindowAdaptiveInfo().windowSizeClass
+    val useNavigationRail = windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
+    val bottomGradientHeight = resolveMainScreenBottomGradientHeight(navBarCompactMode, useNavigationRail)
+    val statusBarTopPadding = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+
+    var showAudioOutputSheet by remember { mutableStateOf(false) }
+    var songForOptions by remember { mutableStateOf<HomeSongOptions?>(null) }
+    var albumForOptions by remember { mutableStateOf<Album?>(null) }
+    var activeMixPreviewSheet by remember { mutableStateOf<HomeMixPreviewSheetState?>(null) }
+
+    val audioOutputSheetState = rememberModalSheetState()
+    val scope = rememberCoroutineScope()
+
+    val openLibraryTab: (LibraryTabId) -> Unit = remember(playerViewModel, navController) {
+        { tabId ->
+            playerViewModel.requestLibraryTab(tabId)
+            navController.navigateToTopLevelSafely(Screen.Library.route)
+        }
+    }
+
+    val listState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
+    var savedScrollIndex by rememberSaveable { mutableIntStateOf(0) }
+    var savedScrollOffset by rememberSaveable { mutableIntStateOf(0) }
+    var needsScrollRestore by rememberSaveable { mutableStateOf(false) }
+    val lifecycleState = lifecycleOwner.lifecycle.currentStateAsState()
+    val isHomeResumed by remember(lifecycleState) {
+        derivedStateOf { lifecycleState.value.isAtLeast(Lifecycle.State.RESUMED) }
+    }
+
+    DisposableEffect(lifecycleOwner, listState) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_PAUSE) {
+                savedScrollIndex = listState.firstVisibleItemIndex
+                savedScrollOffset = listState.firstVisibleItemScrollOffset
+                needsScrollRestore = true
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    LaunchedEffect(
+        needsScrollRestore,
+        isHomeResumed,
+        hasAnyLibraryContent,
+        homeMixPreviewSongs.size,
+        otoUiState.recentlyPlayedAlbums.size,
+        otoUiState.recentArtists.size,
+        homeStatsOverviewState,
+        recapHomeCard,
+        bottomPadding
+    ) {
+        if (!needsScrollRestore || !isHomeResumed) return@LaunchedEffect
+        val totalItems = listState.layoutInfo.totalItemsCount
+        if (totalItems == 0) return@LaunchedEffect
+        val targetIndex = savedScrollIndex.coerceIn(0, (totalItems - 1).coerceAtLeast(0))
+        listState.scrollToItem(targetIndex, savedScrollOffset)
+        if (listState.firstVisibleItemIndex == savedScrollIndex &&
+            listState.firstVisibleItemScrollOffset == savedScrollOffset
+        ) {
+            needsScrollRestore = false
+        }
+    }
+
+    LaunchedEffect(needsScrollRestore, isHomeResumed) {
+        if (!needsScrollRestore || !isHomeResumed) return@LaunchedEffect
+        launch {
+            listState.interactionSource.interactions
+                .filterIsInstance<DragInteraction.Start>()
+                .first()
+            needsScrollRestore = false
+        }
+        delay(HomeScrollRestoreGraceMillis)
+        needsScrollRestore = false
+    }
+
+    PixelPlayerStatusBarStyle(color = MaterialTheme.colorScheme.background)
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                top = statusBarTopPadding + 10.dp,
+                bottom = paddingValuesParent.calculateBottomPadding() + 38.dp + bottomPadding
+            ),
+            verticalArrangement = Arrangement.spacedBy(22.dp)
+        ) {
+            // 1. Floating Pill Search Bar (scrolls naturally like Oto Music)
+            item(
+                key = "oto_search_bar",
+                contentType = "oto_search_bar"
+            ) {
+                OtoHomeSearchBar(
+                    onMenuClick = onOpenSidebar,
+                    onSearchClick = {
+                        navController.navigateSafely(Screen.Search.route)
+                    },
+                    onAudioOutputClick = {
+                        showAudioOutputSheet = true
+                    }
+                )
+            }
+
+            // Seasonal Recap card (December to mid-January, until dismissed)
+            recapHomeCard?.let { entry ->
+                item(
+                    key = "recap_home_card",
+                    contentType = "recap_home_card"
+                ) {
+                    RecapHomeCard(
+                        entry = entry,
+                        onOpen = { navController.navigateSafely(Screen.Recap.createRoute(entry.year)) },
+                        onDismiss = { recapEntryViewModel.dismissHomeCard(entry.year) },
+                        modifier = Modifier.animateItem()
+                    )
+                }
+            }
+
+            if (!hasAnyLibraryContent) {
+                if (homeLayoutConfig.isVisible(HomeSectionId.QUICK_ACTIONS)) {
+                    item(
+                        key = "oto_quick_actions",
+                        contentType = "oto_quick_actions"
+                    ) {
+                        OtoQuickActionsRow(
+                            onHistoryClick = { navController.navigateSafely(Screen.RecentlyPlayed.route) },
+                            onFavoritesClick = { navController.navigateSafely(Screen.Favorites.route) },
+                            onMostPlayedClick = { navController.navigateSafely(Screen.Stats.route) },
+                            onMostPlayedLongClick = { navController.navigateSafely(Screen.Stats.route) },
+                            onShuffleClick = { playerViewModel.shuffleAllSongs(queueName = yourMixQueueName) }
+                        )
+                    }
+                }
+                item(
+                    key = "home_empty_or_loading",
+                    contentType = "home_empty_or_loading"
+                ) {
+                    if (shouldShowLoadingPlaceholder) {
+                        HomeLoadingPlaceholder()
+                    } else {
+                        HomeEmptyPlaceholder(
+                            onRefresh = {
+                                homePlaceholderRefreshGeneration++
+                                settingsViewModel.refreshLibrary()
+                                playerViewModel.forceUpdateDailyMix()
+                                homeOtoViewModel.refresh()
+                            }
+                        )
+                    }
+                }
+            } else {
+                homeLayoutConfig.visibleSections.forEach { section ->
+                    when (section) {
+                        HomeSectionId.QUICK_ACTIONS -> {
+                            item(
+                                key = "oto_quick_actions",
+                                contentType = "oto_quick_actions"
+                            ) {
+                                OtoQuickActionsRow(
+                                    onHistoryClick = {
+                                        navController.navigateSafely(Screen.RecentlyPlayed.route)
+                                    },
+                                    onFavoritesClick = {
+                                        navController.navigateSafely(Screen.Favorites.route)
+                                    },
+                                    onMostPlayedClick = {
+                                        navController.navigateSafely(Screen.Stats.route)
+                                    },
+                                    onMostPlayedLongClick = {
+                                        val mostPlayed = otoUiState.mostPlayedSongs
+                                        if (mostPlayed.isNotEmpty()) {
+                                            playerViewModel.showAndPlaySong(
+                                                song = mostPlayed.first(),
+                                                contextSongs = mostPlayed,
+                                                queueName = mostPlayedQueueName
+                                            )
+                                        } else {
+                                            navController.navigateSafely(Screen.Stats.route)
+                                        }
+                                    },
+                                    onShuffleClick = {
+                                        playerViewModel.shuffleAllSongs(queueName = yourMixQueueName)
+                                    }
+                                )
+                            }
+                        }
+
+                        HomeSectionId.FEATURED_MIXES -> {
+                            val hasTimeMix = dailyMixSongs.isNotEmpty() || yourMixSongs.isNotEmpty()
+                            val hasRediscover = otoUiState.rediscoverSongs.isNotEmpty()
+                            val hasYourMix = yourMixSongs.isNotEmpty()
+                            if (hasTimeMix || hasRediscover || hasYourMix) {
+                                item(
+                                    key = "oto_featured_mixes",
+                                    contentType = "oto_featured_mixes"
+                                ) {
+                                    OtoFeaturedMixesCarousel(
+                                        hasDailyMix = hasTimeMix,
+                                        hasRediscover = hasRediscover,
+                                        hasYourMix = hasYourMix,
+                                        cardWidth = if (useNavigationRail) 216.dp else 190.dp,
+                                        onTimeOfDayMixClick = {
+                                            if (dailyMixSongs.isNotEmpty()) {
+                                                navController.navigateSafely(Screen.DailyMixScreen.route)
+                                            } else {
+                                                navController.navigateSafely(Screen.YourMix.route)
+                                            }
+                                        },
+                                        onRediscoverClick = {
+                                            navController.navigateSafely(Screen.RediscoverMix.route)
+                                        },
+                                        onYourMixClick = {
+                                            navController.navigateSafely(Screen.YourMix.route)
+                                        }
+                                    )
+                                }
+                            }
+                        }
+
+                        HomeSectionId.RECENTLY_ADDED -> {
+                            if (displayedRecentlyAddedSongs.isNotEmpty()) {
+                                item(
+                                    key = "oto_recently_added_songs",
+                                    contentType = "oto_recently_added_songs"
+                                ) {
+                                    OtoRecentlyAddedSection(
+                                        songs = displayedRecentlyAddedSongs,
+                                        currentSongId = currentSong?.id,
+                                        onSongClick = { song ->
+                                            playerViewModel.showAndPlaySong(
+                                                song = song,
+                                                contextSongs = displayedRecentlyAddedSongs,
+                                                queueName = recentlyAddedQueueName
+                                            )
+                                        },
+                                        onSongLongClick = { song ->
+                                            songForOptions = HomeSongOptions(
+                                                song = song,
+                                                queueSongs = displayedRecentlyAddedSongs,
+                                                queueName = recentlyAddedQueueName
+                                            )
+                                        },
+                                        onSeeAllClick = {
+                                            navController.navigateToTopLevelSafely(Screen.Songs.route)
+                                        }
+                                    )
+                                }
+                            }
+                        }
+
+                        HomeSectionId.RECENTLY_PLAYED_ALBUMS -> {
+                            if (displayedRecentAlbums.isNotEmpty()) {
+                                item(
+                                    key = "oto_recently_played_albums",
+                                    contentType = "oto_recently_played_albums"
+                                ) {
+                                    OtoRecentlyPlayedAlbumsSection(
+                                        albums = displayedRecentAlbums,
+                                        onAlbumClick = { album ->
+                                            navController.navigateSafelyReplacing(
+                                                route = Screen.AlbumDetail.createRoute(album.id),
+                                                patternToPop = Screen.AlbumDetail.route
+                                            )
+                                        },
+                                        onPlayAlbumClick = { album ->
+                                            playerViewModel.playAlbum(album)
+                                        },
+                                        onAlbumOptionsClick = { album ->
+                                            albumForOptions = album
+                                        },
+                                        onSeeAllClick = {
+                                            navController.navigateToTopLevelSafely(Screen.Albums.route)
+                                        }
+                                    )
+                                }
+                            }
+                        }
+
+                        HomeSectionId.RECENT_ARTISTS -> {
+                            if (otoUiState.recentArtists.isNotEmpty()) {
+                                item(
+                                    key = "oto_recent_artists",
+                                    contentType = "oto_recent_artists"
+                                ) {
+                                    OtoRecentArtistsSection(
+                                        artists = otoUiState.recentArtists,
+                                        onArtistClick = { artist ->
+                                            navController.navigateSafelyReplacing(
+                                                route = Screen.ArtistDetail.createRoute(artist.id),
+                                                patternToPop = Screen.ArtistDetail.route
+                                            )
+                                        },
+                                        onSeeAllClick = {
+                                            navController.navigateToTopLevelSafely(Screen.Artists.route)
+                                        }
+                                    )
+                                }
+                            }
+                        }
+
+                        HomeSectionId.LISTENING_STATS -> {
+                            item(
+                                key = "listening_stats_preview",
+                                contentType = "listening_stats_preview"
+                            ) {
+                                StatsOverviewCard(
+                                    state = homeStatsOverviewState,
+                                    onClick = { navController.navigateSafely(Screen.Stats.route) }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Subtle status bar gradient scrim so scrolled content glides smoothly underneath
+        if (statusBarTopPadding > 0.dp) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(statusBarTopPadding + 16.dp)
+                    .align(Alignment.TopCenter)
+                    .background(
+                        Brush.verticalGradient(
+                            0.0f to MaterialTheme.colorScheme.background.copy(alpha = 0.88f),
+                            0.65f to MaterialTheme.colorScheme.background.copy(alpha = 0.52f),
+                            1.0f to Color.Transparent
+                        )
+                    )
+            )
+        }
+
+        if (bottomGradientHeight > 0.dp) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .align(Alignment.BottomCenter)
+                    .height(bottomGradientHeight)
+                    .background(
+                        brush = Brush.verticalGradient(
+                            colorStops = arrayOf(
+                                0.0f to Color.Transparent,
+                                0.2f to Color.Transparent,
+                                0.8f to MaterialTheme.colorScheme.surfaceContainerLowest,
+                                1.0f to MaterialTheme.colorScheme.surfaceContainerLowest
+                            )
+                        )
+                    )
+            )
+        }
+    }
+
+    if (showAudioOutputSheet) {
+        AudioOutputBottomSheet(
+            sheetState = audioOutputSheetState,
+            onDismiss = { showAudioOutputSheet = false }
+        )
+    }
+
+    albumForOptions?.let { album ->
+        OtoAlbumOptionsSheet(
+            album = album,
+            onDismiss = { albumForOptions = null },
+            onPlayAlbum = { playerViewModel.playAlbum(album) },
+            onPlayNext = {
+                scope.launch {
+                    val songs = homeOtoViewModel.getAlbumSongs(album.id)
+                    if (songs.isNotEmpty()) {
+                        playerViewModel.addSelectedAsNext(songs, onSelectionFinished = {})
+                    }
+                }
+            },
+            onAddToQueue = {
+                scope.launch {
+                    val songs = homeOtoViewModel.getAlbumSongs(album.id)
+                    if (songs.isNotEmpty()) {
+                        playerViewModel.addSelectedToQueue(songs, onSelectionFinished = {})
+                    }
+                }
+            },
+            onOpenAlbum = {
+                navController.navigateSafelyReplacing(
+                    route = Screen.AlbumDetail.createRoute(album.id),
+                    patternToPop = Screen.AlbumDetail.route
+                )
+            }
+        )
+    }
+
+    songForOptions?.let { (song, queueSongs, queueName, playFromLibrary) ->
+        RecentlyPlayedSongOptionsSheet(
+            song = song,
+            queueSongs = queueSongs,
+            queueName = queueName,
+            playFromLibrary = playFromLibrary,
+            playerViewModel = playerViewModel,
+            onDismiss = { songForOptions = null },
+            onSongDeleted = {
+                homeOtoViewModel.refresh()
+            },
+            onNavigateToAlbum = { selectedSong ->
+                navController.navigateSafelyReplacing(
+                    route = Screen.AlbumDetail.createRoute(selectedSong.albumId),
+                    patternToPop = Screen.AlbumDetail.route
+                )
+            },
+            onNavigateToArtist = { artistId ->
+                navController.navigateSafelyReplacing(
+                    route = Screen.ArtistDetail.createRoute(artistId),
+                    patternToPop = Screen.ArtistDetail.route
+                )
+            },
+            onNavigateToGenre = { selectedSong ->
+                selectedSong.genre?.let {
+                    navController.navigateSafely(Screen.GenreDetail.createRoute(URLEncoder.encode(it, "UTF-8")))
+                }
+            }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun HomeLoadingPlaceholder() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(220.dp)
+            .padding(16.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        LoadingIndicator(
+            modifier = Modifier.size(96.dp),
+            color = MaterialTheme.colorScheme.primary
+        )
+    }
+}
+
+@Composable
+private fun HomeEmptyPlaceholder(
+    onRefresh: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 220.dp)
+            .padding(horizontal = 24.dp, vertical = 16.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Surface(
+                modifier = Modifier.size(72.dp),
+                shape = ShapeCache.expressiveHero,
+                color = colors.secondaryContainer,
+                contentColor = colors.onSecondaryContainer
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Rounded.MusicNote,
+                        contentDescription = null,
+                        modifier = Modifier.size(32.dp)
+                    )
+                }
+            }
+
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.home_empty_placeholder_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = colors.onSurface,
+                    textAlign = TextAlign.Center
+                )
+                Text(
+                    text = stringResource(R.string.home_empty_placeholder_subtitle),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            FilledTonalButton(
+                onClick = onRefresh,
+                shape = CircleShape
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Refresh,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(text = stringResource(R.string.home_empty_placeholder_refresh))
+            }
+        }
+    }
+}

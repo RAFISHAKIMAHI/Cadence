@@ -1,0 +1,987 @@
+package com.lostf1sh.pixelplayeross.presentation.components
+
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
+import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material3.ContainedLoadingIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.media3.common.util.UnstableApi
+import androidx.navigation.NavController
+import coil.size.Size
+import com.lostf1sh.pixelplayeross.R
+import com.lostf1sh.pixelplayeross.data.model.Playlist
+import com.lostf1sh.pixelplayeross.data.model.Song
+import com.lostf1sh.pixelplayeross.data.model.SortOption
+import com.lostf1sh.pixelplayeross.presentation.navigation.Screen
+import com.lostf1sh.pixelplayeross.presentation.navigation.navigateSafely
+import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerViewModel
+import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlaylistUiState
+import com.lostf1sh.pixelplayeross.ui.theme.LocalPixelPlayerDarkTheme
+import com.lostf1sh.pixelplayeross.utils.formatSongCount
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+
+private val OtoPlaylistArtTargetSize = Size(180, 180)
+
+/**
+ * Oto Music-inspired Playlists tab:
+ * - Two colorful quick-access hero cards (Favorites & History) with subtle watermark icons
+ * - Sort pill (e.g. NAME ↑) + segmented List/Grid toggle pill
+ * - 2-column grid of slanted, brick-staggered game-carousel playlist cards (GeForce NOW / Game Pass style)
+ * - Rounded-square "+" FAB to create a manual or smart playlist
+ */
+@androidx.annotation.OptIn(UnstableApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun OtoPlaylistsTab(
+    playlistUiState: PlaylistUiState,
+    filteredPlaylists: ImmutableList<Playlist>,
+    currentSortOption: SortOption,
+    isGridView: Boolean,
+    onToggleGridView: (Boolean) -> Unit,
+    onSortClick: () -> Unit,
+    onFavoritesClick: () -> Unit,
+    onHistoryClick: () -> Unit,
+    onCreatePlaylistClick: () -> Unit,
+    onDeletePlaylist: (Playlist) -> Unit,
+    navController: NavController,
+    playerViewModel: PlayerViewModel,
+    bottomBarHeight: Dp,
+    isRefreshing: Boolean,
+    onRefresh: () -> Unit,
+    isSelectionMode: Boolean = false,
+    selectedPlaylistIds: Set<String> = emptySet(),
+    onPlaylistLongPress: (Playlist) -> Unit = {},
+    onPlaylistSelectionToggle: (Playlist) -> Unit = {}
+) {
+    val scope = rememberCoroutineScope()
+    var playlistForOptions by remember { mutableStateOf<Playlist?>(null) }
+
+    val previewSongIds = remember(filteredPlaylists) {
+        filteredPlaylists.flatMap { it.songIds.take(9) }.distinct()
+    }
+    val previewSongsList by remember(previewSongIds, playerViewModel) {
+        playerViewModel.observeSongs(previewSongIds)
+    }.collectAsStateWithLifecycle(initialValue = emptyList())
+    val previewSongsById = remember(previewSongsList) {
+        previewSongsList.associateBy { it.id }
+    }
+
+    val playPlaylist: (Playlist, Boolean) -> Unit = remember(playerViewModel, scope) {
+        { playlist, shuffled ->
+            if (playlist.songIds.isNotEmpty()) {
+                scope.launch {
+                    val fetched = playerViewModel.observeSongs(playlist.songIds).first()
+                    val byId = fetched.associateBy { it.id }
+                    val ordered = playlist.songIds.mapNotNull { byId[it] }
+                    if (ordered.isNotEmpty()) {
+                        if (shuffled) {
+                            playerViewModel.playSongsShuffled(
+                                songsToPlay = ordered,
+                                queueName = playlist.name,
+                                startAtZero = true
+                            )
+                        } else {
+                            playerViewModel.playSongs(
+                                songsToPlay = ordered,
+                                startSong = ordered.first(),
+                                queueName = playlist.name,
+                                playlistId = playlist.id
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    val pullToRefreshState = rememberPullToRefreshState()
+    val contentBottomPadding = bottomBarHeight + MiniPlayerHeight + 92.dp
+    val fabBottomPadding = bottomBarHeight + MiniPlayerHeight + 18.dp
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        PullToRefreshBox(
+            isRefreshing = isRefreshing,
+            onRefresh = onRefresh,
+            state = pullToRefreshState,
+            modifier = Modifier.fillMaxSize(),
+            indicator = {
+                PullToRefreshDefaults.LoadingIndicator(
+                    state = pullToRefreshState,
+                    isRefreshing = isRefreshing,
+                    modifier = Modifier.align(Alignment.TopCenter)
+                )
+            }
+        ) {
+            if (playlistUiState.isLoading && filteredPlaylists.isEmpty()) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    ContainedLoadingIndicator()
+                }
+            } else if (isGridView) {
+                val gridState = rememberLazyGridState()
+                Box(modifier = Modifier.fillMaxSize()) {
+                    LazyVerticalGrid(
+                        state = gridState,
+                        columns = GridCells.Fixed(2),
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(
+                            start = 16.dp,
+                            end = 16.dp,
+                            top = 6.dp,
+                            bottom = contentBottomPadding
+                        ),
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(18.dp)
+                    ) {
+                        item(key = "oto_playlist_quick_cards", span = { GridItemSpan(2) }) {
+                            OtoPlaylistHeroShortcutsRow(
+                                onFavoritesClick = onFavoritesClick,
+                                onHistoryClick = onHistoryClick
+                            )
+                        }
+
+                        item(key = "oto_playlist_controls", span = { GridItemSpan(2) }) {
+                            OtoPlaylistControlsRow(
+                                sortLabel = stringResource(currentSortOption.methodLabelRes),
+                                isGridView = true,
+                                onSortClick = onSortClick,
+                                onSelectList = { onToggleGridView(false) },
+                                onSelectGrid = { onToggleGridView(true) }
+                            )
+                        }
+
+                        if (filteredPlaylists.isEmpty()) {
+                            item(key = "oto_playlist_empty", span = { GridItemSpan(2) }) {
+                                OtoPlaylistsEmptyState()
+                            }
+                        } else {
+                            items(
+                                items = filteredPlaylists,
+                                key = { it.id },
+                                contentType = { "oto_playlist_grid_card" }
+                            ) { playlist ->
+                                val songs = remember(playlist.songIds, previewSongsById) {
+                                    playlist.songIds.take(9).mapNotNull { previewSongsById[it] }.toImmutableList()
+                                }
+                                OtoPlaylistGridCard(
+                                    playlist = playlist,
+                                    coverSongs = songs,
+                                    isSelected = selectedPlaylistIds.contains(playlist.id),
+                                    onClick = {
+                                        if (isSelectionMode) {
+                                            onPlaylistSelectionToggle(playlist)
+                                        } else {
+                                            navController.navigateSafely(Screen.PlaylistDetail.createRoute(playlist.id))
+                                        }
+                                    },
+                                    onLongClick = { onPlaylistLongPress(playlist) },
+                                    onPlayClick = { playPlaylist(playlist, false) },
+                                    onMoreClick = { playlistForOptions = playlist }
+                                )
+                            }
+                        }
+                    }
+
+                    ExpressiveScrollBar(
+                        modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .padding(end = 0.dp, top = 12.dp, bottom = contentBottomPadding),
+                        gridState = gridState
+                    )
+                }
+            } else {
+                val listState = rememberLazyListState()
+                Box(modifier = Modifier.fillMaxSize()) {
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(
+                            start = 16.dp,
+                            end = 16.dp,
+                            top = 6.dp,
+                            bottom = contentBottomPadding
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        item(key = "oto_playlist_quick_cards") {
+                            OtoPlaylistHeroShortcutsRow(
+                                onFavoritesClick = onFavoritesClick,
+                                onHistoryClick = onHistoryClick
+                            )
+                        }
+
+                        item(key = "oto_playlist_controls") {
+                            OtoPlaylistControlsRow(
+                                sortLabel = stringResource(currentSortOption.methodLabelRes),
+                                isGridView = false,
+                                onSortClick = onSortClick,
+                                onSelectList = { onToggleGridView(false) },
+                                onSelectGrid = { onToggleGridView(true) }
+                            )
+                        }
+
+                        if (filteredPlaylists.isEmpty()) {
+                            item(key = "oto_playlist_empty") {
+                                OtoPlaylistsEmptyState()
+                            }
+                        } else {
+                            items(
+                                items = filteredPlaylists,
+                                key = { it.id },
+                                contentType = { "oto_playlist_list_row" }
+                            ) { playlist ->
+                                val songs = remember(playlist.songIds, previewSongsById) {
+                                    playlist.songIds.take(9).mapNotNull { previewSongsById[it] }.toImmutableList()
+                                }
+                                OtoPlaylistListRow(
+                                    playlist = playlist,
+                                    coverSongs = songs,
+                                    isSelected = selectedPlaylistIds.contains(playlist.id),
+                                    onClick = {
+                                        if (isSelectionMode) {
+                                            onPlaylistSelectionToggle(playlist)
+                                        } else {
+                                            navController.navigateSafely(Screen.PlaylistDetail.createRoute(playlist.id))
+                                        }
+                                    },
+                                    onLongClick = { onPlaylistLongPress(playlist) },
+                                    onMoreClick = { playlistForOptions = playlist }
+                                )
+                            }
+                        }
+                    }
+
+                    ExpressiveScrollBar(
+                        modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .padding(end = 0.dp, top = 12.dp, bottom = contentBottomPadding),
+                        listState = listState
+                    )
+                }
+            }
+        }
+
+        if (!isSelectionMode) {
+            FloatingActionButton(
+                onClick = onCreatePlaylistClick,
+                shape = RoundedCornerShape(18.dp),
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                elevation = FloatingActionButtonDefaults.elevation(
+                    defaultElevation = 4.dp,
+                    pressedElevation = 6.dp
+                ),
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 18.dp, bottom = fabBottomPadding)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Add,
+                    contentDescription = stringResource(R.string.cd_create_new_playlist),
+                    modifier = Modifier.size(26.dp)
+                )
+            }
+        }
+    }
+
+    playlistForOptions?.let { playlist ->
+        OtoPlaylistOptionsSheet(
+            playlist = playlist,
+            onDismiss = { playlistForOptions = null },
+            onPlay = { playPlaylist(playlist, false) },
+            onShuffle = { playPlaylist(playlist, true) },
+            onOpen = {
+                navController.navigateSafely(Screen.PlaylistDetail.createRoute(playlist.id))
+            },
+            onDelete = { onDeletePlaylist(playlist) }
+        )
+    }
+}
+
+@Composable
+private fun OtoPlaylistHeroShortcutsRow(
+    onFavoritesClick: () -> Unit,
+    onHistoryClick: () -> Unit
+) {
+    val isDark = LocalPixelPlayerDarkTheme.current
+
+    val favBg = if (isDark) Color(0xFF473E63) else Color(0xFFE7DFFA)
+    val favBadgeBg = if (isDark) Color(0xFFD5C4F7) else Color(0xFF5D4B8A)
+    val favBadgeIcon = if (isDark) Color(0xFF332652) else Color.White
+    val favText = if (isDark) Color.White else Color(0xFF281D45)
+    val favWatermark = if (isDark) Color.White.copy(alpha = 0.14f) else Color(0xFF5D4B8A).copy(alpha = 0.12f)
+
+    val histBg = if (isDark) Color(0xFF0A4F66) else Color(0xFFD1EEF7)
+    val histBadgeBg = if (isDark) Color(0xFF8BD4F4) else Color(0xFF0B5F7A)
+    val histBadgeIcon = if (isDark) Color(0xFF063445) else Color.White
+    val histText = if (isDark) Color.White else Color(0xFF073140)
+    val histWatermark = if (isDark) Color.White.copy(alpha = 0.14f) else Color(0xFF0B5F7A).copy(alpha = 0.12f)
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        OtoPlaylistHeroShortcutCard(
+            title = stringResource(R.string.home_oto_action_favorites),
+            icon = Icons.Rounded.FavoriteBorder,
+            backgroundColor = favBg,
+            badgeBackgroundColor = favBadgeBg,
+            badgeIconTint = favBadgeIcon,
+            titleColor = favText,
+            watermarkColor = favWatermark,
+            onClick = onFavoritesClick,
+            modifier = Modifier.weight(1f)
+        )
+        OtoPlaylistHeroShortcutCard(
+            title = stringResource(R.string.home_oto_action_history),
+            icon = Icons.Rounded.History,
+            backgroundColor = histBg,
+            badgeBackgroundColor = histBadgeBg,
+            badgeIconTint = histBadgeIcon,
+            titleColor = histText,
+            watermarkColor = histWatermark,
+            onClick = onHistoryClick,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@Composable
+private fun OtoPlaylistHeroShortcutCard(
+    title: String,
+    icon: ImageVector,
+    backgroundColor: Color,
+    badgeBackgroundColor: Color,
+    badgeIconTint: Color,
+    titleColor: Color,
+    watermarkColor: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val shape = RoundedCornerShape(22.dp)
+    Box(
+        modifier = modifier
+            .height(114.dp)
+            .clip(shape)
+            .background(backgroundColor)
+            .clickable(onClick = onClick)
+    ) {
+        // Large subtle watermark icon bleeding off the bottom-right corner
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = watermarkColor,
+            modifier = Modifier
+                .size(86.dp)
+                .align(Alignment.BottomEnd)
+                .offset(x = 14.dp, y = 16.dp)
+        )
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(14.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .background(badgeBackgroundColor),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = badgeIconTint,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold
+                ),
+                color = titleColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun OtoPlaylistControlsRow(
+    sortLabel: String,
+    isGridView: Boolean,
+    onSortClick: () -> Unit,
+    onSelectList: () -> Unit,
+    onSelectGrid: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 2.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Surface(
+            modifier = Modifier
+                .clip(CircleShape)
+                .clickable(onClick = onSortClick),
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    text = sortLabel.uppercase(),
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        letterSpacing = 0.8.sp,
+                        fontWeight = FontWeight.SemiBold
+                    ),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Icon(
+                    imageVector = Icons.Rounded.ArrowUpward,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+        }
+
+        Surface(
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh
+        ) {
+            Row(
+                modifier = Modifier.padding(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (!isGridView) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent
+                        )
+                        .clickable(onClick = onSelectList),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.FormatListBulleted,
+                        contentDescription = null,
+                        tint = if (!isGridView) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (isGridView) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent
+                        )
+                        .clickable(onClick = onSelectGrid),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.GridView,
+                        contentDescription = null,
+                        tint = if (isGridView) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun OtoPlaylistGridCard(
+    playlist: Playlist,
+    coverSongs: ImmutableList<Song>,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    onPlayClick: () -> Unit,
+    onMoreClick: () -> Unit
+) {
+    val artShape = RoundedCornerShape(20.dp)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onLongClick
+            )
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(1f)
+                .clip(artShape)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+        ) {
+            OtoPlaylistDiamondCover(
+                playlist = playlist,
+                songs = coverSongs,
+                modifier = Modifier.fillMaxSize()
+            )
+
+            // Top-right subtle scrim for 3-dot icon legibility
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.radialGradient(
+                            colors = listOf(Color.Black.copy(alpha = 0.42f), Color.Transparent),
+                            center = Offset(Float.POSITIVE_INFINITY, 0f),
+                            radius = 220f
+                        )
+                    )
+            )
+
+            if (isSelected) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)),
+                    contentAlignment = Alignment.TopStart
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.CheckCircle,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .padding(10.dp)
+                            .size(24.dp)
+                    )
+                }
+            }
+
+            // Top-right overflow button
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(6.dp)
+                    .size(30.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onMoreClick),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.MoreVert,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+
+            // Bottom-left translucent dark circular play button
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(10.dp)
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.56f))
+                    .clickable(onClick = onPlayClick),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.PlayArrow,
+                    contentDescription = stringResource(R.string.cd_play_playlist),
+                    tint = Color.White,
+                    modifier = Modifier.size(21.dp)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = playlist.name,
+            style = MaterialTheme.typography.titleSmall.copy(
+                fontSize = 15.5.sp,
+                fontWeight = FontWeight.Medium
+            ),
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Spacer(modifier = Modifier.height(1.dp))
+        Text(
+            text = formatSongCount(playlist.songIds.size),
+            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun OtoPlaylistListRow(
+    playlist: Playlist,
+    coverSongs: ImmutableList<Song>,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    onMoreClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(
+                if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
+                else Color.Transparent
+            )
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onLongClick
+            )
+            .padding(vertical = 6.dp, horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(56.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+        ) {
+            OtoPlaylistDiamondCover(
+                playlist = playlist,
+                songs = coverSongs,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = playlist.name,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = formatSongCount(playlist.songIds.size),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        IconButton(onClick = onMoreClick) {
+            Icon(
+                imageVector = Icons.Rounded.MoreVert,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+/**
+ * Renders either the playlist's custom cover (if set) or an Oto-style rotated diamond/diagonal
+ * collage when multiple unique album arts are available.
+ */
+@Composable
+private fun OtoPlaylistDiamondCover(
+    playlist: Playlist,
+    songs: ImmutableList<Song>,
+    modifier: Modifier = Modifier
+) {
+    val hasCustomCover = !playlist.coverImageUri.isNullOrBlank() || playlist.coverColorArgb != null
+    if (hasCustomCover) {
+        PlaylistCover(
+            playlist = playlist,
+            playlistSongs = songs,
+            modifier = modifier
+        )
+        return
+    }
+
+    val arts = remember(songs) {
+        songs.mapNotNull { it.albumArtUriString?.takeIf(String::isNotBlank) }.distinct()
+    }
+
+    when {
+        arts.isEmpty() -> {
+            Box(
+                modifier = modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.PlaylistPlay,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                    modifier = Modifier.size(44.dp)
+                )
+            }
+        }
+        arts.size == 1 -> {
+            SmartImage(
+                model = arts.first(),
+                contentDescription = playlist.name,
+                targetSize = OtoPlaylistArtTargetSize,
+                contentScale = ContentScale.Crop,
+                modifier = modifier
+            )
+        }
+        else -> {
+            // Slanted, brick-staggered 1:1 square mosaic inspired by GeForce NOW / Xbox Game Pass:
+            // True square rounded tiles tilted -16°, where rows beside the center row are offset
+            // by half a square so they start from the middle with rich visual variety and full bleed.
+            val tileShape = RoundedCornerShape(7.dp)
+            androidx.compose.foundation.layout.BoxWithConstraints(
+                modifier = modifier.background(MaterialTheme.colorScheme.surfaceContainerLowest),
+                contentAlignment = Alignment.Center
+            ) {
+                val tileSize = maxWidth * 0.42f
+                val gap = 4.dp
+                Column(
+                    modifier = Modifier
+                        .wrapContentSize(unbounded = true)
+                        .graphicsLayer {
+                            rotationZ = -16f
+                        },
+                    verticalArrangement = Arrangement.spacedBy(gap, Alignment.CenterVertically),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    val rowStaggers = listOf(0.5f, 0f, 0.5f, 0f)
+                    rowStaggers.forEachIndexed { rowIdx, shiftFraction ->
+                        Row(
+                            modifier = Modifier.graphicsLayer {
+                                translationX = (tileSize.toPx() + gap.toPx()) * (shiftFraction - 0.25f)
+                            },
+                            horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally)
+                        ) {
+                            for (colIdx in 0 until 4) {
+                                val artUrl = arts[(rowIdx * 3 + colIdx) % arts.size]
+                                SmartImage(
+                                    model = artUrl,
+                                    contentDescription = null,
+                                    targetSize = OtoPlaylistArtTargetSize,
+                                    contentScale = ContentScale.Crop,
+                                    shape = tileShape,
+                                    modifier = Modifier.size(tileSize)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OtoPlaylistsEmptyState() {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 48.dp, horizontal = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Icon(
+            imageVector = Icons.AutoMirrored.Rounded.PlaylistPlay,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(48.dp)
+        )
+        Text(
+            text = stringResource(R.string.presentation_batch_e_no_playlist_created),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            text = stringResource(R.string.presentation_batch_e_new_playlist_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun OtoPlaylistOptionsSheet(
+    playlist: Playlist,
+    onDismiss: () -> Unit,
+    onPlay: () -> Unit,
+    onShuffle: () -> Unit,
+    onOpen: () -> Unit,
+    onDelete: () -> Unit
+) {
+    val sheetState = rememberModalSheetState()
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 24.dp)
+        ) {
+            Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)) {
+                Text(
+                    text = playlist.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = formatSongCount(playlist.songIds.size),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 6.dp),
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+            )
+            val colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.home_oto_play_all)) },
+                leadingContent = { Icon(Icons.Rounded.PlayArrow, contentDescription = null) },
+                colors = colors,
+                modifier = Modifier.clickable {
+                    onDismiss()
+                    onPlay()
+                }
+            )
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.home_oto_shuffle_mix)) },
+                leadingContent = { Icon(Icons.Rounded.Shuffle, contentDescription = null) },
+                colors = colors,
+                modifier = Modifier.clickable {
+                    onDismiss()
+                    onShuffle()
+                }
+            )
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.open)) },
+                leadingContent = { Icon(Icons.AutoMirrored.Rounded.PlaylistPlay, contentDescription = null) },
+                colors = colors,
+                modifier = Modifier.clickable {
+                    onDismiss()
+                    onOpen()
+                }
+            )
+            ListItem(
+                headlineContent = {
+                    Text(
+                        text = stringResource(R.string.delete_action),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                },
+                leadingContent = {
+                    Icon(
+                        imageVector = Icons.Rounded.DeleteOutline,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error
+                    )
+                },
+                colors = colors,
+                modifier = Modifier.clickable {
+                    onDismiss()
+                    onDelete()
+                }
+            )
+        }
+    }
+}

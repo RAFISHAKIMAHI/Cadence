@@ -1,0 +1,111 @@
+name: Beta Release
+
+on:
+  push:
+    branches:
+      - main
+    # Docs-only and CI-only merges shouldn't ship a new beta. Use the manual
+    # trigger below to build one from a workflow change when needed.
+    paths-ignore:
+      - "**.md"
+      - "LICENSE"
+      - ".github/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: beta-release
+  cancel-in-progress: false
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Compute beta version
+        id: version
+        run: |
+          BASE_VERSION="$(grep '^APP_VERSION_NAME=' gradle.properties | cut -d= -f2)"
+          BASE_CODE="$(grep '^APP_VERSION_CODE=' gradle.properties | cut -d= -f2)"
+          BETA_VERSION="${BASE_VERSION}-beta"
+          BETA_CODE="${BASE_CODE}"
+          echo "name=$BETA_VERSION" >> "$GITHUB_OUTPUT"
+          echo "code=$BETA_CODE" >> "$GITHUB_OUTPUT"
+          echo "tag=v$BETA_VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6.2.0
+
+      # Dedicated Cadence release signing keystore (uses CADENCE_KEYSTORE_B64 +
+      # CADENCE_KEYSTORE_PASSWORD secrets if configured; otherwise generates a fresh
+      # Cadence signing certificate).
+      - name: Set up Cadence signing keystore
+        env:
+          CADENCE_KEYSTORE_B64: ${{ secrets.CADENCE_KEYSTORE_B64 }}
+          CADENCE_KEYSTORE_PASSWORD: ${{ secrets.CADENCE_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$CADENCE_KEYSTORE_B64" ] && [ -n "$CADENCE_KEYSTORE_PASSWORD" ]; then
+            KEYSTORE_PASSWORD="$CADENCE_KEYSTORE_PASSWORD"
+            printf '%s' "$CADENCE_KEYSTORE_B64" | base64 -d > cadence-release.jks
+          else
+            KEYSTORE_PASSWORD="$(openssl rand -hex 24)"
+            keytool -genkey -v -keystore cadence-release.jks -alias cadence-release-key -keyalg RSA -keysize 4096 -validity 10000 \
+              -storepass "$KEYSTORE_PASSWORD" -keypass "$KEYSTORE_PASSWORD" \
+              -dname "CN=Cadence, OU=Music, O=RAFISHAKIMAHI, L=Dhaka, S=Dhaka, C=BD"
+          fi
+          {
+            echo "storeFile=cadence-release.jks"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=cadence-release-key"
+            echo "keyPassword=$KEYSTORE_PASSWORD"
+          } > keystore.properties
+
+      - name: Build beta release APKs
+        run: >
+          ./gradlew :app:assembleRelease
+          -Pcadence.enableAbiSplits=true
+          -PAPP_VERSION_NAME=${{ steps.version.outputs.name }}
+          -PAPP_VERSION_CODE=${{ steps.version.outputs.code }}
+
+      - name: Verify and rename split APKs
+        run: |
+          BUILD_TOOLS_VERSION="$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
+          mkdir -p release-apks
+          for abi in arm64-v8a armeabi-v7a; do
+            apk="app/build/outputs/apk/release/app-$abi-release.apk"
+            "$ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSION/aapt2" dump badging "$apk" >/dev/null
+            "$ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSION/apksigner" verify --verbose "$apk"
+            cp "$apk" "release-apks/Cadence-${{ steps.version.outputs.name }}-$abi.apk"
+          done
+
+      - name: Compress R8 mapping
+        run: |
+          mapping="app/build/outputs/mapping/release/mapping.txt"
+          if [ ! -s "$mapping" ]; then
+            echo "::error::R8 mapping not found at $mapping"
+            exit 1
+          fi
+          mkdir -p release-mapping
+          gzip -9 -c "$mapping" > "release-mapping/Cadence-${{ steps.version.outputs.name }}-mapping.txt.gz"
+
+      - name: Create GitHub beta prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "${{ steps.version.outputs.tag }}"
+          --prerelease
+          --generate-notes
+          --title "Cadence ${{ steps.version.outputs.name }}"
+          release-apks/*.apk
+          release-mapping/*.txt.gz
