@@ -60,6 +60,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
@@ -290,6 +291,21 @@ fun SearchScreen(
                     (android.os.SystemClock.elapsedRealtime() - searchScreenEnteredAt).toString(),
                 "genreCount" to genres.size.toString(),
             )
+        }
+    }
+
+    val currentKeyboardController by rememberUpdatedState(keyboardController)
+    var hasAutoFocusedSearch by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        if (!hasAutoFocusedSearch) {
+            hasAutoFocusedSearch = true
+            // Wait for the screen transition to settle so the IME opens reliably.
+            withFrameNanos { }
+            delay(100L)
+            searchInputFocusRequester.requestFocus()
+            withFrameNanos { }
+            currentKeyboardController?.show()
         }
     }
 
