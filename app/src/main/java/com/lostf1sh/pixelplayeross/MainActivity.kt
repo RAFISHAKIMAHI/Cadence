@@ -847,7 +847,7 @@ class MainActivity : ComponentActivity() {
         }
         val animatedBottomBarPadding by animateDpAsState(
             targetValue = if (navBarStyle == NavBarStyle.FULL_WIDTH) 0.dp else systemNavBarInset,
-            animationSpec = tween(400),
+            animationSpec = tween(180, easing = FastOutSlowInEasing),
             label = "BottomBarPadding"
         )
         val bottomBarPadding = animatedBottomBarPadding
@@ -860,36 +860,36 @@ class MainActivity : ComponentActivity() {
         val navBarVisibilityProgressState = animateFloatAsState(
             targetValue = if (shouldHideNavigationBar) 0f else 1f,
             animationSpec = tween(
-                durationMillis = 220,
-                easing = LinearOutSlowInEasing
+                durationMillis = 180,
+                easing = FastOutSlowInEasing
             ),
             label = "NavBarVisibilityProgress"
         )
-        val navBarVisibilityProgress by navBarVisibilityProgressState
-        val visibleNavBarOccupiedHeight by remember(navBarOccupiedHeight, navBarVisibilityProgress) {
-            derivedStateOf { navBarOccupiedHeight * navBarVisibilityProgress }
-        }
-        val miniPlayerBottomMargin by remember(systemNavBarInset, visibleNavBarOccupiedHeight, useNavigationRail) {
+        // Compute resting mini-player bottom margin from the target visibility state rather than
+        // reading navBarVisibilityProgressState.value in composition (which used to recompose the
+        // entire app + player sheet on every frame of every route transition).
+        val miniPlayerBottomMargin by remember(
+            systemNavBarInset,
+            navBarOccupiedHeight,
+            shouldHideNavigationBar,
+            useNavigationRail
+        ) {
             derivedStateOf {
-                if (useNavigationRail) {
+                if (useNavigationRail || shouldHideNavigationBar) {
                     systemNavBarInset
-                } else if (visibleNavBarOccupiedHeight > systemNavBarInset) {
-                    visibleNavBarOccupiedHeight
+                } else if (navBarOccupiedHeight > systemNavBarInset) {
+                    navBarOccupiedHeight
                 } else {
                     systemNavBarInset
                 }
             }
         }
-        val shouldRenderNavigationBar by remember(shouldHideNavigationBar, navBarVisibilityProgress) {
+        val shouldRenderNavigationBar by remember(shouldHideNavigationBar, navBarVisibilityProgressState) {
             derivedStateOf {
-                !shouldHideNavigationBar || navBarVisibilityProgress > 0.01f
+                !shouldHideNavigationBar || navBarVisibilityProgressState.value > 0.01f
             }
         }
-        val isNavBarEffectivelyHidden by remember(shouldHideNavigationBar, navBarVisibilityProgress, useNavigationRail) {
-            derivedStateOf {
-                useNavigationRail || (shouldHideNavigationBar && navBarVisibilityProgress <= 0.01f)
-            }
-        }
+        val isNavBarEffectivelyHidden = useNavigationRail || shouldHideNavigationBar
 
         val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
         val scope = rememberCoroutineScope()
@@ -900,7 +900,7 @@ class MainActivity : ComponentActivity() {
                         targetValue = DrawerValue.Open,
                         anim = spring(
                             dampingRatio = Spring.DampingRatioNoBouncy,
-                            stiffness = Spring.StiffnessMediumLow
+                            stiffness = Spring.StiffnessMedium
                         )
                     )
                 }
@@ -936,7 +936,7 @@ class MainActivity : ComponentActivity() {
                             targetValue = DrawerValue.Closed,
                             anim = spring(
                                 dampingRatio = Spring.DampingRatioNoBouncy,
-                                stiffness = Spring.StiffnessMediumLow
+                                stiffness = Spring.StiffnessMedium
                             )
                         )
                     }
@@ -951,7 +951,7 @@ class MainActivity : ComponentActivity() {
                             targetValue = DrawerValue.Closed,
                             anim = spring(
                                 dampingRatio = Spring.DampingRatioNoBouncy,
-                                stiffness = Spring.StiffnessMediumLow
+                                stiffness = Spring.StiffnessMedium
                             )
                         )
                     }
@@ -965,18 +965,36 @@ class MainActivity : ComponentActivity() {
                 }
         ) {
             val railVisible = useNavigationRail && !shouldHideNavigationBar
-            val animatedRailContentCornerRadius by animateDpAsState(
+            val animatedRailContentCornerRadiusState = animateDpAsState(
                 targetValue = if (railVisible) navBarCornerRadius.dp else 0.dp,
-                animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
+                animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing),
                 label = "ScaffoldCornerRadiusForRail"
             )
-            val animatedRailOffset by animateDpAsState(
-                targetValue = if (railVisible) adaptiveRailWidth else 0.dp,
-                animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
-                label = "MiniPlayerRailOffset"
-            )
+            val railShapeCache = remember {
+                object {
+                    var lastDpInt: Int = -1
+                    var shape: RoundedCornerShape = RoundedCornerShape(0.dp)
+                    fun get(radius: Dp): RoundedCornerShape {
+                        val dpInt = radius.value.toInt().coerceAtLeast(0)
+                        if (dpInt != lastDpInt) {
+                            lastDpInt = dpInt
+                            shape = RoundedCornerShape(topStart = dpInt.dp, bottomStart = dpInt.dp)
+                        }
+                        return shape
+                    }
+                }
+            }
+            val railOffset = if (railVisible) adaptiveRailWidth else 0.dp
+            val density = LocalDensity.current
+            val rootWindowDims = com.lostf1sh.pixelplayeross.presentation.utils.LocalWindowDimensionsDp.current
+            val fallbackConfig = androidx.compose.ui.platform.LocalConfiguration.current
+            var containerDimensionsDp by remember {
+                val initW = rootWindowDims?.first ?: fallbackConfig.screenWidthDp.toFloat()
+                val initH = rootWindowDims?.second ?: fallbackConfig.screenHeightDp.toFloat()
+                mutableStateOf(initW.dp to initH.dp)
+            }
 
-            BoxWithConstraints(
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(MaterialTheme.colorScheme.surfaceContainer)
@@ -985,10 +1003,17 @@ class MainActivity : ComponentActivity() {
                             .union(WindowInsets.navigationBars)
                             .only(WindowInsetsSides.Horizontal)
                     )
+                    .onSizeChanged { size ->
+                        if (size.width > 0 && size.height > 0) {
+                            val next = with(density) { size.width.toDp() to size.height.toDp() }
+                            if (next != containerDimensionsDp) {
+                                containerDimensionsDp = next
+                            }
+                        }
+                    }
             ) {
-                val density = LocalDensity.current
-                val containerHeight = this.maxHeight
-                val containerWidth = this.maxWidth
+                val containerWidth = containerDimensionsDp.first
+                val containerHeight = containerDimensionsDp.second
                 val screenHeightPx = remember(containerHeight, density) {
                     with(density) { containerHeight.toPx() }
                 }
@@ -1007,7 +1032,7 @@ class MainActivity : ComponentActivity() {
                     derivedStateOf { currentRoute in routesWithHiddenMiniPlayer }
                 }
 
-                val miniPlayerH = with(density) { MiniPlayerHeight.toPx() }
+                val miniPlayerH = remember(density) { with(density) { MiniPlayerHeight.toPx() } }
                 val totalSheetHeightWhenContentCollapsedPx = if (showPlayerContentInitially && !shouldHideMiniPlayer) miniPlayerH else 0f
 
                 val isSplitDetail = useNavigationRail &&
@@ -1016,10 +1041,12 @@ class MainActivity : ComponentActivity() {
                     com.lostf1sh.pixelplayeross.presentation.utils.isTopRightMiniPlayerRoute(currentRoute)
 
                 val bottomMargin = miniPlayerBottomMargin
-                val spacerPx = with(density) { MiniPlayerBottomSpacer.toPx() }
-                val bottomMarginPx = with(density) { bottomMargin.toPx() }
-                val topDockedYPx = with(density) {
-                    (systemStatusBarInset + com.lostf1sh.pixelplayeross.presentation.utils.ADAPTIVE_TOP_BAR_TOP_OFFSET).toPx()
+                val spacerPx = remember(density) { with(density) { MiniPlayerBottomSpacer.toPx() } }
+                val bottomMarginPx = remember(bottomMargin, density) { with(density) { bottomMargin.toPx() } }
+                val topDockedYPx = remember(systemStatusBarInset, density) {
+                    with(density) {
+                        (systemStatusBarInset + com.lostf1sh.pixelplayeross.presentation.utils.ADAPTIVE_TOP_BAR_TOP_OFFSET).toPx()
+                    }
                 }
                 val sheetCollapsedTargetY = if (isTopRightDocked && showPlayerContentInitially && !shouldHideMiniPlayer) {
                     topDockedYPx
@@ -1041,11 +1068,11 @@ class MainActivity : ComponentActivity() {
                         AnimatedVisibility(
                             visible = !shouldHideNavigationBar,
                             enter = expandHorizontally(
-                                animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing)
-                            ) + fadeIn(animationSpec = tween(180)),
+                                animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing)
+                            ) + fadeIn(animationSpec = tween(120)),
                             exit = shrinkHorizontally(
-                                animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing)
-                            ) + fadeOut(animationSpec = tween(140))
+                                animationSpec = tween(durationMillis = 140, easing = FastOutSlowInEasing)
+                            ) + fadeOut(animationSpec = tween(100))
                         ) {
                             val onSearchIconDoubleTap = remember(playerViewModel) {
                                 { playerViewModel.onSearchNavIconDoubleTapped() }
@@ -1068,12 +1095,15 @@ class MainActivity : ComponentActivity() {
                             .fillMaxHeight()
                             .then(
                                 if (useNavigationRail) {
-                                    Modifier.clip(
-                                        RoundedCornerShape(
-                                            topStart = animatedRailContentCornerRadius,
-                                            bottomStart = animatedRailContentCornerRadius
-                                        )
-                                    )
+                                    Modifier.graphicsLayer {
+                                        val r = animatedRailContentCornerRadiusState.value
+                                        if (r > 0.5.dp) {
+                                            shape = railShapeCache.get(r)
+                                            clip = true
+                                        } else {
+                                            clip = false
+                                        }
+                                    }
                                 } else {
                                     Modifier
                                 }
@@ -1160,8 +1190,8 @@ class MainActivity : ComponentActivity() {
                 }
                 androidx.compose.animation.AnimatedVisibility(
                     visible = isExpandedOrExpanding,
-                    enter = fadeIn(animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing)),
-                    exit = fadeOut(animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing)),
+                    enter = fadeIn(animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing)),
+                    exit = fadeOut(animationSpec = tween(durationMillis = 140, easing = FastOutSlowInEasing)),
                     modifier = Modifier.fillMaxSize()
                 ) {
                     Box(
@@ -1184,21 +1214,21 @@ class MainActivity : ComponentActivity() {
                 val miniPlayerPaddingStart: Dp
                 val miniPlayerPaddingEnd: Dp
                 if (useNavigationRail) {
-                    val contentWidth = (containerWidth - animatedRailOffset).coerceAtLeast(0.dp)
+                    val contentWidth = (containerWidth - railOffset).coerceAtLeast(0.dp)
                     when {
                         isSplitDetail -> {
                             val leftPaneWidth =
                                 contentWidth * com.lostf1sh.pixelplayeross.presentation.utils.DETAIL_SPLIT_LEFT_FRACTION
-                            miniPlayerPaddingStart = animatedRailOffset + 12.dp
+                            miniPlayerPaddingStart = railOffset + 12.dp
                             miniPlayerPaddingEnd = (contentWidth - leftPaneWidth + 12.dp).coerceAtLeast(12.dp)
                         }
                         isTopRightDocked -> {
-                            miniPlayerPaddingStart = animatedRailOffset + (contentWidth * 0.50f) + 6.dp
+                            miniPlayerPaddingStart = railOffset + (contentWidth * 0.50f) + 6.dp
                             miniPlayerPaddingEnd = 16.dp
                         }
                         else -> {
                             val centeredPadding = maxOf(12.dp, (contentWidth - miniPlayerWidth) / 2)
-                            miniPlayerPaddingStart = animatedRailOffset + centeredPadding
+                            miniPlayerPaddingStart = railOffset + centeredPadding
                             miniPlayerPaddingEnd = centeredPadding
                         }
                     }
@@ -1240,13 +1270,13 @@ class MainActivity : ComponentActivity() {
 
                         val animatedNavBarCornerRadius = animateDpAsState(
                             targetValue = navBarCornerRadius.dp,
-                            animationSpec = tween(400),
+                            animationSpec = tween(180, easing = FastOutSlowInEasing),
                             label = "NavBarCornerRadius"
                         )
 
                         val animatedDefaultTopCornerRadius = animateDpAsState(
                             targetValue = if (showPlayerContentArea && !isMiniPlayerDismissing) 10.dp else navBarCornerRadius.dp,
-                            animationSpec = tween(400),
+                            animationSpec = tween(180, easing = FastOutSlowInEasing),
                             label = "NavBarDefaultTopCornerRadius"
                         )
 

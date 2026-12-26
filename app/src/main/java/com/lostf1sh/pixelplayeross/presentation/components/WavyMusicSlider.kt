@@ -91,22 +91,21 @@ fun WavyMusicSlider(
     val isPressed by interactionSource.collectIsPressedAsState()
     val isInteracting = isDragged || isPressed
 
-    val thumbInteractionFraction by animateFloatAsState(
+    val thumbInteractionFractionState = animateFloatAsState(
         targetValue = if (isInteracting) 1f else 0f,
-        animationSpec = tween(250, easing = FastOutSlowInEasing),
+        animationSpec = tween(160, easing = FastOutSlowInEasing),
         label = "ThumbInteractionAnim"
     )
 
     val shouldShowWave = isWaveEligible && isPlaying && !isInteracting
 
-    val animatedWaveAmplitude by animateDpAsState(
+    val animatedWaveAmplitudeState = animateDpAsState(
         targetValue = if (shouldShowWave) waveAmplitudeWhenPlaying else 0.dp,
-        animationSpec = tween(300, easing = FastOutSlowInEasing),
+        animationSpec = tween(200, easing = FastOutSlowInEasing),
         label = "WaveAmplitudeAnim"
     )
 
     val phaseShiftAnim = remember { Animatable(0f) }
-    val phaseShift = phaseShiftAnim.value
 
     LaunchedEffect(shouldShowWave, waveAnimationDuration) {
         if (shouldShowWave && waveAnimationDuration > 0) {
@@ -122,17 +121,25 @@ fun WavyMusicSlider(
         }
     }
 
-    val trackHeightPx = with(LocalDensity.current) { trackHeight.toPx() }
-    val thumbRadiusPx = with(LocalDensity.current) { thumbRadius.toPx() }
-    val waveAmplitudePxInternal = with(LocalDensity.current) { animatedWaveAmplitude.toPx() }
-    val waveLengthPx = with(LocalDensity.current) { waveLength.toPx() }
-    val waveFrequency = if (waveLengthPx > 0f) {
-        ((2 * PI) / waveLengthPx).toFloat()
-    } else {
-        0f
+    val density = LocalDensity.current
+    val trackHeightPx = remember(trackHeight, density) { with(density) { trackHeight.toPx() } }
+    val thumbRadiusPx = remember(thumbRadius, density) { with(density) { thumbRadius.toPx() } }
+    val waveLengthPx = remember(waveLength, density) { with(density) { waveLength.toPx() } }
+    val waveFrequency = remember(waveLengthPx) {
+        if (waveLengthPx > 0f) ((2 * PI) / waveLengthPx).toFloat() else 0f
     }
-    val thumbLineHeightPxInternal = with(LocalDensity.current) { thumbLineHeightWhenInteracting.toPx() }
-    val thumbGapPx = with(LocalDensity.current) { 4.dp.toPx() }
+    val thumbLineHeightPxInternal = remember(thumbLineHeightWhenInteracting, density) {
+        with(density) { thumbLineHeightWhenInteracting.toPx() }
+    }
+    val thumbGapPx = remember(density) { with(density) { 4.dp.toPx() } }
+    val waveStroke = remember(trackHeightPx) {
+        Stroke(
+            width = trackHeightPx,
+            cap = StrokeCap.Round,
+            join = StrokeJoin.Round,
+            miter = 1f
+        )
+    }
 
     val wavePath = remember { Path() }
 
@@ -155,7 +162,7 @@ fun WavyMusicSlider(
         valueRange.start + semanticNormalizedValue * (valueRange.endInclusive - valueRange.start)
     }
 
-    BoxWithConstraints(modifier = modifier.clipToBounds()) {
+    Box(modifier = modifier.clipToBounds()) {
         val lastHapticStep = remember { mutableIntStateOf(-1) }
 
         Slider(
@@ -215,7 +222,7 @@ fun WavyMusicSlider(
                     val localTrackEnd = canvasWidth - thumbRadiusPx
                     val localTrackWidth = (localTrackEnd - localTrackStart).coerceAtLeast(0f)
 
-                    val normalizedValue = clampedValue.let { v ->
+                    val normalized = clampedValue.let { v ->
                         if (valueRange.endInclusive == valueRange.start) 0f
                         else ((v - valueRange.start) / (valueRange.endInclusive - valueRange.start)).coerceIn(
                             0f,
@@ -223,8 +230,12 @@ fun WavyMusicSlider(
                         )
                     }
                     onDrawWithContent {
+                        val phaseShift = phaseShiftAnim.value
+                        val thumbInteractionFraction = thumbInteractionFractionState.value
+                        val waveAmplitudePxInternal = animatedWaveAmplitudeState.value.toPx()
+
                         val currentProgressPxEndVisual =
-                            localTrackStart + localTrackWidth * normalizedValue
+                            localTrackStart + localTrackWidth * normalized
                         if (hideInactiveTrackPortion) {
                             if (currentProgressPxEndVisual < localTrackEnd) {
                                 drawLine(
@@ -245,7 +256,7 @@ fun WavyMusicSlider(
                             )
                         }
 
-                        if (normalizedValue > 0f) {
+                        if (normalized > 0f) {
                             val activeTrackVisualEnd =
                                 currentProgressPxEndVisual - (thumbGapPx * thumbInteractionFraction)
 
@@ -289,12 +300,7 @@ fun WavyMusicSlider(
                                     drawPath(
                                         path = wavePath,
                                         color = activeTrackColor,
-                                        style = Stroke(
-                                            width = trackHeightPx,
-                                            cap = StrokeCap.Round,
-                                            join = StrokeJoin.Round,
-                                            miter = 1f
-                                        )
+                                        style = waveStroke
                                     )
                                 }
                             } else {
@@ -310,9 +316,8 @@ fun WavyMusicSlider(
                             }
                         }
 
-
                         val currentThumbCenterX =
-                            localTrackStart + localTrackWidth * normalizedValue
+                            localTrackStart + localTrackWidth * normalized
                         val thumbCurrentWidthPx =
                             lerp(thumbRadiusPx * 2f, trackHeightPx * 1.2f, thumbInteractionFraction)
                         val thumbCurrentHeightPx = lerp(

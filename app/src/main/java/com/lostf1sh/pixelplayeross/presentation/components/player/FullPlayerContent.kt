@@ -162,6 +162,8 @@ import com.lostf1sh.pixelplayeross.presentation.components.WavySliderExpressive
 import com.lostf1sh.pixelplayeross.presentation.components.ToggleSegmentButton
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import com.lostf1sh.pixelplayeross.presentation.components.rememberModalSheetState
 
@@ -1956,8 +1958,11 @@ private fun SongMetadataDisplaySection(
             )
         }
         
-        val stablePlayerState by playerViewModel.stablePlayerState.collectAsStateWithLifecycle()
-        val isBuffering = stablePlayerState.isBuffering
+        val isBuffering by remember(playerViewModel) {
+            playerViewModel.stablePlayerState
+                .map { it.isBuffering }
+                .distinctUntilChanged()
+        }.collectAsStateWithLifecycle(initialValue = false)
 
 
         AnimatedVisibility(

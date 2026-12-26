@@ -76,7 +76,7 @@ private const val BANNER_CYCLE_DURATION_MS = 56_000
 private val BANNER_TILE_SIZE = 138.dp
 private val BANNER_TILE_SPACING = 14.dp
 private val BANNER_HEIGHT = 332.dp
-private val BANNER_ARTWORK_TARGET_SIZE = Size(280, 280)
+private val BANNER_ARTWORK_TARGET_SIZE = Size(180, 180)
 
 /**
  * Oto Music-inspired edge-to-edge slanted album-art banner with calm left-to-right drift,
@@ -108,20 +108,26 @@ fun OtoDetailBannerHeader(
     val density = LocalDensity.current
 
     val roundedSquareShape = remember { RoundedCornerShape(22.dp) }
-    val expressiveShapes: List<Shape> = listOf(
-        MaterialShapes.Cookie9Sided.toShape(),
-        MaterialShapes.SoftBurst.toShape(),
-        MaterialShapes.Clover4Leaf.toShape(),
-        MaterialShapes.Cookie12Sided.toShape(),
-        MaterialShapes.Sunny.toShape(),
-        roundedSquareShape,
-        MaterialShapes.Cookie6Sided.toShape(),
-        MaterialShapes.Circle.toShape(),
-    )
+    val expressiveShapes: List<Shape> = if (bannerArtworkShape == BannerArtworkShape.EXPRESSIVE) {
+        val cookie9 = MaterialShapes.Cookie9Sided.toShape()
+        val softBurst = MaterialShapes.SoftBurst.toShape()
+        val clover4 = MaterialShapes.Clover4Leaf.toShape()
+        val cookie12 = MaterialShapes.Cookie12Sided.toShape()
+        val sunny = MaterialShapes.Sunny.toShape()
+        val cookie6 = MaterialShapes.Cookie6Sided.toShape()
+        val circle = MaterialShapes.Circle.toShape()
+        remember(cookie9, softBurst, clover4, cookie12, sunny, roundedSquareShape, cookie6, circle) {
+            listOf(cookie9, softBurst, clover4, cookie12, sunny, roundedSquareShape, cookie6, circle)
+        }
+    } else {
+        emptyList()
+    }
 
-    val driftProgress = if (bannerAnimationEnabled) {
+    // Keep as State<Float>? and read ONLY inside graphicsLayer so the 120fps drift never recomposes
+    // the 30 BannerArtTile composables.
+    val driftProgressState = if (bannerAnimationEnabled) {
         val infiniteTransition = rememberInfiniteTransition(label = "OtoBannerDrift")
-        val animated by infiniteTransition.animateFloat(
+        infiniteTransition.animateFloat(
             initialValue = 0f,
             targetValue = 1f,
             animationSpec = infiniteRepeatable(
@@ -130,24 +136,30 @@ fun OtoDetailBannerHeader(
             ),
             label = "OtoBannerDriftProgress"
         )
-        animated
     } else {
-        0.5f
+        null
     }
 
     val tileStridePx = remember(density) {
         with(density) { (BANNER_TILE_SIZE + BANNER_TILE_SPACING).toPx() }
     }
     val periodPx = tileStridePx * BANNER_PERIOD_TILES
-
-    val parallaxOffset by remember(scrollState) {
-        derivedStateOf {
-            if (scrollState != null && scrollState.firstVisibleItemIndex == 0) {
-                scrollState.firstVisibleItemScrollOffset * 0.42f
-            } else {
-                0f
-            }
-        }
+    val tiltOffsetYPx = remember(density) { -with(density) { 18.dp.toPx() } }
+    val topScrimBrush = remember {
+        Brush.verticalGradient(
+            0.0f to Color.Black.copy(alpha = 0.28f),
+            0.65f to Color.Black.copy(alpha = 0.08f),
+            1.0f to Color.Transparent
+        )
+    }
+    val bottomFadeBrush = remember(surfaceColor) {
+        Brush.verticalGradient(
+            0.0f to Color.Transparent,
+            0.38f to surfaceColor.copy(alpha = 0.48f),
+            0.72f to surfaceColor.copy(alpha = 0.90f),
+            0.92f to surfaceColor,
+            1.0f to surfaceColor
+        )
     }
 
     Column(
@@ -169,7 +181,11 @@ fun OtoDetailBannerHeader(
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer {
-                        translationY = parallaxOffset
+                        translationY = if (scrollState != null && scrollState.firstVisibleItemIndex == 0) {
+                            scrollState.firstVisibleItemScrollOffset * 0.42f
+                        } else {
+                            0f
+                        }
                     },
                 contentAlignment = Alignment.Center
             ) {
@@ -179,7 +195,7 @@ fun OtoDetailBannerHeader(
                         .requiredHeight(520.dp)
                         .graphicsLayer {
                             rotationZ = BANNER_TILT_DEGREES
-                            translationY = -with(density) { 18.dp.toPx() }
+                            translationY = tiltOffsetYPx
                         },
                     verticalArrangement = Arrangement.spacedBy(
                         BANNER_TILE_SPACING,
@@ -187,13 +203,15 @@ fun OtoDetailBannerHeader(
                     ),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    val rowStaggersDp = remember { listOf(0.dp, 76.dp, 38.dp) }
+                    val rowStaggersPx = remember(density) {
+                        with(density) { listOf(0.dp.toPx(), 76.dp.toPx(), 38.dp.toPx()) }
+                    }
                     for (rowIndex in 0 until BANNER_ROW_COUNT) {
-                        val staggerPx = with(density) { rowStaggersDp[rowIndex].toPx() }
+                        val staggerPx = rowStaggersPx[rowIndex]
                         Row(
                             modifier = Modifier.graphicsLayer {
-                                // Smooth, mathematically seamless left-to-right drift along the tilted axis.
-                                translationX = (driftProgress - 0.5f) * periodPx + staggerPx
+                                val drift = driftProgressState?.value ?: 0.5f
+                                translationX = (drift - 0.5f) * periodPx + staggerPx
                             },
                             horizontalArrangement = Arrangement.spacedBy(BANNER_TILE_SPACING),
                             verticalAlignment = Alignment.CenterVertically
@@ -229,13 +247,7 @@ fun OtoDetailBannerHeader(
                     .fillMaxWidth()
                     .height(92.dp)
                     .align(Alignment.TopCenter)
-                    .background(
-                        Brush.verticalGradient(
-                            0.0f to Color.Black.copy(alpha = 0.28f),
-                            0.65f to Color.Black.copy(alpha = 0.08f),
-                            1.0f to Color.Transparent
-                        )
-                    )
+                    .background(topScrimBrush)
             )
 
             // Smooth bottom fade into page background
@@ -244,15 +256,7 @@ fun OtoDetailBannerHeader(
                     .fillMaxWidth()
                     .height(196.dp)
                     .align(Alignment.BottomCenter)
-                    .background(
-                        Brush.verticalGradient(
-                            0.0f to Color.Transparent,
-                            0.38f to surfaceColor.copy(alpha = 0.48f),
-                            0.72f to surfaceColor.copy(alpha = 0.90f),
-                            0.92f to surfaceColor,
-                            1.0f to surfaceColor
-                        )
-                    )
+                    .background(bottomFadeBrush)
             )
 
             // Bold title anchored cleanly over the bottom fade, matching Oto Music proportions

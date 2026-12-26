@@ -17,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
@@ -79,117 +80,110 @@ fun AutoScrollingText(
     gradientWidth: Dp = 24.dp,
     canScroll: Boolean = true
 ) {
-    SubcomposeLayout(modifier = modifier.clipToBounds()) { constraints ->
-        val textPlaceable = subcompose("text") {
-            Text(text = text, style = style, maxLines = 1)
-        }[0].measure(constraints.copy(maxWidth = Int.MAX_VALUE))
+    var isOverflowing by remember(text, style) { mutableStateOf(false) }
 
-        val isOverflowing = textPlaceable.width > constraints.maxWidth
-
-        val content = @Composable {
-            if (isOverflowing && canScroll) {
-                val initialDelayMillis = 2000
-                val fadeAnimationDuration = 500
-
-                var isScrolling by remember(text, canScroll) { mutableStateOf(false) }
-                LaunchedEffect(text, canScroll) {
-                    isScrolling = false
-                    kotlinx.coroutines.delay(initialDelayMillis.toLong())
-                    isScrolling = true
-                }
-
-                val animatedLeftGradientStartColor by animateColorAsState(
-                    targetValue = if (isScrolling) Color.Transparent else gradientEdgeColor,
-                    animationSpec = tween(durationMillis = fadeAnimationDuration),
-                    label = "LeftGradientStartColor"
-                )
-
-                Box(
-                    modifier = Modifier
-                        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                        .drawWithContent {
-                            drawContent()
-                            val gradientWidthPx = gradientWidth.toPx()
-
+    if (isOverflowing && canScroll) {
+        val initialDelayMillis = 1800
+        var isScrolling by remember(text, canScroll) { mutableStateOf(false) }
+        LaunchedEffect(text, canScroll) {
+            isScrolling = false
+            kotlinx.coroutines.delay(initialDelayMillis.toLong())
+            isScrolling = true
+        }
+        val leftFadeAlphaState = androidx.compose.animation.core.animateFloatAsState(
+            targetValue = if (isScrolling) 1f else 0f,
+            animationSpec = tween(durationMillis = 240),
+            label = "LeftGradientAlpha"
+        )
+        Text(
+            text = text,
+            style = style,
+            textAlign = textAlign,
+            maxLines = 1,
+            softWrap = false,
+            modifier = modifier
+                .clipToBounds()
+                .drawWithCache {
+                    val gw = gradientWidth.toPx().coerceAtMost(size.width * 0.4f)
+                    val leftBrush = Brush.horizontalGradient(
+                        colors = listOf(gradientEdgeColor, Color.Transparent),
+                        startX = 0f,
+                        endX = gw
+                    )
+                    val rightBrush = Brush.horizontalGradient(
+                        colors = listOf(Color.Transparent, gradientEdgeColor),
+                        startX = size.width - gw,
+                        endX = size.width
+                    )
+                    onDrawWithContent {
+                        drawContent()
+                        val leftAlpha = leftFadeAlphaState.value
+                        if (leftAlpha > 0.01f && gw > 0f) {
                             drawRect(
-                                brush = Brush.horizontalGradient(
-                                    colors = listOf(animatedLeftGradientStartColor, gradientEdgeColor),
-                                    startX = 0f,
-                                    endX = gradientWidthPx
-                                ),
-                                blendMode = BlendMode.DstIn
-                            )
-                            drawRect(
-                                brush = Brush.horizontalGradient(
-                                    colors = listOf(gradientEdgeColor, Color.Transparent),
-                                    startX = size.width - gradientWidthPx,
-                                    endX = size.width
-                                ),
-                                blendMode = BlendMode.DstIn
+                                brush = leftBrush,
+                                topLeft = androidx.compose.ui.geometry.Offset.Zero,
+                                size = androidx.compose.ui.geometry.Size(gw, size.height),
+                                alpha = leftAlpha
                             )
                         }
-                ) {
-                    Text(
-                        text = text,
-                        style = style,
-                        textAlign = textAlign,
-                        maxLines = 1,
-                        modifier = Modifier.basicMarquee(
-                            iterations = Int.MAX_VALUE,
-                            spacing = MarqueeSpacing(gradientWidth + 6.dp),
-                            velocity = 25.dp,
-                            initialDelayMillis = initialDelayMillis
-                        )
-                    )
-                }
-            } else if (isOverflowing) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                        .drawWithContent {
-                            drawContent()
-                            val gradientWidthPx = gradientWidth.toPx()
+                        if (gw > 0f) {
                             drawRect(
-                                brush = Brush.horizontalGradient(
-                                    colors = listOf(gradientEdgeColor, Color.Transparent),
-                                    startX = size.width - gradientWidthPx,
-                                    endX = size.width
-                                ),
-                                blendMode = BlendMode.DstIn
+                                brush = rightBrush,
+                                topLeft = androidx.compose.ui.geometry.Offset(size.width - gw, 0f),
+                                size = androidx.compose.ui.geometry.Size(gw, size.height)
                             )
                         }
-                ) {
-                    Text(
-                        text = text,
-                        style = style,
-                        textAlign = textAlign,
-                        maxLines = 1,
-                        softWrap = false,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    }
                 }
-            } else {
-                Text(
-                    text = text,
-                    style = style,
-                    textAlign = textAlign,
-                    maxLines = 1,
-                    softWrap = false
+                .basicMarquee(
+                    iterations = Int.MAX_VALUE,
+                    spacing = MarqueeSpacing(gradientWidth + 6.dp),
+                    velocity = 25.dp,
+                    initialDelayMillis = initialDelayMillis
                 )
-            }
-        }
-
-        val contentPlaceable = subcompose("content", content)[0].measure(constraints)
-        val targetWidth = constraints.maxWidth.takeIf { it != Constraints.Infinity } ?: contentPlaceable.width
-        val xOffset = when (textAlign) {
-            TextAlign.Center -> ((targetWidth - contentPlaceable.width) / 2).coerceAtLeast(0)
-            TextAlign.End -> (targetWidth - contentPlaceable.width).coerceAtLeast(0)
-            else -> 0
-        }
-
-        layout(targetWidth, contentPlaceable.height) {
-            contentPlaceable.placeRelative(xOffset, 0)
-        }
+        )
+    } else if (isOverflowing) {
+        Text(
+            text = text,
+            style = style,
+            textAlign = textAlign,
+            maxLines = 1,
+            softWrap = false,
+            modifier = modifier
+                .fillMaxWidth()
+                .clipToBounds()
+                .drawWithCache {
+                    val gw = gradientWidth.toPx().coerceAtMost(size.width * 0.4f)
+                    val rightBrush = Brush.horizontalGradient(
+                        colors = listOf(Color.Transparent, gradientEdgeColor),
+                        startX = size.width - gw,
+                        endX = size.width
+                    )
+                    onDrawWithContent {
+                        drawContent()
+                        if (gw > 0f) {
+                            drawRect(
+                                brush = rightBrush,
+                                topLeft = androidx.compose.ui.geometry.Offset(size.width - gw, 0f),
+                                size = androidx.compose.ui.geometry.Size(gw, size.height)
+                            )
+                        }
+                    }
+                }
+        )
+    } else {
+        Text(
+            text = text,
+            style = style,
+            textAlign = textAlign,
+            maxLines = 1,
+            softWrap = false,
+            onTextLayout = { res ->
+                if (res.hasVisualOverflow) {
+                    isOverflowing = true
+                }
+            },
+            modifier = modifier
+        )
     }
 }

@@ -52,7 +52,7 @@ fun SmartImage(
     errorResId: Int = R.drawable.ic_music_placeholder,
     shape: Shape = RectangleShape,
     contentScale: ContentScale = ContentScale.Crop,
-    crossfadeDurationMillis: Int = 140,
+    crossfadeDurationMillis: Int = 0,
     useDiskCache: Boolean = true,
     useMemoryCache: Boolean = true,
     allowHardware: Boolean = true,

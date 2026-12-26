@@ -44,10 +44,20 @@ fun SineWaveLine(
     cap: StrokeCap = StrokeCap.Round
 ) {
     val density = LocalDensity.current
+    val strokePx = remember(strokeWidth, density) { with(density) { strokeWidth.toPx() } }
+    val ampPx = remember(amplitude, density) { with(density) { amplitude.toPx() } }
+    val stroke = remember(strokePx, cap) {
+        Stroke(
+            width = strokePx,
+            cap = cap,
+            join = StrokeJoin.Round
+        )
+    }
+    val path = remember { Path() }
 
-    val currentPhase = if (animate == true) {
+    val animatedPhaseState = if (animate == true) {
         val infiniteTransition = rememberInfiniteTransition(label = "SineWaveAnimation")
-        val animatedPhase by infiniteTransition.animateFloat(
+        infiniteTransition.animateFloat(
             initialValue = 0f,
             targetValue = 2f * PI.toFloat(),
             animationSpec = infiniteRepeatable(
@@ -56,40 +66,33 @@ fun SineWaveLine(
             ),
             label = "phaseAnimation"
         )
-        animatedPhase
     } else {
-        phase
+        null
     }
 
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
         val centerY = h / 2f
-
-        val strokePx = with(density) { strokeWidth.toPx() }
-        val ampPx = with(density) { amplitude.toPx() }
+        val currentPhase = animatedPhaseState?.value ?: phase
 
         if (w <= 0f || samples < 2) return@Canvas
 
-        val path = Path().apply {
-            val step = w / (samples - 1)
-            moveTo(0f, centerY + (ampPx * sin(currentPhase)))
-            for (i in 1 until samples) {
-                val x = i * step
-                val theta = (x / w) * (2f * PI.toFloat() * waves) + currentPhase
-                val y = centerY + ampPx * sin(theta)
-                lineTo(x, y)
-            }
+        path.reset()
+        val effectiveSamples = samples.coerceAtMost(120)
+        val step = w / (effectiveSamples - 1)
+        path.moveTo(0f, centerY + (ampPx * sin(currentPhase)))
+        for (i in 1 until effectiveSamples) {
+            val x = i * step
+            val theta = (x / w) * (2f * PI.toFloat() * waves) + currentPhase
+            val y = centerY + ampPx * sin(theta)
+            path.lineTo(x, y)
         }
 
         drawPath(
             path = path,
             color = color,
-            style = Stroke(
-                width = strokePx,
-                cap = cap,
-                join = StrokeJoin.Round
-            ),
+            style = stroke,
             alpha = alpha
         )
     }

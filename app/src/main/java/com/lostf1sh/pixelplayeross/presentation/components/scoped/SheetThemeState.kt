@@ -175,7 +175,7 @@ private fun rememberBatchAnimatedColorScheme(target: ColorScheme): ColorScheme {
         progress.snapTo(0f)
         progress.animateTo(
             targetValue = 1f,
-            animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing)
+            animationSpec = tween(durationMillis = 140, easing = FastOutSlowInEasing)
         )
     }
 
@@ -187,10 +187,12 @@ private fun rememberBatchAnimatedColorScheme(target: ColorScheme): ColorScheme {
 
 /**
  * Manually interpolates every field of two [ColorScheme]s by [t] ∈ [0, 1].
- * Called once per animation frame (inside [derivedStateOf]) — O(29) lerp ops, negligible CPU.
+ * Short-circuits at boundaries so idle states reuse the exact target ColorScheme reference.
  */
-private fun lerpColorScheme(from: ColorScheme, to: ColorScheme, t: Float): ColorScheme =
-    to.copy(
+private fun lerpColorScheme(from: ColorScheme, to: ColorScheme, t: Float): ColorScheme {
+    if (t <= 0f || from == to) return from
+    if (t >= 1f) return to
+    return to.copy(
         primary                = lerp(from.primary, to.primary, t),
         onPrimary              = lerp(from.onPrimary, to.onPrimary, t),
         primaryContainer       = lerp(from.primaryContainer, to.primaryContainer, t),
@@ -228,3 +230,4 @@ private fun lerpColorScheme(from: ColorScheme, to: ColorScheme, t: Float): Color
         surfaceBright          = lerp(from.surfaceBright, to.surfaceBright, t),
         surfaceDim             = lerp(from.surfaceDim, to.surfaceDim, t),
     )
+}

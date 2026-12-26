@@ -350,34 +350,7 @@ fun UnifiedPlayerSheetV2(
 
         previousSheetState = currentSheetContentState
         animatePlayerSheet(targetExpanded = targetExpanded)
-
-        if (showPlayerContentArea) {
-            scope.launch {
-                visualOvershootScaleY.snapTo(1f)
-                if (targetExpanded) {
-                    visualOvershootScaleY.animateTo(
-                        targetValue = 1f,
-                        animationSpec = keyframes {
-                            durationMillis = 50
-                            1.0f at 0
-                            1.05f at 125
-                            1.0f at 250
-                        }
-                    )
-                } else if (shouldBounceCollapse) {
-                    visualOvershootScaleY.snapTo(0.96f)
-                    visualOvershootScaleY.animateTo(
-                        targetValue = 1f,
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioMediumBouncy,
-                            stiffness = Spring.StiffnessLow
-                        )
-                    )
-                } else {
-                    visualOvershootScaleY.snapTo(1f)
-                }
-            }
-        } else {
+        if (visualOvershootScaleY.value != 1f) {
             scope.launch { visualOvershootScaleY.snapTo(1f) }
         }
     }

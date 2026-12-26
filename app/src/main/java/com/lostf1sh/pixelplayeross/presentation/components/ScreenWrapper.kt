@@ -19,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -88,45 +89,57 @@ internal fun ScreenSurface(
     val previousEntryId = navController.previousBackStackEntry?.id.also { _ -> currentBackStackEntry }
     val shouldDim = myEntry != null && previousEntryId == myEntry.id
 
-    val targetRadius = if (shouldRunDepthEffects && !isResumed) 32f else 0f
-    val cornerRadius by animateFloatAsState(
+    val targetRadius = if (shouldRunDepthEffects && !isResumed) 24f else 0f
+    val cornerRadiusState = animateFloatAsState(
         targetValue = targetRadius,
-        animationSpec = tween(durationMillis = 400, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
         label = "cornerRadius"
     )
 
-    val targetDim = if (shouldRunDepthEffects && shouldDim) 0.4f else 0f
-    val dimAlpha by animateFloatAsState(
+    val targetDim = if (shouldRunDepthEffects && shouldDim) 0.35f else 0f
+    val dimAlphaState = animateFloatAsState(
         targetValue = targetDim,
-        animationSpec = tween(durationMillis = 400, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
         label = "dimAlpha"
     )
+
+    val shapeCache = remember {
+        object {
+            var lastDpInt: Int = -1
+            var shape: RoundedCornerShape = RoundedCornerShape(0.dp)
+            fun get(radiusDp: Float): RoundedCornerShape {
+                val dpInt = radiusDp.toInt().coerceAtLeast(0)
+                if (dpInt != lastDpInt) {
+                    lastDpInt = dpInt
+                    shape = RoundedCornerShape(dpInt.dp)
+                }
+                return shape
+            }
+        }
+    }
 
     Box(
         modifier = modifier
             .fillMaxSize()
             .graphicsLayer {
-                compositingStrategy = if (shouldRunDepthEffects) {
-                    CompositingStrategy.Offscreen
-                } else {
-                    CompositingStrategy.Auto
-                }
-                if (shouldRunDepthEffects && cornerRadius > 0.5f) {
-                    this.shape = RoundedCornerShape(cornerRadius.dp)
+                compositingStrategy = CompositingStrategy.Auto
+                val r = cornerRadiusState.value
+                if (shouldRunDepthEffects && r > 0.5f) {
+                    this.shape = shapeCache.get(r)
                     this.clip = true
                 } else {
                     this.clip = false
                 }
             }
             .background(MaterialTheme.colorScheme.background)
+            .drawWithContent {
+                drawContent()
+                val alpha = dimAlphaState.value
+                if (alpha > 0.005f) {
+                    drawRect(color = Color.Black, alpha = alpha)
+                }
+            }
     ) {
         content()
-
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer { alpha = dimAlpha }
-                .background(Color.Black)
-        )
     }
 }

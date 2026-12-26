@@ -102,21 +102,8 @@ fun AboutScreen(
         "N/A"
     }
 
-    val transitionState = remember { MutableTransitionState(false) }
-    LaunchedEffect(Unit) {
-        transitionState.targetState = true
-    }
-    val transition = rememberTransition(transitionState, label = "AboutAppearTransition")
-
-    val contentAlpha by transition.animateFloat(
-        label = "ContentAlpha",
-        transitionSpec = { tween(durationMillis = 260) },
-    ) { if (it) 1f else 0f }
-
-    val contentOffset by transition.animateDp(
-        label = "ContentOffset",
-        transitionSpec = { tween(durationMillis = 240, easing = FastOutSlowInEasing) },
-    ) { if (it) 0.dp else 20.dp }
+    val contentAlpha = 1f
+    val contentOffset = 0.dp
 
     val density = LocalDensity.current
     val coroutineScope = rememberCoroutineScope()

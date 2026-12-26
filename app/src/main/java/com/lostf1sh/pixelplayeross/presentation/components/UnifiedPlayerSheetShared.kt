@@ -57,7 +57,7 @@ import com.lostf1sh.pixelplayeross.ui.theme.RoundedSans
 internal val LocalMaterialTheme = staticCompositionLocalOf<ColorScheme> { error("No ColorScheme provided") }
 
 val MiniPlayerHeight = 64.dp
-const val ANIMATION_DURATION_MS = 255
+const val ANIMATION_DURATION_MS = 210
 val MiniPlayerBottomSpacer = 8.dp
 
 @Composable
@@ -100,6 +100,7 @@ internal fun MiniPlayerContentInternal(
                     model = albumArtModel,
                     contentDescription = stringResource(R.string.cd_album_art_for_title, song.title),
                     shape = CircleShape,
+                    crossfadeDurationMillis = 0,
                     targetSize = Size(150, 150),
                     modifier = Modifier.size(44.dp)
                 )
@@ -118,19 +119,27 @@ internal fun MiniPlayerContentInternal(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.Center
         ) {
-            val titleStyle = MaterialTheme.typography.titleSmall.copy(
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = (-0.2).sp,
-                fontFamily = RoundedSans,
-                color = LocalMaterialTheme.current.onPrimaryContainer
-            )
-            val artistStyle = MaterialTheme.typography.bodySmall.copy(
-                fontSize = 13.sp,
-                letterSpacing = 0.sp,
-                fontFamily = RoundedSans,
-                color = LocalMaterialTheme.current.onPrimaryContainer.copy(alpha = 0.7f)
-            )
+            val baseTitleStyle = MaterialTheme.typography.titleSmall
+            val baseArtistStyle = MaterialTheme.typography.bodySmall
+            val onPrimaryContainer = LocalMaterialTheme.current.onPrimaryContainer
+            val roundedSans = RoundedSans
+            val titleStyle = remember(baseTitleStyle, onPrimaryContainer, roundedSans) {
+                baseTitleStyle.copy(
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = (-0.2).sp,
+                    fontFamily = roundedSans,
+                    color = onPrimaryContainer
+                )
+            }
+            val artistStyle = remember(baseArtistStyle, onPrimaryContainer, roundedSans) {
+                baseArtistStyle.copy(
+                    fontSize = 13.sp,
+                    letterSpacing = 0.sp,
+                    fontFamily = roundedSans,
+                    color = onPrimaryContainer.copy(alpha = 0.7f)
+                )
+            }
 
             AutoScrollingText(
                 text = when {
@@ -185,7 +194,10 @@ internal fun MiniPlayerContentInternal(
 
                 val playPauseCorner by animateDpAsState(
                     targetValue = if (isPlaying) 10.dp else 18.dp,
-                    animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+                    animationSpec = androidx.compose.animation.core.tween(
+                        durationMillis = 140,
+                        easing = androidx.compose.animation.core.FastOutSlowInEasing
+                    ),
                     label = "MiniPlayerPlayPauseCorner"
                 )
                 Box(
