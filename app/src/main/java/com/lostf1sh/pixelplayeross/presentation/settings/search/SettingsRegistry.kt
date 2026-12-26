@@ -537,14 +537,14 @@ object SettingsRegistry {
             SettingSpec(
                 id = "appearance_navbar_compact",
                 itemKey = "item_appearance_navbar_compact",
-                titleRes = R.string.setcat_compact_mode_title,
-                subtitleRes = R.string.setcat_compact_mode_subtitle,
+                titleRes = R.string.setcat_show_navbar_labels_title,
+                subtitleRes = R.string.setcat_show_navbar_labels_subtitle,
                 category = SettingsCategory.APPEARANCE,
                 subscreenRoute = Screen.SettingsCategory.createRoute("appearance"),
                 type = SettingType.SWITCH,
-                keywordsStatic = listOf("compact", "navbar", "icons", "height", "small"),
-                getValue = { it.navBarCompactMode },
-                onToggle = { viewModel, checked -> viewModel.setNavBarCompactMode(checked) }
+                keywordsStatic = listOf("labels", "compact", "navbar", "icons", "height", "small"),
+                getValue = { !it.navBarCompactMode },
+                onToggle = { viewModel, showLabels -> viewModel.setNavBarCompactMode(!showLabels) }
             ),
             SettingSpec(
                 id = "appearance_navbar_corner",
@@ -555,6 +555,16 @@ object SettingsRegistry {
                 subscreenRoute = Screen.NavBarCrRad.createRoute(),
                 type = SettingType.NAVIGABLE_CARD,
                 keywordsStatic = listOf("corner radius", "rounded", "navbar", "roundness")
+            ),
+            SettingSpec(
+                id = "appearance_banner_artwork_shape",
+                itemKey = "item_appearance_banner_artwork_shape",
+                titleRes = R.string.setcat_banner_artwork_shape_label,
+                subtitleRes = R.string.setcat_banner_artwork_shape_desc,
+                category = SettingsCategory.APPEARANCE,
+                subscreenRoute = Screen.SettingsCategory.createRoute("appearance"),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("banner", "shape", "expressive", "material 3", "rounded", "squares", "playlist", "favorites", "mix")
             ),
             SettingSpec(
                 id = "appearance_immersive_lyrics",

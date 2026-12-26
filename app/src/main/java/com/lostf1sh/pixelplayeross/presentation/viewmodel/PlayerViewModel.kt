@@ -465,8 +465,16 @@ class PlayerViewModel @Inject constructor(
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
-            initialValue = false
+            initialValue = true
         )
+
+    val bannerArtworkShape: StateFlow<com.lostf1sh.pixelplayeross.data.preferences.BannerArtworkShape> =
+        userPreferencesRepository.bannerArtworkShapeFlow
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = com.lostf1sh.pixelplayeross.data.preferences.BannerArtworkShape.DEFAULT
+            )
 
     val carouselStyle: StateFlow<String> = userPreferencesRepository.carouselStyleFlow
         .stateIn(
@@ -1492,6 +1500,15 @@ class PlayerViewModel @Inject constructor(
                 )
             }
         }
+    }
+
+    suspend fun getSortedFavoriteSongs(sortOption: SortOption): List<Song> {
+        return musicRepository.getFavoriteSongsPage(
+            limit = 5000,
+            offset = 0,
+            sortOption = sortOption,
+            storageFilter = playerUiState.value.currentStorageFilter
+        )
     }
 
     /** Only the album pick is random; its tracks play in album order. */

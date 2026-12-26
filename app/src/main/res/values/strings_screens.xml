@@ -364,4 +364,14 @@
     <string name="home_custom_sort_name">Name (A–Z)</string>
     <string name="home_custom_sort_most_songs">Most songs</string>
     <string name="home_custom_items_count">%1$d items</string>
+    <string name="detail_action_play_all">Play all</string>
+    <string name="detail_action_done">Done</string>
+    <string name="detail_action_refresh_mix">Refresh mix</string>
+    <string name="detail_action_add_all_to_queue">Add all to queue</string>
+    <string name="detail_action_add_all_to_playlist">Add all to playlist</string>
+    <string name="detail_options_title">Options</string>
+    <string name="playlist_mode_reorder_hint">Reorder mode — drag handles to arrange</string>
+    <string name="playlist_mode_remove_hint">Remove mode — tap minus to remove songs</string>
+    <string name="favorites_empty_title">No favorite songs yet</string>
+    <string name="favorites_empty_subtitle">Tap the heart icon on any song to see it here.</string>
 </resources>

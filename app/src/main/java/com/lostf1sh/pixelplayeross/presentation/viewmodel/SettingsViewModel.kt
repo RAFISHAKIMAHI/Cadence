@@ -77,7 +77,9 @@ data class SettingsUiState(
     val mockGenresEnabled: Boolean = false,
     val navBarCornerRadius: Int = 32,
     val navBarStyle: String = NavBarStyle.DEFAULT,
-    val navBarCompactMode: Boolean = false,
+    val navBarCompactMode: Boolean = true,
+    val bannerArtworkShape: com.lostf1sh.pixelplayeross.data.preferences.BannerArtworkShape =
+        com.lostf1sh.pixelplayeross.data.preferences.BannerArtworkShape.DEFAULT,
     val carouselStyle: String = CarouselStyle.NO_PEEK,
     val launchTab: String = LaunchTab.HOME,
     val keepPlayingInBackground: Boolean = true,
@@ -438,6 +440,12 @@ class SettingsViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
+            userPreferencesRepository.bannerArtworkShapeFlow.collect { shape ->
+                _uiState.update { it.copy(bannerArtworkShape = shape) }
+            }
+        }
+
+        viewModelScope.launch {
             userPreferencesRepository.fullPlayerLoadingTweaksFlow.collect { tweaks ->
                 _uiState.update { it.copy(fullPlayerLoadingTweaks = tweaks) }
             }
@@ -769,6 +777,12 @@ class SettingsViewModel @Inject constructor(
         UserPreferencesRepository.writeStartupAnimationEnabledFast(context, enabled)
         viewModelScope.launch {
             userPreferencesRepository.setStartupAnimationEnabled(enabled)
+        }
+    }
+
+    fun setBannerArtworkShape(shape: com.lostf1sh.pixelplayeross.data.preferences.BannerArtworkShape) {
+        viewModelScope.launch {
+            userPreferencesRepository.setBannerArtworkShape(shape)
         }
     }
 
