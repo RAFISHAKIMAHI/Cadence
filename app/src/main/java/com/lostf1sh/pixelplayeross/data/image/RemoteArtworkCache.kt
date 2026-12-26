@@ -83,7 +83,7 @@ internal object RemoteArtworkCache {
         if (!hasImageSignature(readSignature(file))) return@withContext null
         SourceResult(
             source = ImageSource(file = file.absolutePath.toPath(), fileSystem = FileSystem.SYSTEM),
-            mimeType = "image/jpeg",
+            mimeType = imageMimeType(file) ?: "image/jpeg",
             dataSource = DataSource.DISK
         )
     }
@@ -147,13 +147,16 @@ internal object RemoteArtworkCache {
     private fun cacheResponse(response: Response, file: File): SourceResult {
         if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
         val bytes = response.body.bytes()
-        if (!hasImageSignature(bytes)) {
-            throw IOException("Response is not an image (Content-Type: ${response.header("Content-Type")})")
-        }
+        val detectedMime = imageMimeType(bytes)
+            ?: throw IOException("Response is not an image (Content-Type: ${response.header("Content-Type")})")
 
-        val tempFile = File.createTempFile(file.name, ".tmp", file.parentFile)
+        val tempFile = File.createTempFile(".${file.name}", ".tmp", file.parentFile)
         try {
-            tempFile.writeBytes(bytes)
+            java.io.FileOutputStream(tempFile).use { out ->
+                out.write(bytes)
+                out.flush()
+                out.fd.sync()
+            }
             if (!tempFile.renameTo(file)) throw IOException("Could not move artwork into $file")
         } finally {
             tempFile.delete()
@@ -161,7 +164,7 @@ internal object RemoteArtworkCache {
 
         return SourceResult(
             source = ImageSource(file = file.absolutePath.toPath(), fileSystem = FileSystem.SYSTEM),
-            mimeType = response.header("Content-Type") ?: "image/jpeg",
+            mimeType = detectedMime,
             dataSource = DataSource.NETWORK
         )
     }
