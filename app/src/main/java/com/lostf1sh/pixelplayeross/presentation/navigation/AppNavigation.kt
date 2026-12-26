@@ -275,12 +275,9 @@ fun AppNavigation(
                 popExitTransition = { popExitTransition() },
             ) {
                 ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
-                    LibraryScreen(
-                        navController = navController,
+                    com.lostf1sh.pixelplayeross.presentation.screens.FavoritesDetailScreen(
                         playerViewModel = playerViewModel,
-                        lockedTabId = com.lostf1sh.pixelplayeross.data.model.LibraryTabId.LIKED,
-                        onOpenSidebar = onOpenSidebar,
-                        showBackButton = true
+                        navController = navController
                     )
                 }
             }

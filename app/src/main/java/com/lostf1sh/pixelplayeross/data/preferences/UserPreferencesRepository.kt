@@ -170,6 +170,10 @@ constructor(
                 booleanPreferencesKey("keep_screen_awake_while_playing")
         val STARTUP_ANIMATION_ENABLED =
                 booleanPreferencesKey("startup_animation_enabled")
+        val SHOW_NAV_BAR_LABELS =
+                booleanPreferencesKey("show_nav_bar_labels")
+        val BANNER_ARTWORK_SHAPE =
+                stringPreferencesKey("banner_artwork_shape")
         val IS_CROSSFADE_ENABLED = booleanPreferencesKey("is_crossfade_enabled")
         val AUDIO_OUTPUT_MODE = stringPreferencesKey("audio_output_mode_v1")
         val SMART_CROSSFADE_ENABLED = booleanPreferencesKey("smart_crossfade_enabled")
@@ -1626,12 +1630,24 @@ constructor(
 
     val navBarCompactModeFlow: Flow<Boolean> =
             dataStore.data.map { preferences ->
-                preferences[PreferencesKeys.NAV_BAR_COMPACT_MODE] ?: false
+                !(preferences[PreferencesKeys.SHOW_NAV_BAR_LABELS] ?: false)
             }
 
     suspend fun setNavBarCompactMode(enabled: Boolean) {
         dataStore.edit { preferences ->
+            preferences[PreferencesKeys.SHOW_NAV_BAR_LABELS] = !enabled
             preferences[PreferencesKeys.NAV_BAR_COMPACT_MODE] = enabled
+        }
+    }
+
+    val bannerArtworkShapeFlow: Flow<BannerArtworkShape> =
+            dataStore.data.map { preferences ->
+                BannerArtworkShape.fromStorageKey(preferences[PreferencesKeys.BANNER_ARTWORK_SHAPE])
+            }.distinctUntilChanged()
+
+    suspend fun setBannerArtworkShape(shape: BannerArtworkShape) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.BANNER_ARTWORK_SHAPE] = shape.storageKey
         }
     }
 

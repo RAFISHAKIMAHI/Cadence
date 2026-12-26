@@ -908,10 +908,10 @@ fun SettingsCategoryScreen(
                                     modifier = Modifier.settingHighlight("item_appearance_navbar_style", highlightKey)
                                 )
                                 SwitchSettingItem(
-                                    title = stringResource(R.string.setcat_compact_mode_title),
-                                    subtitle = stringResource(R.string.setcat_compact_mode_subtitle),
-                                    checked = uiState.navBarCompactMode,
-                                    onCheckedChange = { settingsViewModel.setNavBarCompactMode(it) },
+                                    title = stringResource(R.string.setcat_show_navbar_labels_title),
+                                    subtitle = stringResource(R.string.setcat_show_navbar_labels_subtitle),
+                                    checked = !uiState.navBarCompactMode,
+                                    onCheckedChange = { showLabels -> settingsViewModel.setNavBarCompactMode(!showLabels) },
                                     leadingIcon = {
                                         Icon(
                                             painterResource(R.drawable.rounded_view_week_24),
@@ -927,6 +927,22 @@ fun SettingsCategoryScreen(
                                     leadingIcon = { Icon(painterResource(R.drawable.rounded_rounded_corner_24), null, tint = MaterialTheme.colorScheme.secondary) },
                                     trailingIcon = { Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                                     onClick = { navController.navigateSafely(Screen.NavBarCrRad.createRoute()) }
+                                )
+                                ThemeSelectorItem(
+                                    label = stringResource(R.string.setcat_banner_artwork_shape_label),
+                                    description = stringResource(R.string.setcat_banner_artwork_shape_desc),
+                                    options = mapOf(
+                                        com.lostf1sh.pixelplayeross.data.preferences.BannerArtworkShape.EXPRESSIVE.storageKey to stringResource(R.string.setcat_banner_shape_expressive),
+                                        com.lostf1sh.pixelplayeross.data.preferences.BannerArtworkShape.ROUNDED_SQUARES.storageKey to stringResource(R.string.setcat_banner_shape_rounded_squares)
+                                    ),
+                                    selectedKey = uiState.bannerArtworkShape.storageKey,
+                                    onSelectionChanged = { key ->
+                                        settingsViewModel.setBannerArtworkShape(
+                                            com.lostf1sh.pixelplayeross.data.preferences.BannerArtworkShape.fromStorageKey(key)
+                                        )
+                                    },
+                                    leadingIcon = { Icon(Icons.Outlined.Style, null, tint = MaterialTheme.colorScheme.secondary) },
+                                    modifier = Modifier.settingHighlight("item_appearance_banner_artwork_shape", highlightKey)
                                 )
                             }
 

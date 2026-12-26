@@ -50,38 +50,36 @@ jobs:
         run: |
           if [ -n "$CADENCE_KEYSTORE_B64" ] && [ -n "$CADENCE_KEYSTORE_PASSWORD" ]; then
             KEYSTORE_PASSWORD="$CADENCE_KEYSTORE_PASSWORD"
-            printf '%s' "$CADENCE_KEYSTORE_B64" | base64 -d > cadence-ci.jks
+            printf '%s' "$CADENCE_KEYSTORE_B64" | base64 -d > cadence-release.jks
           else
             KEYSTORE_PASSWORD="$(openssl rand -hex 24)"
-            keytool -genkey -v -keystore cadence-ci.jks -alias cadence-ci-key -keyalg RSA -keysize 4096 -validity 10000 \
+            keytool -genkey -v -keystore cadence-release.jks -alias cadence-release-key -keyalg RSA -keysize 4096 -validity 10000 \
               -storepass "$KEYSTORE_PASSWORD" -keypass "$KEYSTORE_PASSWORD" \
               -dname "CN=Cadence CI, OU=Music, O=RAFISHAKIMAHI, L=Dhaka, S=Dhaka, C=BD"
           fi
           {
-            echo "storeFile=cadence-ci.jks"
+            echo "storeFile=cadence-release.jks"
             echo "storePassword=$KEYSTORE_PASSWORD"
-            echo "keyAlias=cadence-ci-key"
+            echo "keyAlias=cadence-release-key"
             echo "keyPassword=$KEYSTORE_PASSWORD"
           } > keystore.properties
 
-      - name: Build PR release APKs
+      - name: Build PR universal release APK
         run: >
           ./gradlew :app:assembleRelease
-          -Pcadence.enableAbiSplits=true
+          -Pcadence.enableAbiSplits=false
           -PAPP_VERSION_NAME=${{ steps.version.outputs.name }}
 
-      - name: Verify and rename split APKs
+      - name: Verify and rename universal APK
         run: |
           BUILD_TOOLS_VERSION="$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
           mkdir -p pr-apks
-          for abi in arm64-v8a armeabi-v7a; do
-            apk="app/build/outputs/apk/release/app-$abi-release.apk"
-            "$ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSION/aapt2" dump badging "$apk" >/dev/null
-            "$ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSION/apksigner" verify --verbose "$apk"
-            cp "$apk" "pr-apks/Cadence-${{ steps.version.outputs.name }}-$abi.apk"
-          done
+          apk="app/build/outputs/apk/release/app-release.apk"
+          "$ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSION/aapt2" dump badging "$apk" >/dev/null
+          "$ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSION/apksigner" verify --verbose "$apk"
+          cp "$apk" "pr-apks/Cadence-${{ steps.version.outputs.name }}.apk"
 
-      - name: Upload PR APK artifacts
+      - name: Upload PR APK artifact
         id: upload
         uses: actions/upload-artifact@v7.0.1
         with:
@@ -98,6 +96,5 @@ jobs:
             echo
             echo "Version \`${{ steps.version.outputs.name }}\` built from \`${{ steps.version.outputs.short-sha }}\`."
             echo
-            echo "Download it from the [run artifacts](${{ steps.upload.outputs.artifact-url }}), unzip, and install"
-            echo "the \`arm64-v8a\` APK on modern 64-bit devices (\`armeabi-v7a\` for older 32-bit devices)."
+            echo "Download the universal APK from the [run artifacts](${{ steps.upload.outputs.artifact-url }}), unzip, and install."
           } >> "$GITHUB_STEP_SUMMARY"
