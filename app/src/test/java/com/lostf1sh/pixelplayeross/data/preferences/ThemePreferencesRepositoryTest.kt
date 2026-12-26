@@ -33,7 +33,7 @@ class ThemePreferencesRepositoryTest {
     }
 
     @Test
-    fun `app wide now playing colors are opt-in and persist`() = runTest {
+    fun `app wide now playing colors are enabled by default and persist`() = runTest {
         val tempDir = Files.createTempDirectory("theme-preferences-repository-test")
         try {
             val repository = ThemePreferencesRepository(
@@ -43,10 +43,12 @@ class ThemePreferencesRepositoryTest {
                 )
             )
 
+            assertTrue(repository.globalNowPlayingThemeEnabledFlow.first())
+
+            repository.setGlobalNowPlayingThemeEnabled(false)
             assertFalse(repository.globalNowPlayingThemeEnabledFlow.first())
 
             repository.setGlobalNowPlayingThemeEnabled(true)
-
             assertTrue(repository.globalNowPlayingThemeEnabledFlow.first())
         } finally {
             tempDir.toFile().deleteRecursively()

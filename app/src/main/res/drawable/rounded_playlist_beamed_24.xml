@@ -5,18 +5,24 @@
     android:viewportHeight="960"
     android:viewportWidth="960"
     android:width="24dp">
-    <!-- Three horizontal rounded playlist bars derived directly from rounded_queue_music_24 -->
+    <!-- Three prominent horizontal rounded playlist bars -->
     <path
         android:fillColor="@android:color/white"
-        android:pathData="M160,240 L400,240 Q440,240 440,280 Q440,320 400,320 L160,320 Q120,320 120,280 Q120,240 160,240 Z" />
+        android:pathData="M142,176 L608,176 Q650,176 650,218 Q650,260 608,260 L142,260 Q100,260 100,218 Q100,176 142,176 Z" />
     <path
         android:fillColor="@android:color/white"
-        android:pathData="M160,400 L400,400 Q440,400 440,440 Q440,480 400,480 L160,480 Q120,480 120,440 Q120,400 160,400 Z" />
+        android:pathData="M142,344 L608,344 Q650,344 650,386 Q650,428 608,428 L142,428 Q100,428 100,386 Q100,344 142,344 Z" />
     <path
         android:fillColor="@android:color/white"
-        android:pathData="M160,560 L320,560 Q360,560 360,600 Q360,640 320,640 L160,640 Q120,640 120,600 Q120,560 160,560 Z" />
-    <!-- Beamed double eighth note matching the exact Material Symbols Rounded geometry -->
+        android:pathData="M142,512 L398,512 Q440,512 440,554 Q440,596 398,596 L142,596 Q100,596 100,554 Q100,512 142,512 Z" />
+    <!-- Compact beamed double eighth note tucked neatly in the bottom-right corner -->
     <path
         android:fillColor="@android:color/white"
-        android:pathData="M520,820 A100,100 0 1,1 552,625 L552,326 Q552,294 583,287 L839,231 Q880,222 880,264 L880,660 A100,100 0 1,1 812,565 L812,332 L620,374 L620,720 A100,100 0 0,1 520,820 Z" />
+        android:pathData="M565,672 A68,68 0 1,0 565,808 A68,68 0 1,0 565,672 Z" />
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M800,638 A68,68 0 1,0 800,774 A68,68 0 1,0 800,638 Z" />
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M585,740 L585,530 Q585,504 611,499 L839,458 Q868,453 868,482 L868,706 L820,706 L820,520 L633,554 L633,740 Z" />
 </vector>

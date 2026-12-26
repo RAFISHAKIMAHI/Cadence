@@ -1,39 +1,60 @@
 package com.lostf1sh.pixelplayeross.presentation.utils
 
-import android.content.res.Configuration
-import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.window.core.layout.WindowSizeClass
 import com.lostf1sh.pixelplayeross.presentation.navigation.Screen
 
 /**
- * True on tablets (width >= 600dp) and smartphones in landscape orientation
- * (landscape with width >= 540dp). Portrait phones always return false so
- * portrait UX stays untouched.
+ * Reads the live window dimensions in dp directly from Compose's [LocalWindowInfo] container
+ * size (updated immediately on every layout / rotation / resize pass), falling back to
+ * [LocalConfiguration] only before the first layout pass.
+ *
+ * Avoids stale `WindowMetricsCalculator` / `currentWindowAdaptiveInfo()` values when an Activity
+ * handles `orientation|screenSize` config changes without recreating.
  */
 @Composable
-fun rememberIsWideAdaptiveLayout(): Boolean {
+fun rememberLiveWindowDimensionsDp(): Pair<Float, Float> {
+    val density = LocalDensity.current
     val configuration = LocalConfiguration.current
-    val windowSizeClass = currentWindowAdaptiveInfo().windowSizeClass
-    val isMediumOrExpandedWidth =
-        windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
-    val isLandscapePhone =
-        configuration.orientation == Configuration.ORIENTATION_LANDSCAPE &&
-            configuration.screenWidthDp >= 480
-    return isMediumOrExpandedWidth || isLandscapePhone
+    val containerSize = LocalWindowInfo.current.containerSize
+    val widthDp = if (containerSize.width > 0) {
+        containerSize.width / density.density
+    } else {
+        configuration.screenWidthDp.toFloat()
+    }
+    val heightDp = if (containerSize.height > 0) {
+        containerSize.height / density.density
+    } else {
+        configuration.screenHeightDp.toFloat()
+    }
+    return widthDp to heightDp
 }
 
 /**
- * True on compact-height landscape phones (shorter than 520dp tall), as opposed to tablets.
+ * True on tablets / unfolded foldables (live width >= 600dp) and smartphones in landscape
+ * orientation (live width > height and width >= 480dp).
+ * Portrait phones always return false so mobile portrait UI engages reliably on every rotation.
+ */
+@Composable
+fun rememberIsWideAdaptiveLayout(): Boolean {
+    val (widthDp, heightDp) = rememberLiveWindowDimensionsDp()
+    val isTabletOrUnfolded = widthDp >= 600f
+    val isLandscapePhone = widthDp > heightDp && widthDp >= 480f
+    return isTabletOrUnfolded || isLandscapePhone
+}
+
+/**
+ * True on compact-height landscape phones (wider than tall and shorter than 520dp), as opposed
+ * to tablets or portrait screens.
  */
 @Composable
 fun rememberIsCompactHeightLandscape(): Boolean {
-    val configuration = LocalConfiguration.current
-    return configuration.orientation == Configuration.ORIENTATION_LANDSCAPE &&
-        configuration.screenHeightDp < 520
+    val (widthDp, heightDp) = rememberLiveWindowDimensionsDp()
+    return widthDp > heightDp && heightDp < 520f
 }
 
 /**

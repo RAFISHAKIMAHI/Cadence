@@ -35,7 +35,7 @@ class ThemePreferencesRepository @Inject constructor(
     }
 
     val globalNowPlayingThemeEnabledFlow: Flow<Boolean> = dataStore.data.map { preferences ->
-        preferences[Keys.GLOBAL_NOW_PLAYING_THEME_ENABLED] ?: false
+        preferences[Keys.GLOBAL_NOW_PLAYING_THEME_ENABLED] ?: true
     }
 
     val themePresetFlow: Flow<String> = dataStore.data.map { preferences ->

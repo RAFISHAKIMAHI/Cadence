@@ -642,13 +642,11 @@ fun UnifiedPlayerSheetV2(
         playerSheetContentDescription(sheetResources, currentSheetContentState, currentSongTitle)
     }
 
-    Surface(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .offset { IntOffset(0, visualSheetTranslationYProvider().roundToInt()) }
-            .height(containerHeight),
-        shadowElevation = 0.dp,
-        color = Color.Transparent
+            .height(containerHeight)
     ) {
         Box(
             modifier = Modifier

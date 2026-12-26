@@ -111,8 +111,7 @@ fun FavoritesDetailScreen(
     val swipeToQueue = rememberSwipeToQueue(playerViewModel)
 
     val systemNavBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val useNavigationRail = currentWindowAdaptiveInfo().windowSizeClass
-        .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
+    val useNavigationRail = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsWideAdaptiveLayout()
     val bottomBarHeightDp = resolveNavBarOccupiedHeight(systemNavBarInset, navBarCompactMode, useNavigationRail)
 
     var favoriteSongs by remember { mutableStateOf<ImmutableList<Song>>(persistentListOf()) }

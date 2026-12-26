@@ -991,7 +991,7 @@ private fun OtoPlaylistListRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(18.dp))
             .background(
                 if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
                 else Color.Transparent
@@ -1000,15 +1000,16 @@ private fun OtoPlaylistListRow(
                 onClick = onClick,
                 onLongClick = onLongClick
             )
-            .padding(vertical = 6.dp, horizontal = 4.dp),
+            .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Box(
             modifier = Modifier
-                .size(56.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .size(58.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+            contentAlignment = Alignment.Center
         ) {
             OtoPlaylistDiamondCover(
                 playlist = playlist,
@@ -1091,9 +1092,9 @@ private fun OtoPlaylistDiamondCover(
             )
         }
         else -> {
-            // Slanted, brick-staggered 1:1 square mosaic inspired by GeForce NOW / Xbox Game Pass:
-            // True square rounded tiles tilted -16°, where rows beside the center row are offset
-            // by half a square so they start from the middle with rich visual variety and full bleed.
+            // Slanted, brick-staggered 1:1 square mosaic centered around a true odd 5x5 grid:
+            // Middle row (index 2, col 2) sits dead-center at (0,0) while adjacent rows stagger by
+            // half a square so the mosaic stays visually balanced and full-bleed inside the card.
             val tileShape = RoundedCornerShape(7.dp)
             androidx.compose.foundation.layout.BoxWithConstraints(
                 modifier = modifier.background(MaterialTheme.colorScheme.surfaceContainerLowest),
@@ -1110,15 +1111,15 @@ private fun OtoPlaylistDiamondCover(
                     verticalArrangement = Arrangement.spacedBy(gap, Alignment.CenterVertically),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    val rowStaggers = listOf(0.5f, 0f, 0.5f, 0f)
+                    val rowStaggers = listOf(0f, 0.5f, 0f, 0.5f, 0f)
                     rowStaggers.forEachIndexed { rowIdx, shiftFraction ->
                         Row(
                             modifier = Modifier.graphicsLayer {
-                                translationX = (tileSize.toPx() + gap.toPx()) * (shiftFraction - 0.25f)
+                                translationX = (tileSize.toPx() + gap.toPx()) * shiftFraction
                             },
                             horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally)
                         ) {
-                            for (colIdx in 0 until 4) {
+                            for (colIdx in 0 until 5) {
                                 val artUrl = arts[(rowIdx * 3 + colIdx) % arts.size]
                                 SmartImage(
                                     model = artUrl,

@@ -346,7 +346,7 @@ class MainActivity : ComponentActivity() {
             }
             val globalNowPlayingThemeEnabled by themePreferencesRepository
                 .globalNowPlayingThemeEnabledFlow
-                .collectAsStateWithLifecycle(initialValue = false)
+                .collectAsStateWithLifecycle(initialValue = true)
             val activePlayerColorSchemePair by playerViewModel
                 .activePlayerColorSchemePair
                 .collectAsStateWithLifecycle()
