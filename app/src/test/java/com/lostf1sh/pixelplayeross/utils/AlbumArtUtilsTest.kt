@@ -322,4 +322,51 @@ class AlbumArtUtilsTest {
             root.deleteRecursively()
         }
     }
+
+    @Test
+    fun isPotentiallyTruncatedJpeg_detectsMissingEndMarker() {
+        val completeJpeg = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte(), 0x00, 0xFF.toByte(), 0xD9.toByte())
+        val paddedJpeg = completeJpeg + byteArrayOf(0x00, 0x00, 0x00)
+        val truncatedJpeg = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte(), 0x00, 0x10, 0x20)
+        val nonJpeg = ByteArray(64) { 7 }
+
+        assertThat(AlbumArtUtils.isPotentiallyTruncatedJpeg(completeJpeg)).isFalse()
+        assertThat(AlbumArtUtils.isPotentiallyTruncatedJpeg(paddedJpeg)).isFalse()
+        assertThat(AlbumArtUtils.isPotentiallyTruncatedJpeg(truncatedJpeg)).isTrue()
+        assertThat(AlbumArtUtils.isPotentiallyTruncatedJpeg(nonJpeg)).isFalse()
+    }
+
+    @Test
+    fun ensureAlbumArtCachedFile_fallsBackToMetadataReaderWhenRetrieverJpegIsTruncated() {
+        val root = createTempDirectory("album-art-test").toFile()
+        try {
+            val context = mockk<Context>()
+            every { context.filesDir } returns root
+            val songFile = root.resolve("Song.mp3").apply { writeBytes(byteArrayOf(1)) }
+            val truncatedJpeg = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte(), 1, 2, 3, 4)
+            val completeJpeg = truncatedJpeg + byteArrayOf(0xFF.toByte(), 0xD9.toByte())
+
+            val retriever = mockk<MediaMetadataRetriever>(relaxed = true)
+            mockkObject(MediaMetadataRetrieverPool, AudioMetadataReader)
+            every { MediaMetadataRetrieverPool.acquire() } returns retriever
+            every { MediaMetadataRetrieverPool.release(any()) } returns Unit
+            every { retriever.embeddedPicture } returns truncatedJpeg
+            every { AudioMetadataReader.read(songFile) } returns mockk(relaxed = true) {
+                every { artwork } returns com.lostf1sh.pixelplayeross.data.media.AudioMetadataArtwork(
+                    bytes = completeJpeg,
+                    mimeType = "image/jpeg"
+                )
+            }
+            AlbumArtUtils.setFolderAlbumArtPreference(false)
+
+            val cached = AlbumArtUtils.ensureAlbumArtCachedFile(context, 456L, songFile.path)
+
+            assertThat(cached).isNotNull()
+            assertThat(cached!!.readBytes()).isEqualTo(completeJpeg)
+            val leftoverTmp = AlbumArtUtils.getAlbumArtDir(context).listFiles { f -> f.name.endsWith(".tmp") }
+            assertThat(leftoverTmp).isEmpty()
+        } finally {
+            root.deleteRecursively()
+        }
+    }
 }

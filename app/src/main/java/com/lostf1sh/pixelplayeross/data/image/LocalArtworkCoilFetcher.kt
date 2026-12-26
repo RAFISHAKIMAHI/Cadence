@@ -28,7 +28,7 @@ class LocalArtworkCoilFetcher(
                 file = cachedFile.absolutePath.toPath(),
                 fileSystem = okio.FileSystem.SYSTEM
             ),
-            mimeType = null,
+            mimeType = RemoteArtworkCache.imageMimeType(cachedFile),
             dataSource = coil.decode.DataSource.DISK
         )
     }

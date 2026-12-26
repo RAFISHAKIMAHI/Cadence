@@ -27,13 +27,15 @@ import timber.log.Timber
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileInputStream
+import java.io.FileOutputStream
+import java.io.IOException
 import java.io.InputStream
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.roundToInt
 
 object AlbumArtUtils {
-    private const val CACHE_VERSION_SUFFIX = "_v4"
+    private const val CACHE_VERSION_SUFFIX = "_v5"
 
     // Cached covers are display-only; the source audio file keeps its original art untouched.
     // Embedded covers can be multi-megabyte full-resolution scans, and re-decoding such a blob
@@ -74,10 +76,30 @@ object AlbumArtUtils {
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val artworkWarmupDispatcher = Dispatchers.IO.limitedParallelism(1)
     private val artworkWarmups = ConcurrentHashMap.newKeySet<Long>()
+    // Lock ordering: always acquire per-song extraction lock before artworkCacheWriteLock.
+    private val songExtractionLocks = HashMap<Long, SongExtractionLock>()
     private val artworkCacheWriteLock = Any()
     private val artworkCacheGeneration = AtomicLong()
     private val _artworkCacheVersion = MutableStateFlow(0L)
     val artworkCacheVersion = _artworkCacheVersion.asStateFlow()
+
+    private class SongExtractionLock {
+        val monitor = Any()
+        var holders = 0
+    }
+
+    private inline fun <T> withSongExtractionLock(songId: Long, block: () -> T): T {
+        val lock = synchronized(songExtractionLocks) {
+            songExtractionLocks.getOrPut(songId, ::SongExtractionLock).apply { holders++ }
+        }
+        try {
+            return synchronized(lock.monitor) { block() }
+        } finally {
+            synchronized(songExtractionLocks) {
+                if (--lock.holders == 0) songExtractionLocks.remove(songId)
+            }
+        }
+    }
 
     /** Publish only after file and Coil caches are cleared, so mounted images can reload safely. */
     internal fun notifyArtworkCacheInvalidated() {
@@ -244,12 +266,11 @@ object AlbumArtUtils {
         filePath: String? = null,
         forceRefresh: Boolean = false
     ): File? {
-        val generation = artworkCacheGeneration.get()
         val cachedFile = getCachedAlbumArtFile(appContext, songId)
         val noArtFile = noArtMarkerFile(appContext, songId)
 
         if (!forceRefresh) {
-            if (cachedFile.exists() && cachedFile.length() > 0) {
+            if (cachedFile.isFile && cachedFile.length() > 0) {
                 cachedFile.setLastModified(System.currentTimeMillis())
                 PerformanceMetrics.increment(PerformanceMetrics.Counters.ARTWORK_CACHE_HIT)
                 scheduleOversizedArtworkShrink(cachedFile)
@@ -258,34 +279,52 @@ object AlbumArtUtils {
             if (noArtFile.exists()) {
                 return null
             }
-            PerformanceMetrics.increment(PerformanceMetrics.Counters.ARTWORK_CACHE_MISS)
-        } else {
-            cachedFile.delete()
-            noArtFile.delete()
         }
 
-        val resolvedPath = filePath ?: resolveSongMediaStoreInfo(appContext, songId)?.path ?: return null
-        if (!File(resolvedPath).exists()) {
-            return null
-        }
-
-        // Folder covers outrank embedded pictures when the user has opted in: a cover.jpg is
-        // usually the full-resolution original, while embedded art is often a downscaled copy.
-        readExternalAlbumArtBytes(resolvedPath, isFolderAlbumArtEnabled(appContext))?.let { bytes ->
-            return cacheAlbumArtBytesIfCurrent(appContext, bytes, songId, generation)
-        }
-
-        extractEmbeddedAlbumArtBytes(resolvedPath)?.let { bytes ->
-            return cacheAlbumArtBytesIfCurrent(appContext, bytes, songId, generation)
-        }
-
-        synchronized(artworkCacheWriteLock) {
-            if (generation == artworkCacheGeneration.get()) {
-                cachedFile.delete()
-                noArtFile.createNewFile()
+        return withSongExtractionLock(songId) {
+            val generation = artworkCacheGeneration.get()
+            if (!forceRefresh) {
+                if (cachedFile.isFile && cachedFile.length() > 0) {
+                    cachedFile.setLastModified(System.currentTimeMillis())
+                    PerformanceMetrics.increment(PerformanceMetrics.Counters.ARTWORK_CACHE_HIT)
+                    scheduleOversizedArtworkShrink(cachedFile)
+                    return@withSongExtractionLock cachedFile
+                }
+                if (noArtFile.exists()) {
+                    return@withSongExtractionLock null
+                }
+                PerformanceMetrics.increment(PerformanceMetrics.Counters.ARTWORK_CACHE_MISS)
+            } else {
+                synchronized(artworkCacheWriteLock) {
+                    cachedFile.delete()
+                    noArtFile.delete()
+                }
             }
+
+            val resolvedPath = filePath ?: resolveSongMediaStoreInfo(appContext, songId)?.path
+                ?: return@withSongExtractionLock null
+            if (!File(resolvedPath).exists()) {
+                return@withSongExtractionLock null
+            }
+
+            // Folder covers outrank embedded pictures when the user has opted in: a cover.jpg is
+            // usually the full-resolution original, while embedded art is often a downscaled copy.
+            readExternalAlbumArtBytes(resolvedPath, isFolderAlbumArtEnabled(appContext))?.let { bytes ->
+                return@withSongExtractionLock cacheAlbumArtBytesIfCurrent(appContext, bytes, songId, generation)
+            }
+
+            extractEmbeddedAlbumArtBytes(resolvedPath)?.let { bytes ->
+                return@withSongExtractionLock cacheAlbumArtBytesIfCurrent(appContext, bytes, songId, generation)
+            }
+
+            synchronized(artworkCacheWriteLock) {
+                if (generation == artworkCacheGeneration.get()) {
+                    cachedFile.delete()
+                    noArtFile.createNewFile()
+                }
+            }
+            null
         }
-        return null
     }
 
     fun openArtworkInputStream(
@@ -515,6 +554,8 @@ object AlbumArtUtils {
         listOf(
             getCachedAlbumArtFile(appContext, songId),
             noArtMarkerFile(appContext, songId),
+            legacyCachedAlbumArtFile(appContext, songId, "_v4"),
+            legacyNoArtMarkerFile(appContext, songId, "_v4"),
             legacyCachedAlbumArtFile(appContext, songId, "_v3"),
             legacyNoArtMarkerFile(appContext, songId, "_v3"),
             legacyCachedAlbumArtFile(appContext, songId, "_v2"),
@@ -567,9 +608,10 @@ object AlbumArtUtils {
 
     private fun cacheAlbumArtBytes(appContext: Context, bytes: ByteArray, songId: Long): File {
         val file = getCachedAlbumArtFile(appContext, songId)
-
         val boundedBytes = boundArtworkForCache(bytes)
-        return writeAlbumArtBytes(appContext, file, boundedBytes, songId)
+        return synchronized(artworkCacheWriteLock) {
+            writeAlbumArtBytes(appContext, file, boundedBytes, songId)
+        }
     }
 
     private fun cacheAlbumArtBytesIfCurrent(
@@ -591,8 +633,20 @@ object AlbumArtUtils {
         boundedBytes: ByteArray,
         songId: Long
     ): File {
-        file.outputStream().use { outputStream ->
-            outputStream.write(boundedBytes)
+        val parent = file.parentFile ?: getAlbumArtDir(appContext)
+        if (!parent.exists()) parent.mkdirs()
+        val tmp = File(parent, ".${file.name}.${Thread.currentThread().id}.${System.nanoTime()}.tmp")
+        try {
+            FileOutputStream(tmp).use { outputStream ->
+                outputStream.write(boundedBytes)
+                outputStream.flush()
+                outputStream.fd.sync()
+            }
+            if (!tmp.renameTo(file)) {
+                throw IOException("Failed to atomically move artwork temp file into $file")
+            }
+        } finally {
+            tmp.delete()
         }
         noArtMarkerFile(appContext, songId).delete()
 
@@ -619,17 +673,23 @@ object AlbumArtUtils {
                 val raw = runCatching { file.readBytes() }.getOrNull() ?: return@launch
                 val bounded = boundArtworkForCache(raw)
                 if (bounded.size >= raw.size) return@launch
-                val tmp = File(file.parentFile, "${file.name}.shrink.tmp")
-                runCatching {
-                    tmp.outputStream().use { it.write(bounded) }
+                val parent = file.parentFile ?: return@launch
+                val tmp = File(parent, ".${file.name}.shrink.${System.nanoTime()}.tmp")
+                try {
+                    FileOutputStream(tmp).use { out ->
+                        out.write(bounded)
+                        out.flush()
+                        out.fd.sync()
+                    }
                     synchronized(artworkCacheWriteLock) {
                         if (generation == artworkCacheGeneration.get() && file.exists()) {
-                            if (!tmp.renameTo(file)) {
-                                file.outputStream().use { it.write(bounded) }
-                            }
+                            tmp.renameTo(file)
                         }
-                        tmp.delete()
                     }
+                } catch (e: IOException) {
+                    Timber.tag("AlbumArtUtils").w(e, "Failed to shrink oversized cached artwork")
+                } finally {
+                    tmp.delete()
                 }
             } finally {
                 artworkShrinkInFlight.remove(key)
@@ -783,13 +843,40 @@ object AlbumArtUtils {
             retriever.embeddedPicture?.takeIf { it.isNotEmpty() }
         }
 
-        if (retrieverArtwork != null) {
+        if (retrieverArtwork != null && !isPotentiallyTruncatedJpeg(retrieverArtwork)) {
             return retrieverArtwork
         }
 
-        return runCatching {
+        val fallbackArtwork = runCatching {
             AudioMetadataReader.read(File(filePath))?.artwork?.bytes?.takeIf { it.isNotEmpty() }
         }.getOrNull()
+
+        if (fallbackArtwork != null && !isPotentiallyTruncatedJpeg(fallbackArtwork)) {
+            return fallbackArtwork
+        }
+
+        return retrieverArtwork ?: fallbackArtwork
+    }
+
+    /**
+     * Checks whether [bytes] starts with a JPEG SOI header but lacks an EOI marker (`0xFF 0xD9`)
+     * anywhere in the trailing window. Returns false for non-JPEG formats.
+     */
+    internal fun isPotentiallyTruncatedJpeg(bytes: ByteArray): Boolean {
+        if (bytes.size < 4) return false
+        val isJpeg = (bytes[0].toInt() and 0xFF) == 0xFF &&
+            (bytes[1].toInt() and 0xFF) == 0xD8 &&
+            (bytes[2].toInt() and 0xFF) == 0xFF
+        if (!isJpeg) return false
+        val searchStart = (bytes.size - 4096).coerceAtLeast(0)
+        for (i in bytes.size - 2 downTo searchStart) {
+            if ((bytes[i].toInt() and 0xFF) == 0xFF &&
+                (bytes[i + 1].toInt() and 0xFF) == 0xD9
+            ) {
+                return false
+            }
+        }
+        return true
     }
 
     private fun shareableCacheUri(appContext: Context, file: File): Uri {

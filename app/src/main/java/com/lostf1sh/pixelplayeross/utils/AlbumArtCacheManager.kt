@@ -230,6 +230,7 @@ object AlbumArtCacheManager {
         return cacheDir.listFiles { file ->
             file.isFile &&
             file.name.startsWith(CACHE_PREFIX) &&
+            !file.name.endsWith(".tmp") &&
             !file.name.contains(NO_ART_SUFFIX)
         }?.toList() ?: emptyList()
     }
@@ -264,7 +265,9 @@ object AlbumArtCacheManager {
      */
     private fun getAllAlbumArtRelatedFiles(cacheDir: File): List<File> {
         return cacheDir.listFiles { file ->
-            file.isFile && file.name.startsWith(CACHE_PREFIX)
+            file.isFile &&
+            file.name.startsWith(CACHE_PREFIX) &&
+            !file.name.endsWith(".tmp")
         }?.toList() ?: emptyList()
     }
     
