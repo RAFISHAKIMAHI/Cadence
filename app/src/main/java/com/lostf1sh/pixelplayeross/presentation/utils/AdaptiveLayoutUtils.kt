@@ -22,7 +22,7 @@ fun rememberIsWideAdaptiveLayout(): Boolean {
         windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
     val isLandscapePhone =
         configuration.orientation == Configuration.ORIENTATION_LANDSCAPE &&
-            configuration.screenWidthDp >= 540
+            configuration.screenWidthDp >= 480
     return isMediumOrExpandedWidth || isLandscapePhone
 }
 
