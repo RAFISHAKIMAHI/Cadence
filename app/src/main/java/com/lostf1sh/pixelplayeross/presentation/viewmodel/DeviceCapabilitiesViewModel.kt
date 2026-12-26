@@ -571,8 +571,13 @@ private fun Int.toAudioOutputCategory(): AudioOutputCategory {
 
 private fun audioFormatCandidates(): List<AudioFormatCandidate> {
     return buildList {
-        add(AudioFormatCandidate("MP3", "audio/mpeg", AudioFormat.ENCODING_MP3))
-        add(AudioFormatCandidate("AAC", "audio/mp4a-latm", AudioFormat.ENCODING_AAC_LC))
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            add(AudioFormatCandidate("MP3", "audio/mpeg", AudioFormat.ENCODING_MP3))
+            add(AudioFormatCandidate("AAC", "audio/mp4a-latm", AudioFormat.ENCODING_AAC_LC))
+        } else {
+            add(AudioFormatCandidate("MP3", "audio/mpeg", null))
+            add(AudioFormatCandidate("AAC", "audio/mp4a-latm", null))
+        }
         add(AudioFormatCandidate("FLAC", "audio/flac", null))
         add(AudioFormatCandidate("Vorbis", "audio/vorbis", null))
         add(AudioFormatCandidate("WAV", "audio/wav", AudioFormat.ENCODING_PCM_16BIT))

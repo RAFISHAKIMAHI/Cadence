@@ -74,16 +74,15 @@ object StorageUtils {
      * Get the file path for a StorageVolume
      */
     private fun getVolumePath(volume: StorageVolume): File? {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+            return volume.directory
+        }
         return try {
-            volume.directory
+            val getPath = volume.javaClass.getMethod("getPath")
+            val path = getPath.invoke(volume) as? String
+            path?.let { File(it) }
         } catch (e: Exception) {
-            try {
-                val getPath = volume.javaClass.getMethod("getPath")
-                val path = getPath.invoke(volume) as? String
-                path?.let { File(it) }
-            } catch (e: Exception) {
-                null
-            }
+            null
         }
     }
 

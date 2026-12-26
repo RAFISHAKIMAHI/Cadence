@@ -1259,21 +1259,60 @@ private fun imageBitmapToJpeg(imageBitmap: ImageBitmap): ByteArray? {
 }
 
 private fun decodeBitmapFromUri(context: Context, uri: Uri): Bitmap? {
+    val maxDimension = 2048
     return try {
-        val source = ImageDecoder.createSource(context.contentResolver, uri)
-        ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
-            val maxDimension = 2048
-            val width = info.size.width
-            val height = info.size.height
-            val largerSide = maxOf(width, height)
-            if (largerSide > maxDimension) {
-                val scale = largerSide.toFloat() / maxDimension
-                decoder.setTargetSize(
-                    (width / scale).roundToInt(),
-                    (height / scale).roundToInt()
-                )
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+            val source = ImageDecoder.createSource(context.contentResolver, uri)
+            ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+                val width = info.size.width
+                val height = info.size.height
+                val largerSide = maxOf(width, height)
+                if (largerSide > maxDimension) {
+                    val scale = largerSide.toFloat() / maxDimension
+                    decoder.setTargetSize(
+                        (width / scale).roundToInt(),
+                        (height / scale).roundToInt()
+                    )
+                }
+                decoder.isMutableRequired = false
             }
-            decoder.isMutableRequired = false
+        } else {
+            val boundsOptions = android.graphics.BitmapFactory.Options().apply {
+                inJustDecodeBounds = true
+            }
+            context.contentResolver.openInputStream(uri)?.use { stream ->
+                android.graphics.BitmapFactory.decodeStream(stream, null, boundsOptions)
+            }
+            val srcWidth = boundsOptions.outWidth
+            val srcHeight = boundsOptions.outHeight
+            var sampleSize = 1
+            if (srcWidth > 0 && srcHeight > 0) {
+                var largerSide = maxOf(srcWidth, srcHeight)
+                while (largerSide / 2 >= maxDimension) {
+                    sampleSize *= 2
+                    largerSide /= 2
+                }
+            }
+            val decodeOptions = android.graphics.BitmapFactory.Options().apply {
+                inSampleSize = sampleSize
+            }
+            val decoded = context.contentResolver.openInputStream(uri)?.use { stream ->
+                android.graphics.BitmapFactory.decodeStream(stream, null, decodeOptions)
+            } ?: return null
+            val largerDecoded = maxOf(decoded.width, decoded.height)
+            if (largerDecoded > maxDimension) {
+                val scale = maxDimension.toFloat() / largerDecoded
+                val scaled = Bitmap.createScaledBitmap(
+                    decoded,
+                    (decoded.width * scale).roundToInt().coerceAtLeast(1),
+                    (decoded.height * scale).roundToInt().coerceAtLeast(1),
+                    true
+                )
+                if (scaled !== decoded) decoded.recycle()
+                scaled
+            } else {
+                decoded
+            }
         }
     } catch (error: Exception) {
         Timber.e(error, "Failed to decode bitmap from $uri")

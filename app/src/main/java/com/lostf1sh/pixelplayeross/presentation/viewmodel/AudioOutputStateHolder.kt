@@ -166,24 +166,32 @@ class AudioOutputStateHolder @Inject constructor(
 
     // Bluetooth devices can show up once per profile (A2DP + LE); address identifies the
     // physical device, type the built-in / wired ones that have no address.
-    private fun endpointKey(device: AudioDeviceInfo): String =
-        device.address?.takeIf { it.isNotBlank() }?.let { "${device.kind()}:$it" }
+    private fun endpointKey(device: AudioDeviceInfo): String {
+        val address = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            device.address.takeIf { it.isNotBlank() }
+        } else {
+            null
+        }
+        return address?.let { "${device.kind()}:$it" }
             ?: "${device.type}:${device.productName}"
+    }
 
-    private fun AudioDeviceInfo.kind(): AudioOutputKind = when (type) {
-        AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> AudioOutputKind.PhoneSpeaker
-        AudioDeviceInfo.TYPE_WIRED_HEADSET,
-        AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
-        AudioDeviceInfo.TYPE_LINE_ANALOG -> AudioOutputKind.Wired
-        AudioDeviceInfo.TYPE_USB_HEADSET,
-        AudioDeviceInfo.TYPE_USB_DEVICE,
-        AudioDeviceInfo.TYPE_USB_ACCESSORY,
-        AudioDeviceInfo.TYPE_LINE_DIGITAL,
-        AudioDeviceInfo.TYPE_DOCK -> AudioOutputKind.Usb
-        AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
-        AudioDeviceInfo.TYPE_BLE_HEADSET,
-        AudioDeviceInfo.TYPE_BLE_SPEAKER -> AudioOutputKind.Bluetooth
-        AudioDeviceInfo.TYPE_HEARING_AID -> AudioOutputKind.HearingAid
+    private fun AudioDeviceInfo.kind(): AudioOutputKind = when {
+        type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> AudioOutputKind.PhoneSpeaker
+        type == AudioDeviceInfo.TYPE_WIRED_HEADSET ||
+            type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES ||
+            type == AudioDeviceInfo.TYPE_LINE_ANALOG -> AudioOutputKind.Wired
+        type == AudioDeviceInfo.TYPE_USB_HEADSET ||
+            type == AudioDeviceInfo.TYPE_USB_DEVICE ||
+            type == AudioDeviceInfo.TYPE_USB_ACCESSORY ||
+            type == AudioDeviceInfo.TYPE_LINE_DIGITAL ||
+            type == AudioDeviceInfo.TYPE_DOCK -> AudioOutputKind.Usb
+        type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
+            (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                (type == AudioDeviceInfo.TYPE_BLE_HEADSET ||
+                    type == AudioDeviceInfo.TYPE_BLE_SPEAKER)) -> AudioOutputKind.Bluetooth
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
+            type == AudioDeviceInfo.TYPE_HEARING_AID -> AudioOutputKind.HearingAid
         else -> AudioOutputKind.Other
     }
 
@@ -197,20 +205,24 @@ class AudioOutputStateHolder @Inject constructor(
     }
 
     private companion object {
-        val MEDIA_OUTPUT_TYPES = setOf(
-            AudioDeviceInfo.TYPE_BUILTIN_SPEAKER,
-            AudioDeviceInfo.TYPE_WIRED_HEADSET,
-            AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
-            AudioDeviceInfo.TYPE_LINE_ANALOG,
-            AudioDeviceInfo.TYPE_LINE_DIGITAL,
-            AudioDeviceInfo.TYPE_USB_HEADSET,
-            AudioDeviceInfo.TYPE_USB_DEVICE,
-            AudioDeviceInfo.TYPE_USB_ACCESSORY,
-            AudioDeviceInfo.TYPE_DOCK,
-            AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
-            AudioDeviceInfo.TYPE_BLE_HEADSET,
-            AudioDeviceInfo.TYPE_BLE_SPEAKER,
-            AudioDeviceInfo.TYPE_HEARING_AID,
-        )
+        val MEDIA_OUTPUT_TYPES: Set<Int> = buildSet {
+            add(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER)
+            add(AudioDeviceInfo.TYPE_WIRED_HEADSET)
+            add(AudioDeviceInfo.TYPE_WIRED_HEADPHONES)
+            add(AudioDeviceInfo.TYPE_LINE_ANALOG)
+            add(AudioDeviceInfo.TYPE_LINE_DIGITAL)
+            add(AudioDeviceInfo.TYPE_USB_HEADSET)
+            add(AudioDeviceInfo.TYPE_USB_DEVICE)
+            add(AudioDeviceInfo.TYPE_USB_ACCESSORY)
+            add(AudioDeviceInfo.TYPE_DOCK)
+            add(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                add(AudioDeviceInfo.TYPE_HEARING_AID)
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                add(AudioDeviceInfo.TYPE_BLE_HEADSET)
+                add(AudioDeviceInfo.TYPE_BLE_SPEAKER)
+            }
+        }
     }
 }

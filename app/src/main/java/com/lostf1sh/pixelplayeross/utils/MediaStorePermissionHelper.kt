@@ -90,12 +90,17 @@ object MediaStorePermissionHelper {
             .sortedWith(compareBy<String> { it != MediaStore.VOLUME_EXTERNAL_PRIMARY }.thenBy { it })
 
         return buildList {
-            specificVolumes.forEach { volumeName ->
-                add(MediaStore.Audio.Media.getContentUri(volumeName, songId))
-            }
-            add(MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY, songId))
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-                add(MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL, songId))
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                specificVolumes.forEach { volumeName ->
+                    add(MediaStore.Audio.Media.getContentUri(volumeName, songId))
+                }
+                add(MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY, songId))
+            } else {
+                specificVolumes.forEach { volumeName ->
+                    add(ContentUris.withAppendedId(MediaStore.Audio.Media.getContentUri(volumeName), songId))
+                }
+                add(ContentUris.withAppendedId(MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), songId))
+                add(ContentUris.withAppendedId(MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL), songId))
             }
         }.distinctBy { it.toString() }
     }
