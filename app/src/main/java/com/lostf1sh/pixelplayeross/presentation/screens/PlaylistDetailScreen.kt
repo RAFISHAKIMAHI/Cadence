@@ -70,7 +70,9 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.DragIndicator
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -264,6 +266,8 @@ fun PlaylistDetailScreen(
     var isRemoveModeEnabled by remember { mutableStateOf(false) }
     var showSongInfoBottomSheet by remember { mutableStateOf(false) }
     var showPlaylistOptionsSheet by remember { mutableStateOf(false) }
+    var showReorderHomePinsSheet by remember { mutableStateOf(false) }
+    val pinnedHomePlaylistIds by playerViewModel.pinnedHomePlaylistIds.collectAsStateWithLifecycle()
     var showEditPlaylistDialog by remember { mutableStateOf(false) }
     var showDeleteConfirmation by remember { mutableStateOf(false) }
 
@@ -725,11 +729,15 @@ fun PlaylistDetailScreen(
                         )
                     }
                 }
+                val isPinnedToHome = currentPlaylist?.id?.let { pinnedHomePlaylistIds.contains(it) } == true
                 val editableCount = if (isEditablePlaylist) 3 else 0
+                val pinHomeOptionsCount = if (!isFolderPlaylist) {
+                    1 + if (pinnedHomePlaylistIds.isNotEmpty()) 1 else 0
+                } else 0
                 val nonFolderCount = if (!isFolderPlaylist) {
                     4 + if (cloudSongsInPlaylist.isNotEmpty()) 1 else 0
                 } else 0
-                val optionCount = 1 + editableCount + nonFolderCount
+                val optionCount = 1 + editableCount + pinHomeOptionsCount + nonFolderCount
                 var idx = 0
 
                 Column(
@@ -779,6 +787,28 @@ fun PlaylistDetailScreen(
                         }
                     )
                     if (!isFolderPlaylist) {
+                        currentPlaylist?.let { playlist ->
+                            PlaylistActionItem(
+                                icon = rememberVectorPainter(androidx.compose.material.icons.Icons.Rounded.PushPin),
+                                label = if (isPinnedToHome) "Unpin from Home" else "Pin to Home",
+                                shape = getSegmentedItemShape(idx++, optionCount),
+                                onClick = {
+                                    showPlaylistOptionsSheet = false
+                                    playerViewModel.togglePinPlaylistToHome(playlist.id)
+                                }
+                            )
+                        }
+                        if (pinnedHomePlaylistIds.isNotEmpty()) {
+                            PlaylistActionItem(
+                                icon = rememberVectorPainter(androidx.compose.material.icons.Icons.Rounded.SwapVert),
+                                label = "Reorder Home cards",
+                                shape = getSegmentedItemShape(idx++, optionCount),
+                                onClick = {
+                                    showPlaylistOptionsSheet = false
+                                    showReorderHomePinsSheet = true
+                                }
+                            )
+                        }
                         PlaylistActionItem(
                             icon = painterResource(R.drawable.rounded_edit_24),
                             label = editPlaylistLabel,
@@ -843,7 +873,20 @@ fun PlaylistDetailScreen(
             }
         }
     }
-    
+
+    if (showReorderHomePinsSheet) {
+        val orderedPinnedPlaylists = remember(pinnedHomePlaylistIds, uiState.playlists) {
+            val byId = uiState.playlists.associateBy { it.id }
+            pinnedHomePlaylistIds.mapNotNull { byId[it] }
+        }
+        com.lostf1sh.pixelplayeross.presentation.components.ReorderPinnedHomePlaylistsSheet(
+            pinnedPlaylists = orderedPinnedPlaylists,
+            onReorder = { playerViewModel.reorderPinnedHomePlaylists(it) },
+            onUnpin = { playerViewModel.unpinPlaylistFromHome(it) },
+            onDismiss = { showReorderHomePinsSheet = false }
+        )
+    }
+
     if (showEditPlaylistDialog && currentPlaylist != null) {
         val initialShapeType = try {
             currentPlaylist.coverShapeType?.let { PlaylistShapeType.valueOf(it) } ?: PlaylistShapeType.Circle

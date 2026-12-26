@@ -27,6 +27,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -49,7 +50,10 @@ class ColorSchemeProcessor @Inject constructor(
     @ApplicationContext private val context: Context,
     private val albumArtThemeDao: AlbumArtThemeDao
 ) {
-    private val memoryCache = LruCache<String, ColorSchemePair>(20)
+    private val memoryCache = LruCache<String, ColorSchemePair>(64)
+    private val persistenceScope = kotlinx.coroutines.CoroutineScope(
+        kotlinx.coroutines.SupervisorJob() + Dispatchers.IO
+    )
     private val processingMutex = Mutex()
     private val inProgressUris = mutableSetOf<String>()
     private val localArtworkCacheMutex = Mutex()
@@ -155,20 +159,22 @@ class ColorSchemeProcessor @Inject constructor(
                 bitmap.recycle()
             }
 
-            suspend fun cacheScheme(): ColorSchemePair {
+            fun cacheScheme(): ColorSchemePair {
+                memoryCache.put(cacheKey, schemePair)
                 if (persistToDatabase) {
-                    withContext(Dispatchers.IO) {
-                        albumArtThemeDao.insertTheme(
-                            mapColorSchemePairToEntity(
-                                uri = albumArtUri,
-                                paletteStyle = paletteStyle,
-                                colorAccuracyLevel = colorAccuracyLevel,
-                                pair = schemePair
+                    persistenceScope.launch {
+                        runCatching {
+                            albumArtThemeDao.insertTheme(
+                                mapColorSchemePairToEntity(
+                                    uri = albumArtUri,
+                                    paletteStyle = paletteStyle,
+                                    colorAccuracyLevel = colorAccuracyLevel,
+                                    pair = schemePair
+                                )
                             )
-                        )
+                        }
                     }
                 }
-                memoryCache.put(cacheKey, schemePair)
                 return schemePair
             }
 

@@ -291,7 +291,11 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        splashScreen.setKeepOnScreenCondition { false }
+        val splashStartTimeMs = android.os.SystemClock.elapsedRealtime()
+        splashScreen.setKeepOnScreenCondition {
+            val elapsed = android.os.SystemClock.elapsedRealtime() - splashStartTimeMs
+            elapsed < 450L && mainViewModel.isSetupComplete.value == null
+        }
 
         val isBenchmarkMode = intent.getBooleanExtra("is_benchmark", false)
         val startupAnimationEnabled =
@@ -351,13 +355,23 @@ class MainActivity : ComponentActivity() {
             val themedAlbumArtUri by playerViewModel
                 .currentThemedAlbumArtUri
                 .collectAsStateWithLifecycle()
-            val stablePlayerState by playerViewModel
-                .stablePlayerState
-                .collectAsStateWithLifecycle()
-            val currentSongId = stablePlayerState.currentSong?.id
+            // Narrow root slice so play/pause/shuffle/queue/lyrics updates never recompose PixelPlayerTheme
+            val rootNowPlayingSlice by remember(playerViewModel) {
+                playerViewModel.stablePlayerState
+                    .map { state ->
+                        Triple(
+                            state.currentSong?.id,
+                            state.currentSong?.albumArtUriString,
+                            state.isPlaying
+                        )
+                    }
+                    .distinctUntilChanged()
+            }.collectAsStateWithLifecycle(initialValue = Triple(null, null, false))
+            val currentSongId = rootNowPlayingSlice.first
+            val currentArtworkUri = rootNowPlayingSlice.second
+            val isCurrentlyPlaying = rootNowPlayingSlice.third
             val currentSongScheme = activePlayerColorSchemePair.takeIf {
-                val artworkUri = stablePlayerState.currentSong?.albumArtUriString
-                !artworkUri.isNullOrBlank() && artworkUri == themedAlbumArtUri
+                !currentArtworkUri.isNullOrBlank() && currentArtworkUri == themedAlbumArtUri
             }
             var lastValidNowPlayingSongId by remember { mutableStateOf<String?>(null) }
             var lastValidNowPlayingScheme by remember {
@@ -378,7 +392,7 @@ class MainActivity : ComponentActivity() {
             val appWideNowPlayingScheme = resolveAppWideNowPlayingColorSchemePair(
                 enabled = globalNowPlayingThemeEnabled,
                 currentSongId = currentSongId,
-                isPlaying = stablePlayerState.isPlaying,
+                isPlaying = isCurrentlyPlaying,
                 currentSongScheme = currentSongScheme,
                 lastValidSongId = lastValidNowPlayingSongId,
                 lastValidScheme = lastValidNowPlayingScheme
@@ -702,10 +716,23 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val liveWindowDimensions = remember(maxWidth, maxHeight) {
-                maxWidth.value to maxHeight.value
-            }
+        val rootDensity = LocalDensity.current
+        val rootConfig = androidx.compose.ui.platform.LocalConfiguration.current
+        var liveWindowDimensions by remember {
+            mutableStateOf(rootConfig.screenWidthDp.toFloat() to rootConfig.screenHeightDp.toFloat())
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .onSizeChanged { size ->
+                    if (size.width > 0 && size.height > 0) {
+                        val next = (size.width / rootDensity.density) to (size.height / rootDensity.density)
+                        if (next != liveWindowDimensions) {
+                            liveWindowDimensions = next
+                        }
+                    }
+                }
+        ) {
             CompositionLocalProvider(
                 com.lostf1sh.pixelplayeross.presentation.utils.LocalWindowDimensionsDp provides liveWindowDimensions
             ) {
@@ -1133,8 +1160,8 @@ class MainActivity : ComponentActivity() {
                 }
                 androidx.compose.animation.AnimatedVisibility(
                     visible = isExpandedOrExpanding,
-                    enter = fadeIn(animationSpec = tween(durationMillis = 350)),
-                    exit = fadeOut(animationSpec = tween(durationMillis = 350)),
+                    enter = fadeIn(animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing)),
+                    exit = fadeOut(animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing)),
                     modifier = Modifier.fillMaxSize()
                 ) {
                     Box(

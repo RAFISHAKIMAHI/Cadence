@@ -32,8 +32,11 @@ import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.Cast
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.MusicNote
@@ -378,9 +381,15 @@ private fun OtoQuickActionItem(
     }
 }
 
+data class PinnedHomePlaylistCard(
+    val playlist: com.lostf1sh.pixelplayeross.data.model.Playlist,
+    val coverSongs: ImmutableList<Song>
+)
+
 /**
  * Horizontal carousel of Oto Music's signature tall gradient editorial mix cards:
- * Time-of-day Mix (with live analog clock artwork), Rediscover (with vinyl artwork), and Your Mix.
+ * Time-of-day Mix (with live analog clock artwork), Rediscover (with vinyl artwork), Your Mix,
+ * followed by any user-pinned playlists in the exact same tall rounded card shape.
  */
 @Composable
 fun OtoFeaturedMixesCarousel(
@@ -390,6 +399,9 @@ fun OtoFeaturedMixesCarousel(
     onTimeOfDayMixClick: () -> Unit,
     onRediscoverClick: () -> Unit,
     onYourMixClick: () -> Unit,
+    pinnedPlaylists: ImmutableList<PinnedHomePlaylistCard> = kotlinx.collections.immutable.persistentListOf(),
+    onPinnedPlaylistClick: (com.lostf1sh.pixelplayeross.data.model.Playlist) -> Unit = {},
+    onPinnedPlaylistLongClick: (com.lostf1sh.pixelplayeross.data.model.Playlist) -> Unit = {},
     cardWidth: Dp = OtoMixCardWidth,
     modifier: Modifier = Modifier
 ) {
@@ -469,6 +481,269 @@ fun OtoFeaturedMixesCarousel(
                         PulseRingsMixArtwork(modifier = Modifier.fillMaxSize())
                     }
                 )
+            }
+        }
+
+        items(
+            items = pinnedPlaylists,
+            key = { "oto_pinned_playlist_${it.playlist.id}" },
+            contentType = { "oto_pinned_playlist_card" }
+        ) { pinned ->
+            OtoPinnedPlaylistMixCard(
+                pinned = pinned,
+                cardWidth = cardWidth,
+                onClick = { onPinnedPlaylistClick(pinned.playlist) },
+                onLongClick = { onPinnedPlaylistLongClick(pinned.playlist) }
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun OtoPinnedPlaylistMixCard(
+    pinned: PinnedHomePlaylistCard,
+    cardWidth: Dp,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit
+) {
+    val cardShape = RoundedCornerShape(24.dp)
+    val paletteIndex = remember(pinned.playlist.id) {
+        (pinned.playlist.id.hashCode() and Int.MAX_VALUE) % 4
+    }
+    val gradientColors = remember(paletteIndex) {
+        when (paletteIndex) {
+            0 -> listOf(Color(0xFF3A4B5C), Color(0xFF273440), Color(0xFF161E26))
+            1 -> listOf(Color(0xFF543C54), Color(0xFF3A283A), Color(0xFF221622))
+            2 -> listOf(Color(0xFF324D43), Color(0xFF22362F), Color(0xFF14211C))
+            else -> listOf(Color(0xFF564733), Color(0xFF3C3123), Color(0xFF231C14))
+        }
+    }
+    val accentColor = remember(paletteIndex) {
+        when (paletteIndex) {
+            0 -> Color(0xFFC9DFEE)
+            1 -> Color(0xFFEACFE8)
+            2 -> Color(0xFFC5E6D8)
+            else -> Color(0xFFECDEC5)
+        }
+    }
+    val songCount = pinned.playlist.songIds.size
+
+    Box(
+        modifier = Modifier
+            .width(cardWidth)
+            .height(OtoMixCardHeight)
+            .clip(cardShape)
+            .background(
+                brush = Brush.linearGradient(
+                    colors = gradientColors,
+                    start = Offset(0f, 0f),
+                    end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY)
+                )
+            )
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onLongClick
+            )
+    ) {
+        // 2x2 album-art collage positioned in the upper-right like the editorial artwork
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = 14.dp, end = 14.dp)
+                .size(104.dp)
+                .clip(RoundedCornerShape(18.dp))
+                .background(Color.White.copy(alpha = 0.08f)),
+            contentAlignment = Alignment.Center
+        ) {
+            if (pinned.coverSongs.isEmpty()) {
+                Icon(
+                    imageVector = Icons.Rounded.MusicNote,
+                    contentDescription = null,
+                    tint = accentColor.copy(alpha = 0.75f),
+                    modifier = Modifier.size(40.dp)
+                )
+            } else {
+                PlaylistArtCollage(
+                    songs = pinned.coverSongs,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+        }
+
+        // Bottom scrim for crisp legibility
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        0.0f to Color.Transparent,
+                        0.50f to Color.Transparent,
+                        1.0f to Color.Black.copy(alpha = 0.42f)
+                    )
+                )
+        )
+
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(6.dp)
+                        .clip(CircleShape)
+                        .background(accentColor)
+                )
+                Text(
+                    text = if (songCount == 1) "1 SONG" else "$songCount SONGS",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = accentColor.copy(alpha = 0.92f),
+                    letterSpacing = 0.8.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Text(
+                text = pinned.playlist.name,
+                style = MaterialTheme.typography.headlineSmall.copy(
+                    fontWeight = FontWeight.Bold,
+                    lineHeight = 26.sp
+                ),
+                color = Color.White,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+/**
+ * Clean bottom sheet for reordering or unpinning pinned Home playlist cards.
+ * Opened from the Playlists 3-dot menu / Playlist Detail menu so Home stays uncluttered.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ReorderPinnedHomePlaylistsSheet(
+    pinnedPlaylists: List<com.lostf1sh.pixelplayeross.data.model.Playlist>,
+    onReorder: (List<String>) -> Unit,
+    onUnpin: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = "Reorder pinned Home cards",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = "Move pinned playlists up or down to change their order in the Home cards carousel.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+
+            if (pinnedPlaylists.isEmpty()) {
+                Text(
+                    text = "No playlists are pinned to Home yet.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(vertical = 16.dp)
+                )
+            } else {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 360.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(
+                        count = pinnedPlaylists.size,
+                        key = { index -> pinnedPlaylists[index].id }
+                    ) { index ->
+                        val playlist = pinnedPlaylists[index]
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = playlist.name,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = if (playlist.songIds.size == 1) "1 song" else "${playlist.songIds.size} songs",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                IconButton(
+                                    enabled = index > 0,
+                                    onClick = {
+                                        val ids = pinnedPlaylists.map { it.id }.toMutableList()
+                                        java.util.Collections.swap(ids, index, index - 1)
+                                        onReorder(ids)
+                                    }
+                                ) {
+                                    Icon(
+                                        imageVector = androidx.compose.material.icons.Icons.Rounded.KeyboardArrowUp,
+                                        contentDescription = "Move up"
+                                    )
+                                }
+                                IconButton(
+                                    enabled = index < pinnedPlaylists.lastIndex,
+                                    onClick = {
+                                        val ids = pinnedPlaylists.map { it.id }.toMutableList()
+                                        java.util.Collections.swap(ids, index, index + 1)
+                                        onReorder(ids)
+                                    }
+                                ) {
+                                    Icon(
+                                        imageVector = androidx.compose.material.icons.Icons.Rounded.KeyboardArrowDown,
+                                        contentDescription = "Move down"
+                                    )
+                                }
+                                IconButton(onClick = { onUnpin(playlist.id) }) {
+                                    Icon(
+                                        imageVector = androidx.compose.material.icons.Icons.Rounded.Close,
+                                        contentDescription = "Unpin from Home",
+                                        tint = MaterialTheme.colorScheme.error
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }

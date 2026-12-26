@@ -81,6 +81,7 @@ data class SettingsUiState(
     val bannerArtworkShape: com.lostf1sh.pixelplayeross.data.preferences.BannerArtworkShape =
         com.lostf1sh.pixelplayeross.data.preferences.BannerArtworkShape.DEFAULT,
     val bannerAnimationEnabled: Boolean = true,
+    val tabletThreeColumnSongs: Boolean = false,
     val sidebarShortcuts: Set<String> = com.lostf1sh.pixelplayeross.data.preferences.SidebarShortcutKeys.DEFAULT,
     val appIconVariant: com.lostf1sh.pixelplayeross.data.preferences.AppIconVariant =
         com.lostf1sh.pixelplayeross.data.preferences.AppIconVariant.DEFAULT,
@@ -276,6 +277,12 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             userPreferencesRepository.bannerAnimationEnabledFlow.collect { enabled ->
                 _uiState.update { it.copy(bannerAnimationEnabled = enabled) }
+            }
+        }
+
+        viewModelScope.launch {
+            userPreferencesRepository.tabletThreeColumnSongsFlow.collect { enabled ->
+                _uiState.update { it.copy(tabletThreeColumnSongs = enabled) }
             }
         }
 
@@ -718,6 +725,12 @@ class SettingsViewModel @Inject constructor(
     fun setBannerAnimationEnabled(enabled: Boolean) {
         viewModelScope.launch {
             userPreferencesRepository.setBannerAnimationEnabled(enabled)
+        }
+    }
+
+    fun setTabletThreeColumnSongs(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setTabletThreeColumnSongs(enabled)
         }
     }
 

@@ -264,6 +264,8 @@
     <string name="setcat_experiments">Experiments</string>
     <string name="setcat_experimental_title">Experimental</string>
     <string name="setcat_experimental_subtitle">Player UI loading experiments and toggles.</string>
+    <string name="setcat_tablet_three_column_songs_title">3-column Songs grid on tablets</string>
+    <string name="setcat_tablet_three_column_songs_subtitle">Show three columns of songs on tablet screens instead of two. Phone landscape stays at two columns.</string>
     <string name="setcat_test_setup_title">Test Setup Flow</string>
     <string name="setcat_test_setup_subtitle">Launch the onboarding setup screen for testing.</string>
     <string name="setcat_maintenance">Maintenance</string>

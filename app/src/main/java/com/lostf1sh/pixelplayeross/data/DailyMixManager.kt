@@ -358,16 +358,25 @@ class DailyMixManager @Inject constructor(
         allSongs: List<Song>,
         favoriteSongIds: Set<String> = emptySet(),
         limit: Int = 30,
-        calendar: Calendar = Calendar.getInstance()
+        calendar: Calendar = Calendar.getInstance(),
+        seedSalt: Long = 0L
     ): List<Song> {
         if (allSongs.isEmpty()) {
             return emptyList()
         }
 
-        val seed = calendar.get(Calendar.YEAR) * 1000 + calendar.get(Calendar.DAY_OF_YEAR)
-        val random = java.util.Random(seed.toLong())
+        val seed = (calendar.get(Calendar.YEAR) * 1000L + calendar.get(Calendar.DAY_OF_YEAR)) xor (seedSalt * 0x4F1BBCDCBA7D5A21L)
+        val random = java.util.Random(seed)
 
         val rankedSongs = computeRankedSongs(allSongs, favoriteSongIds, random)
+            .let { list ->
+                if (seedSalt != 0L) {
+                    // Add fresh variety across top candidates on manual refresh
+                    list.map { it to (it.finalScore + random.nextDouble() * 3.5) }
+                        .sortedByDescending { it.second }
+                        .map { it.first }
+                } else list
+            }
         if (rankedSongs.isEmpty()) {
             return allSongs.shuffled(random).take(limit.coerceAtMost(allSongs.size))
         }
@@ -400,16 +409,24 @@ class DailyMixManager @Inject constructor(
     suspend fun generateYourMix(
         allSongs: List<Song>,
         favoriteSongIds: Set<String> = emptySet(),
-        limit: Int = 60
+        limit: Int = 60,
+        seedSalt: Long = 0L
     ): List<Song> {
         if (allSongs.isEmpty()) {
             return emptyList()
         }
 
         val calendar = Calendar.getInstance()
-        val seed = calendar.get(Calendar.YEAR) * 1000 + calendar.get(Calendar.DAY_OF_YEAR) + 17
-        val random = java.util.Random(seed.toLong())
+        val seed = (calendar.get(Calendar.YEAR) * 1000L + calendar.get(Calendar.DAY_OF_YEAR) + 17L) xor (seedSalt * 0x4F1BBCDCBA7D5A21L)
+        val random = java.util.Random(seed)
         val rankedSongs = computeRankedSongs(allSongs, favoriteSongIds, random)
+            .let { list ->
+                if (seedSalt != 0L) {
+                    list.map { it to (it.finalScore + random.nextDouble() * 3.5) }
+                        .sortedByDescending { it.second }
+                        .map { it.first }
+                } else list
+            }
 
         if (rankedSongs.isEmpty()) {
             return allSongs.shuffled(random).take(limit.coerceAtMost(allSongs.size))

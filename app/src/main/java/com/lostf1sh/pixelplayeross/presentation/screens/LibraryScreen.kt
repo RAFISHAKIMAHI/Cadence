@@ -975,21 +975,19 @@ fun LibraryScreen(
                             )
                         }
 
-                        if (visibleCurrentTabId != LibraryTabId.PLAYLISTS) {
-                            FilledIconButton(
-                                colors = IconButtonDefaults.filledIconButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    contentColor = MaterialTheme.colorScheme.onSurface
-                                ),
-                                onClick = { playerViewModel.showSortingSheet() },
-                                modifier = Modifier.size(40.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.Sort,
-                                    contentDescription = stringResource(R.string.cd_sort_options),
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
+                        FilledIconButton(
+                            colors = IconButtonDefaults.filledIconButtonColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                contentColor = MaterialTheme.colorScheme.onSurface
+                            ),
+                            onClick = { playerViewModel.showSortingSheet() },
+                            modifier = Modifier.size(40.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.Sort,
+                                contentDescription = stringResource(R.string.cd_sort_options),
+                                modifier = Modifier.size(20.dp)
+                            )
                         }
                     }
                 }
@@ -1343,6 +1341,7 @@ fun LibraryScreen(
                                 )
                             }
                         }
+                        }
 
                         LibraryInlineSyncIndicator(
                             visible = inlineSyncVisible && !isLibraryContentEmpty,
@@ -1606,7 +1605,6 @@ fun LibraryScreen(
                                     }
                                 }
                             )
-                        }
                         }
 
                         Box(modifier = Modifier.fillMaxSize()) {

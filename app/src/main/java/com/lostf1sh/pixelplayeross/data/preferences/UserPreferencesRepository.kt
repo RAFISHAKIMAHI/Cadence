@@ -178,6 +178,10 @@ constructor(
                 stringPreferencesKey("app_icon_variant")
         val BANNER_ANIMATION_ENABLED =
                 booleanPreferencesKey("banner_animation_enabled")
+        val TABLET_THREE_COLUMN_SONGS =
+                booleanPreferencesKey("tablet_three_column_songs")
+        val PINNED_HOME_PLAYLIST_IDS =
+                stringPreferencesKey("pinned_home_playlist_ids")
         val IS_CROSSFADE_ENABLED = booleanPreferencesKey("is_crossfade_enabled")
         val AUDIO_OUTPUT_MODE = stringPreferencesKey("audio_output_mode_v1")
         val SMART_CROSSFADE_ENABLED = booleanPreferencesKey("smart_crossfade_enabled")
@@ -1674,6 +1678,65 @@ constructor(
     suspend fun setBannerAnimationEnabled(enabled: Boolean) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.BANNER_ANIMATION_ENABLED] = enabled
+        }
+    }
+
+    val tabletThreeColumnSongsFlow: Flow<Boolean> =
+            dataStore.data.map { preferences ->
+                preferences[PreferencesKeys.TABLET_THREE_COLUMN_SONGS] ?: false
+            }.distinctUntilChanged()
+
+    suspend fun setTabletThreeColumnSongs(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.TABLET_THREE_COLUMN_SONGS] = enabled
+        }
+    }
+
+    val pinnedHomePlaylistIdsFlow: Flow<List<String>> =
+            dataStore.data.map { preferences ->
+                val raw = preferences[PreferencesKeys.PINNED_HOME_PLAYLIST_IDS].orEmpty()
+                if (raw.isBlank()) emptyList()
+                else raw.split(",").map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+            }.distinctUntilChanged()
+
+    suspend fun setPinnedHomePlaylistIds(ids: List<String>) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.PINNED_HOME_PLAYLIST_IDS] =
+                ids.map { it.trim() }.filter { it.isNotEmpty() }.distinct().joinToString(",")
+        }
+    }
+
+    suspend fun togglePinPlaylistToHome(playlistId: String): Boolean {
+        var isNowPinned = false
+        dataStore.edit { preferences ->
+            val current = preferences[PreferencesKeys.PINNED_HOME_PLAYLIST_IDS]
+                .orEmpty()
+                .split(",")
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .distinct()
+                .toMutableList()
+            if (current.contains(playlistId)) {
+                current.remove(playlistId)
+                isNowPinned = false
+            } else {
+                current.add(playlistId)
+                isNowPinned = true
+            }
+            preferences[PreferencesKeys.PINNED_HOME_PLAYLIST_IDS] = current.joinToString(",")
+        }
+        return isNowPinned
+    }
+
+    suspend fun unpinPlaylistFromHome(playlistId: String) {
+        dataStore.edit { preferences ->
+            val current = preferences[PreferencesKeys.PINNED_HOME_PLAYLIST_IDS]
+                .orEmpty()
+                .split(",")
+                .map { it.trim() }
+                .filter { it.isNotEmpty() && it != playlistId }
+                .distinct()
+            preferences[PreferencesKeys.PINNED_HOME_PLAYLIST_IDS] = current.joinToString(",")
         }
     }
 

@@ -58,8 +58,8 @@ fun PixelPlayerStatusBarStyle(
     if (view.isInEditMode) return
 
     val updateNavigationBar = navigationColor != null
-    SideEffect {
-        val window = view.context.findActivity()?.window ?: return@SideEffect
+    androidx.compose.runtime.LaunchedEffect(view, useDarkIcons, useDarkNavigationIcons, updateNavigationBar) {
+        val window = view.context.findActivity()?.window ?: return@LaunchedEffect
         window.statusBarColor = android.graphics.Color.TRANSPARENT
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             window.isStatusBarContrastEnforced = false
