@@ -91,19 +91,8 @@ fun ExperimentalSettingsScreen(
 ) {
     val uiState by settingsViewModel.uiState.collectAsStateWithLifecycle()
 
-    val transitionState = remember { MutableTransitionState(false) }
-    LaunchedEffect(true) { transitionState.targetState = true }
-
-    val transition = rememberTransition(transitionState, label = "ExperimentalSettingsAppearTransition")
-    val contentAlpha by transition.animateFloat(
-        label = "ContentAlpha",
-        transitionSpec = { tween(durationMillis = 500) }
-    ) { if (it) 1f else 0f }
-
-    val contentOffset by transition.animateDp(
-        label = "ContentOffset",
-        transitionSpec = { tween(durationMillis = 400, easing = FastOutSlowInEasing) }
-    ) { if (it) 0.dp else 40.dp }
+    val contentAlpha = 1f
+    val contentOffset = 0.dp
 
     val density = LocalDensity.current
     val coroutineScope = rememberCoroutineScope()

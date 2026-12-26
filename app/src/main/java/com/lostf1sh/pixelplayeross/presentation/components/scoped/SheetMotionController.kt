@@ -79,9 +79,20 @@ internal class SheetMotionController(
 
     suspend fun syncToExpansion(collapsedY: Float) {
         val adjustedY = collapsedY + (expandedY - collapsedY) * expansionFraction.value
-        if (translationY.value == adjustedY && !translationY.isRunning) return
+        val delta = kotlin.math.abs(translationY.value - adjustedY)
+        if (delta < 0.5f && !translationY.isRunning) return
         mutex.mutate {
-            translationY.snapTo(adjustedY)
+            if (expansionFraction.value <= 0.01f && translationY.value > 0f && delta in 1f..420f) {
+                translationY.animateTo(
+                    targetValue = adjustedY,
+                    animationSpec = androidx.compose.animation.core.tween(
+                        durationMillis = 160,
+                        easing = androidx.compose.animation.core.FastOutSlowInEasing
+                    )
+                )
+            } else {
+                translationY.snapTo(adjustedY)
+            }
         }
     }
 }

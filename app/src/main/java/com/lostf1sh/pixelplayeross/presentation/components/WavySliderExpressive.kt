@@ -149,7 +149,7 @@ fun WavySliderExpressive(
 
     val thumbInteractionFraction by animateFloatAsState(
         targetValue = if (isInteracting) 1f else 0f,
-        animationSpec = tween(250, easing = FastOutSlowInEasing),
+        animationSpec = tween(150, easing = FastOutSlowInEasing),
         label = "ThumbInteractionAnim"
     )
     // LinearWavyProgressIndicator animates amplitude changes itself and ignores a new target while
@@ -206,9 +206,9 @@ fun WavySliderExpressive(
         mutableFloatStateOf(initialNorm)
     }
     var lastProgressUpdateNanos by remember { mutableLongStateOf(0L) }
-    LaunchedEffect(isInteracting, enabled, normalizedValueState) {
+    LaunchedEffect(isInteracting, enabled, isVisible, normalizedValueState) {
         snapshotFlow { normalizedValueState.value }.collect { target ->
-            if (!enabled || isInteracting) {
+            if (!enabled || isInteracting || !isVisible) {
                 renderedNormalizedProgress.floatValue = target
                 lastProgressUpdateNanos = System.nanoTime()
                 return@collect

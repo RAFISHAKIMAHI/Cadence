@@ -870,8 +870,8 @@ private enum class MainRootDirection {
     BACKWARD
 }
 
-private const val BOTTOM_NAV_FADE_IN_MS = 150
-private const val BOTTOM_NAV_FADE_OUT_MS = 100
+private const val BOTTOM_NAV_FADE_IN_MS = 100
+private const val BOTTOM_NAV_FADE_OUT_MS = 70
 
 private val BottomNavEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 

@@ -138,7 +138,10 @@ fun AlbumCarouselSection(
                 if (isShiftOnly) {
                     pagerState.scrollToPage(effectiveTargetIndex)
                 } else {
-                    pagerState.animateScrollToPage(effectiveTargetIndex, animationSpec = spring())
+                    pagerState.animateScrollToPage(
+                        effectiveTargetIndex,
+                        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing)
+                    )
                 }
             } finally {
                 ownScrollsInFlight--

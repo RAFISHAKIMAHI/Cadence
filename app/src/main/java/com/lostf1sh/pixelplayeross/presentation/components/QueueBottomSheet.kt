@@ -1935,24 +1935,13 @@ fun QueuePlaylistSongItem(
 ) {
     val colors = MaterialTheme.colorScheme
 
-    val cornerRadius by animateDpAsState(
-        targetValue = if (isCurrentSong) 60.dp else 22.dp,
-        label = "cornerRadiusAnimation"
-    )
-
-    val itemShape = RoundedCornerShape(cornerRadius)
-
-    val albumCornerRadius by animateDpAsState(
-        targetValue = if (isCurrentSong) 60.dp else 8.dp,
-        label = "cornerRadiusAnimation"
-    )
-
-    val albumShape = RoundedCornerShape(albumCornerRadius)
-
-    val elevation by animateDpAsState(
-        targetValue = if (isDragging) 4.dp else 1.dp,
-        label = "elevationAnimation"
-    )
+    val itemShape = remember(isCurrentSong) {
+        if (isCurrentSong) RoundedCornerShape(60.dp) else RoundedCornerShape(22.dp)
+    }
+    val albumShape = remember(isCurrentSong) {
+        if (isCurrentSong) RoundedCornerShape(60.dp) else RoundedCornerShape(8.dp)
+    }
+    val elevation = if (isDragging) 4.dp else 0.dp
 
     val backgroundColor = if (selectionChecked == true) colors.secondaryContainer else colors.surfaceContainerLowest
     val mvContainerColor = if (isCurrentSong) colors.tertiaryContainer else colors.surfaceContainerHigh
@@ -1987,21 +1976,9 @@ fun QueuePlaylistSongItem(
         (revealWidthPx / (56.dp.value * density.density)).coerceIn(0f, 1f)
     } else 0f
 
-    val dismissBackgroundColor by animateColorAsState(
-        targetValue = if (isSwipeTargeted) colors.errorContainer else colors.errorContainer.copy(alpha = 0.82f),
-        animationSpec = tween(durationMillis = 150),
-        label = "dismissBackgroundColor"
-    )
-    val dismissIconAlpha by animateFloatAsState(
-        targetValue = revealProgress * if (isSwipeTargeted) 1f else 0.88f,
-        animationSpec = tween(durationMillis = 120),
-        label = "dismissIconAlpha"
-    )
-    val dismissIconScale by animateFloatAsState(
-        targetValue = if (isSwipeTargeted) 1.08f else 0.95f,
-        animationSpec = tween(durationMillis = 120),
-        label = "dismissIconScale"
-    )
+    val dismissBackgroundColor = if (isSwipeTargeted) colors.errorContainer else colors.errorContainer.copy(alpha = 0.82f)
+    val dismissIconAlpha = revealProgress * if (isSwipeTargeted) 1f else 0.88f
+    val dismissIconScale = if (isSwipeTargeted) 1.08f else 0.95f
 
     var surfaceHeightPx by remember { mutableStateOf(0f) }
 
@@ -2102,10 +2079,7 @@ fun QueuePlaylistSongItem(
                         .then(dismissGestureModifier),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    val albumArtPadding by animateDpAsState(
-                        targetValue = if (isDragHandleVisible) 6.dp else 12.dp,
-                        label = "albumArtPadding"
-                    )
+                    val albumArtPadding = if (isDragHandleVisible) 6.dp else 12.dp
                     Spacer(Modifier.width(albumArtPadding))
 
                     SmartImage(
@@ -2116,6 +2090,7 @@ fun QueuePlaylistSongItem(
                             .size(42.dp)
                             .clip(albumShape),
                         contentScale = ContentScale.Crop,
+                        crossfadeDurationMillis = 0,
                         targetSize = SmartImageCompactListTargetSize
                     )
 

@@ -74,6 +74,11 @@ private data class EnhancedSongAnimationTarget(
     val isSelected: Boolean = false
 )
 
+private val DefaultSongItemShape = RoundedCornerShape(24.dp)
+private val HighlightedSongItemShape = RoundedCornerShape(50.dp)
+private val DefaultSongArtShape = RoundedCornerShape(10.dp)
+private val HighlightedSongArtShape = RoundedCornerShape(50.dp)
+
 private fun lerpFloat(start: Float, stop: Float, fraction: Float): Float {
     return start + (stop - start) * fraction
 }
@@ -153,24 +158,19 @@ fun EnhancedSongListItem(
     )
 
     val highlightProgress by transition.animateFloat(
-        transitionSpec = { tween(durationMillis = 400) },
+        transitionSpec = { tween(durationMillis = 160, easing = androidx.compose.animation.core.FastOutSlowInEasing) },
         label = "highlightProgress"
     ) { state ->
         if (state.isHighlighted) 1f else 0f
     }
     val selectionVisualProgress by transition.animateFloat(
-        transitionSpec = { tween(durationMillis = 250) },
+        transitionSpec = { tween(durationMillis = 140, easing = androidx.compose.animation.core.FastOutSlowInEasing) },
         label = "selectionVisualProgress"
     ) { state ->
         if (state.isSelected) 1f else 0f
     }
     val selectionScaleProgress by transition.animateFloat(
-        transitionSpec = {
-            spring(
-                dampingRatio = Spring.DampingRatioMediumBouncy,
-                stiffness = Spring.StiffnessLow
-            )
-        },
+        transitionSpec = { tween(durationMillis = 140, easing = androidx.compose.animation.core.FastOutSlowInEasing) },
         label = "selectionScaleProgress"
     ) { state ->
         if (state.isSelected) 1f else 0f
@@ -183,19 +183,27 @@ fun EnhancedSongListItem(
 
     val surfaceShape = remember(animatedCornerRadius, customShape, highlightProgress) {
         when {
-            customShape == null -> RoundedCornerShape(animatedCornerRadius)
+            customShape == null -> when {
+                highlightProgress <= 0f -> DefaultSongItemShape
+                highlightProgress >= 1f -> HighlightedSongItemShape
+                else -> RoundedCornerShape(animatedCornerRadius)
+            }
             // Segmented list corners relax towards a fully rounded container while the
             // song is highlighted, and return to the segment's own corners afterwards.
             customShape is CornerBasedShape && highlightProgress > 0f ->
                 HighlightMorphShape(customShape, highlightProgress)
             customShape is CornerBasedShape -> customShape
-            isHighlighted -> RoundedCornerShape(animatedCornerRadius)
+            isHighlighted -> HighlightedSongItemShape
             else -> customShape
         }
     }
 
-    val albumShape = remember(animatedAlbumCornerRadius) {
-        RoundedCornerShape(animatedAlbumCornerRadius)
+    val albumShape = remember(animatedAlbumCornerRadius, highlightProgress) {
+        when {
+            highlightProgress <= 0f -> DefaultSongArtShape
+            highlightProgress >= 1f -> HighlightedSongArtShape
+            else -> RoundedCornerShape(animatedAlbumCornerRadius)
+        }
     }
 
     val colors = MaterialTheme.colorScheme

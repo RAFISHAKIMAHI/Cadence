@@ -216,7 +216,7 @@ fun PixelPlayerTheme(
     ) {
         MaterialTheme(
             colorScheme = finalColorScheme,
-            motionScheme = MotionScheme.expressive(),
+            motionScheme = MotionScheme.standard(),
             typography = if (interfaceAppearance.useSystemFont) SystemTypography else Typography,
             shapes = Shapes,
             content = content

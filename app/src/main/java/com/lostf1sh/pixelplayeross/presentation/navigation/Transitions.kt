@@ -16,32 +16,32 @@ private val EmphasizedDecelerateEasing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f
 
 private val EmphasizedAccelerateEasing = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
 
-const val TRANSITION_DURATION = 240
+const val TRANSITION_DURATION = 180
 
 fun enterTransition() = slideInHorizontally(
     animationSpec = tween(TRANSITION_DURATION, easing = EmphasizedDecelerateEasing),
-    initialOffsetX = { (it * 0.10f).toInt() }
+    initialOffsetX = { (it * 0.06f).toInt() }
 ) + fadeIn(
-    animationSpec = tween(190, easing = EmphasizedDecelerateEasing)
+    animationSpec = tween(130, easing = EmphasizedDecelerateEasing)
 )
 
 fun exitTransition() = slideOutHorizontally(
     animationSpec = tween(TRANSITION_DURATION, easing = EmphasizedDecelerateEasing),
-    targetOffsetX = { -(it * 0.05f).toInt() }
+    targetOffsetX = { -(it * 0.04f).toInt() }
 ) + fadeOut(
-    animationSpec = tween(130, easing = EmphasizedAccelerateEasing)
+    animationSpec = tween(90, easing = EmphasizedAccelerateEasing)
 )
 
 fun popEnterTransition() = slideInHorizontally(
     animationSpec = tween(TRANSITION_DURATION, easing = EmphasizedDecelerateEasing),
-    initialOffsetX = { -(it * 0.05f).toInt() }
+    initialOffsetX = { -(it * 0.04f).toInt() }
 ) + fadeIn(
-    animationSpec = tween(190, easing = EmphasizedDecelerateEasing)
+    animationSpec = tween(130, easing = EmphasizedDecelerateEasing)
 )
 
 fun popExitTransition() = slideOutHorizontally(
-    animationSpec = tween(TRANSITION_DURATION, easing = EmphasizedAccelerateEasing),
-    targetOffsetX = { (it * 0.10f).toInt() }
+    animationSpec = tween(160, easing = EmphasizedAccelerateEasing),
+    targetOffsetX = { (it * 0.06f).toInt() }
 ) + fadeOut(
-    animationSpec = tween(140, easing = EmphasizedAccelerateEasing)
+    animationSpec = tween(100, easing = EmphasizedAccelerateEasing)
 )

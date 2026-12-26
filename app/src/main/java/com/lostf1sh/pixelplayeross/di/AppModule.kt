@@ -235,18 +235,21 @@ object AppModule {
     ): ImageLoader {
         return ImageLoader.Builder(context)
             .okHttpClient(okHttpClient)
-            .dispatcher(Dispatchers.Default)
+            .fetcherDispatcher(Dispatchers.IO)
+            .decoderDispatcher(Dispatchers.Default)
+            .transformationDispatcher(Dispatchers.Default)
             .allowHardware(true)
             .allowRgb565(true)
+            .crossfade(false)
             .memoryCache {
                 MemoryCache.Builder(context)
-                    .maxSizePercent(0.22)
+                    .maxSizePercent(0.28)
                     .build()
             }
             .diskCache {
                 DiskCache.Builder()
                     .directory(context.cacheDir.resolve("image_cache"))
-                    .maxSizeBytes(120L * 1024 * 1024)
+                    .maxSizeBytes(160L * 1024 * 1024)
                     .build()
             }
             .respectCacheHeaders(false)
