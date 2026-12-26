@@ -110,9 +110,9 @@ fun GenreCategoriesGrid(
 
     val isGridView by playerViewModel.isGenreGridView.collectAsStateWithLifecycle()
     val navBarCompactMode by playerViewModel.navBarCompactMode.collectAsStateWithLifecycle()
-    val windowSizeClass = currentWindowAdaptiveInfo().windowSizeClass
-    val isMediumWidth = windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
-    val isExpandedWidth = windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)
+    val (liveWidthDp, _) = com.lostf1sh.pixelplayeross.presentation.utils.rememberLiveWindowDimensionsDp()
+    val isMediumWidth = liveWidthDp >= 600f
+    val isExpandedWidth = liveWidthDp >= 840f
     val genreColumns = when {
         isGridView && isExpandedWidth -> 4
         isGridView && isMediumWidth -> 3

@@ -361,18 +361,21 @@ fun EmbeddedLyricsPane(
         }
     }
 
+    val paneBackground = sheetColors.container
+    val buttonContainer = sheetColors.content.copy(alpha = 0.14f)
+
     Surface(
         modifier = modifier
             .fillMaxSize()
             .clip(RoundedCornerShape(24.dp)),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        tonalElevation = 2.dp
+        color = paneBackground,
+        tonalElevation = 0.dp
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 8.dp, vertical = 12.dp)
+                    .padding(horizontal = 8.dp, vertical = 10.dp)
             ) {
                 // Top Action Bar
                 Row(
@@ -386,15 +389,15 @@ fun EmbeddedLyricsPane(
                     IconButton(
                         onClick = onExpand,
                         modifier = Modifier
-                            .size(42.dp)
+                            .size(40.dp)
                             .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                            .background(buttonContainer)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.OpenInFull,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(20.dp)
+                            tint = contentColor,
+                            modifier = Modifier.size(19.dp)
                         )
                     }
 
@@ -408,14 +411,14 @@ fun EmbeddedLyricsPane(
                                 checked = showSyncedLyrics,
                                 onCheckedChange = { showSyncedLyrics = true },
                                 modifier = Modifier
-                                    .height(38.dp)
+                                    .height(36.dp)
                                     .semantics { role = Role.RadioButton },
                                 shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
                                 colors = ToggleButtonDefaults.colors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                    containerColor = buttonContainer,
+                                    contentColor = contentColor.copy(alpha = 0.8f),
+                                    checkedContainerColor = sheetColors.accent,
+                                    checkedContentColor = sheetColors.accentContent
                                 ),
                                 elevation = null,
                                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp)
@@ -432,14 +435,14 @@ fun EmbeddedLyricsPane(
                                 checked = !showSyncedLyrics,
                                 onCheckedChange = { showSyncedLyrics = false },
                                 modifier = Modifier
-                                    .height(38.dp)
+                                    .height(36.dp)
                                     .semantics { role = Role.RadioButton },
                                 shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
                                 colors = ToggleButtonDefaults.colors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                    containerColor = buttonContainer,
+                                    contentColor = contentColor.copy(alpha = 0.8f),
+                                    checkedContainerColor = sheetColors.accent,
+                                    checkedContentColor = sheetColors.accentContent
                                 ),
                                 elevation = null,
                                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp)
@@ -456,7 +459,7 @@ fun EmbeddedLyricsPane(
                         Text(
                             text = stringResource(R.string.lyrics),
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = contentColor
                         )
                     }
 
@@ -471,15 +474,15 @@ fun EmbeddedLyricsPane(
                                     if (onMoreClick != null) onMoreClick() else showMoreSheet = true
                                 },
                                 modifier = Modifier
-                                    .size(42.dp)
+                                    .size(40.dp)
                                     .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                    .background(buttonContainer)
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.MoreVert,
                                     contentDescription = stringResource(R.string.presentation_batch_g_lyrics_cd_options),
-                                    tint = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.size(20.dp)
+                                    tint = contentColor,
+                                    modifier = Modifier.size(19.dp)
                                 )
                             }
                         }
@@ -487,15 +490,15 @@ fun EmbeddedLyricsPane(
                         IconButton(
                             onClick = onClose,
                             modifier = Modifier
-                                .size(42.dp)
+                                .size(40.dp)
                                 .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                .background(buttonContainer)
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Close,
                                 contentDescription = stringResource(R.string.cd_close),
-                                tint = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.size(20.dp)
+                                tint = contentColor,
+                                modifier = Modifier.size(19.dp)
                             )
                         }
                     }
@@ -513,10 +516,10 @@ fun EmbeddedLyricsPane(
                             .padding(horizontal = 12.dp, vertical = 6.dp),
                         offsetMillis = lyricsSyncOffset,
                         onOffsetChange = { onLyricsSyncOffsetChange?.invoke(it) },
-                        backgroundColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        backgroundColor = buttonContainer,
                         accentColor = sheetColors.syncButtonContainer,
                         onAccentColor = sheetColors.syncButtonContent,
-                        onBackgroundColor = MaterialTheme.colorScheme.onSurface
+                        onBackgroundColor = contentColor
                     )
                 }
 
@@ -552,19 +555,19 @@ fun EmbeddedLyricsPane(
                                 painter = painterResource(R.drawable.rounded_lyrics_24),
                                 contentDescription = null,
                                 modifier = Modifier.size(56.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                                tint = contentColor.copy(alpha = 0.6f)
                             )
                             Spacer(Modifier.height(16.dp))
                             Text(
                                 text = stringResource(R.string.lyrics_not_found),
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = contentColor
                             )
                             Spacer(Modifier.height(8.dp))
                             Text(
                                 text = stringResource(R.string.search_lyrics_online_prompt),
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = contentColor.copy(alpha = 0.78f),
                                 textAlign = TextAlign.Center
                             )
                             Spacer(Modifier.height(20.dp))
@@ -718,7 +721,7 @@ fun EmbeddedLyricsPane(
                             .background(
                                 brush = Brush.verticalGradient(
                                     colors = listOf(
-                                        MaterialTheme.colorScheme.surfaceContainer,
+                                        paneBackground,
                                         Color.Transparent
                                     )
                                 )
@@ -735,7 +738,7 @@ fun EmbeddedLyricsPane(
                                 brush = Brush.verticalGradient(
                                     colors = listOf(
                                         Color.Transparent,
-                                        MaterialTheme.colorScheme.surfaceContainer
+                                        paneBackground
                                     )
                                 )
                             )

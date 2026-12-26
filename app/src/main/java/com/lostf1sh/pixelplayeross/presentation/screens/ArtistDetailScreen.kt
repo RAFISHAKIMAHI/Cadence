@@ -180,8 +180,7 @@ fun ArtistDetailScreen(
     } else {
         systemNavBarInset + 8.dp
     }
-    val useNavigationRail = currentWindowAdaptiveInfo().windowSizeClass
-        .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
+    val useNavigationRail = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsWideAdaptiveLayout()
     val bottomBarHeightDp = resolveNavBarOccupiedHeight(systemNavBarInset, navBarCompactMode, useNavigationRail)
     var showPlaylistBottomSheet by remember { mutableStateOf(false) }
     var showArtistPlaylistSheet by remember { mutableStateOf(false) }
@@ -591,11 +590,11 @@ fun ArtistDetailScreen(
 
                     if (isWideAdaptive) {
                         val leftFraction = com.lostf1sh.pixelplayeross.presentation.utils.DETAIL_SPLIT_LEFT_FRACTION
-                        val splitArtworkHeight = if (isCompactHeight) 148.dp else 232.dp
+                        val surfaceColor = MaterialTheme.colorScheme.surface
                         Row(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .background(MaterialTheme.colorScheme.surface)
+                                .background(surfaceColor)
                         ) {
                             Box(
                                 modifier = Modifier
@@ -605,33 +604,75 @@ fun ArtistDetailScreen(
                                 Column(
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        .padding(bottom = listBottomPadding)
+                                        .padding(bottom = (listBottomPadding - 2.dp).coerceAtLeast(0.dp))
                                 ) {
-                                    Box(
+                                    androidx.compose.foundation.layout.BoxWithConstraints(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(splitArtworkHeight)
+                                            .weight(1f)
                                     ) {
+                                        val availableBannerHeight = maxHeight
                                         ArtistHeaderBackdrop(
                                             artistName = artist.name,
                                             effectiveImageUrl = uiState.effectiveImageUrl,
                                             collapseFraction = 0f,
-                                            headerHeight = splitArtworkHeight,
+                                            headerHeight = availableBannerHeight,
                                             headerImageRequestSize = headerImageRequestSize
                                         )
-                                    }
-                                    Box(modifier = Modifier.padding(horizontal = 16.dp)) {
-                                        MediaDetailHero(
-                                            title = artist.name,
-                                            metaLine = albumCountLabel.takeIf { albumCount > 0 },
-                                            onShuffle = onHeroShuffle,
-                                            onPlay = onHeroPlay,
-                                            playState = heroPlayState,
-                                            menuActions = artistMenuActions,
-                                            enabled = songs.isNotEmpty(),
-                                            dock = null
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .background(
+                                                    Brush.verticalGradient(
+                                                        0.0f to Color.Transparent,
+                                                        0.42f to surfaceColor.copy(alpha = 0.25f),
+                                                        0.78f to surfaceColor.copy(alpha = 0.88f),
+                                                        1.0f to surfaceColor
+                                                    )
+                                                )
                                         )
+                                        Column(
+                                            modifier = Modifier
+                                                .align(Alignment.BottomStart)
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 18.dp, vertical = 10.dp),
+                                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Text(
+                                                text = artist.name,
+                                                style = MaterialTheme.typography.headlineMedium.copy(
+                                                    fontSize = if (isCompactHeight) 24.sp else 30.sp,
+                                                    lineHeight = if (isCompactHeight) 28.sp else 34.sp,
+                                                    fontWeight = FontWeight.Bold
+                                                ),
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            if (albumCount > 0) {
+                                                Text(
+                                                    text = albumCountLabel,
+                                                    style = MaterialTheme.typography.labelLarge,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                        }
                                     }
+
+                                    com.lostf1sh.pixelplayeross.presentation.components.HeroActionGroup(
+                                        onShuffle = onHeroShuffle,
+                                        onPlay = onHeroPlay,
+                                        playState = heroPlayState,
+                                        menuActions = artistMenuActions,
+                                        enabled = songs.isNotEmpty(),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                                            .height(52.dp)
+                                    )
                                 }
 
                                 com.lostf1sh.pixelplayeross.presentation.components.OtoDetailBackButton(

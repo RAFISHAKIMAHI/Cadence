@@ -720,6 +720,14 @@ fun SettingsCategoryScreen(
                             val useSmoothCorners by settingsViewModel.useSmoothCorners.collectAsStateWithLifecycle()
 
                             SettingsSubsection(title = stringResource(R.string.setcat_global_theme)) {
+                                SwitchSettingItem(
+                                    title = stringResource(R.string.setcat_global_now_playing_theme_title),
+                                    subtitle = stringResource(R.string.setcat_global_now_playing_theme_subtitle),
+                                    checked = uiState.globalNowPlayingThemeEnabled,
+                                    onCheckedChange = settingsViewModel::setGlobalNowPlayingThemeEnabled,
+                                    leadingIcon = { Icon(Icons.Outlined.PlayCircle, null, tint = MaterialTheme.colorScheme.secondary) },
+                                    modifier = Modifier.settingHighlight("item_appearance_global_now_playing_theme", highlightKey)
+                                )
                                 ThemeSelectorItem(
                                     label = stringResource(R.string.setcat_app_language_label),
                                     description = stringResource(R.string.setcat_app_language_desc),
@@ -775,14 +783,6 @@ fun SettingsCategoryScreen(
                                     onSelectionChanged = { it.toIntOrNull()?.let(settingsViewModel::setInterfaceScale) },
                                     leadingIcon = { Icon(Icons.Rounded.UnfoldMore, null, tint = MaterialTheme.colorScheme.secondary) },
                                     modifier = Modifier.settingHighlight("item_appearance_interface_scale", highlightKey)
-                                )
-                                SwitchSettingItem(
-                                    title = stringResource(R.string.setcat_global_now_playing_theme_title),
-                                    subtitle = stringResource(R.string.setcat_global_now_playing_theme_subtitle),
-                                    checked = uiState.globalNowPlayingThemeEnabled,
-                                    onCheckedChange = settingsViewModel::setGlobalNowPlayingThemeEnabled,
-                                    leadingIcon = { Icon(Icons.Outlined.PlayCircle, null, tint = MaterialTheme.colorScheme.secondary) },
-                                    modifier = Modifier.settingHighlight("item_appearance_global_now_playing_theme", highlightKey)
                                 )
                                 SwitchSettingItem(
                                     title = stringResource(R.string.setcat_smooth_corners_title),

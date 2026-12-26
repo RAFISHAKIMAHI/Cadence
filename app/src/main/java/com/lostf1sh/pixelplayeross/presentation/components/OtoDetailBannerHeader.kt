@@ -93,6 +93,7 @@ fun OtoDetailBannerHeader(
     bannerArtworkShape: BannerArtworkShape,
     bannerAnimationEnabled: Boolean = true,
     bannerHeight: androidx.compose.ui.unit.Dp = BANNER_HEIGHT,
+    fillAvailableHeight: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val artUris = remember(songs) {
@@ -157,7 +158,10 @@ fun OtoDetailBannerHeader(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(bannerHeight)
+                .then(
+                    if (fillAvailableHeight) Modifier.weight(1f)
+                    else Modifier.height(bannerHeight)
+                )
                 .clipToBounds()
         ) {
             // Slanted animated album-art field
@@ -467,10 +471,7 @@ fun OtoDetailSplitPaneLayout(
     leftExtraContent: (@Composable () -> Unit)? = null,
     rightPaneContent: @Composable (Modifier) -> Unit,
 ) {
-    val isCompactHeight =
-        com.lostf1sh.pixelplayeross.presentation.utils.rememberIsCompactHeightLandscape()
     val leftFraction = com.lostf1sh.pixelplayeross.presentation.utils.DETAIL_SPLIT_LEFT_FRACTION
-    val bannerHeight = if (isCompactHeight) 156.dp else 248.dp
 
     Row(
         modifier = modifier
@@ -485,7 +486,7 @@ fun OtoDetailSplitPaneLayout(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(bottom = bottomPlayerInset)
+                    .padding(bottom = (bottomPlayerInset - 6.dp).coerceAtLeast(0.dp))
             ) {
                 OtoDetailBannerHeader(
                     title = title,
@@ -493,7 +494,8 @@ fun OtoDetailSplitPaneLayout(
                     scrollState = null,
                     bannerArtworkShape = bannerArtworkShape,
                     bannerAnimationEnabled = bannerAnimationEnabled,
-                    bannerHeight = bannerHeight
+                    fillAvailableHeight = true,
+                    modifier = Modifier.weight(1f)
                 )
 
                 OtoDetailActionRow(

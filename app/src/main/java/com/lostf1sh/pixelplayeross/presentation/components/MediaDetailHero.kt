@@ -620,7 +620,7 @@ fun DetailHeroArtistChip(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun HeroActionGroup(
+internal fun HeroActionGroup(
     onShuffle: () -> Unit,
     onPlay: () -> Unit,
     playState: HeroPlayState,
