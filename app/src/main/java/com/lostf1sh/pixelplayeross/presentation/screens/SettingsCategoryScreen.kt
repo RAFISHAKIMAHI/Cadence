@@ -975,6 +975,14 @@ fun SettingsCategoryScreen(
                                     leadingIcon = { Icon(painterResource(R.drawable.tab_24), null, tint = MaterialTheme.colorScheme.secondary) },
                                     modifier = Modifier.settingHighlight("item_appearance_default_tab", highlightKey)
                                 )
+                                SwitchSettingItem(
+                                    title = stringResource(R.string.setcat_startup_animation_title),
+                                    subtitle = stringResource(R.string.setcat_startup_animation_subtitle),
+                                    checked = uiState.startupAnimationEnabled,
+                                    onCheckedChange = { settingsViewModel.setStartupAnimationEnabled(it) },
+                                    leadingIcon = { Icon(painterResource(R.drawable.rounded_celebration_24), null, tint = MaterialTheme.colorScheme.secondary) },
+                                    modifier = Modifier.settingHighlight("item_appearance_startup_animation", highlightKey)
+                                )
                             }
                         }
                         SettingsCategory.PLAYBACK -> {

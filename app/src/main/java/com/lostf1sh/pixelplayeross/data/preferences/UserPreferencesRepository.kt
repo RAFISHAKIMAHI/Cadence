@@ -168,6 +168,8 @@ constructor(
         val KEEP_PLAYING_IN_BACKGROUND = booleanPreferencesKey("keep_playing_in_background")
         val KEEP_SCREEN_AWAKE_WHILE_PLAYING =
                 booleanPreferencesKey("keep_screen_awake_while_playing")
+        val STARTUP_ANIMATION_ENABLED =
+                booleanPreferencesKey("startup_animation_enabled")
         val IS_CROSSFADE_ENABLED = booleanPreferencesKey("is_crossfade_enabled")
         val AUDIO_OUTPUT_MODE = stringPreferencesKey("audio_output_mode_v1")
         val SMART_CROSSFADE_ENABLED = booleanPreferencesKey("smart_crossfade_enabled")
@@ -1063,6 +1065,11 @@ constructor(
                 preferences[PreferencesKeys.KEEP_SCREEN_AWAKE_WHILE_PLAYING] ?: false
             }.distinctUntilChanged()
 
+    val startupAnimationEnabledFlow: Flow<Boolean> =
+            dataStore.data.map { preferences ->
+                preferences[PreferencesKeys.STARTUP_ANIMATION_ENABLED] ?: false
+            }.distinctUntilChanged()
+
     val resumeOnHeadsetReconnectFlow: Flow<Boolean> =
             dataStore.data.map { preferences ->
                 preferences[PreferencesKeys.RESUME_ON_HEADSET_RECONNECT] ?: false
@@ -1538,11 +1545,48 @@ constructor(
     }
 
     companion object {
+        private const val STARTUP_PREFS_NAME = "cadence_startup_prefs"
+        private const val KEY_STARTUP_ANIMATION_ENABLED = "startup_animation_enabled"
+        private const val KEY_INITIAL_SETUP_DONE = "initial_setup_done"
+
         /** Default character delimiters for splitting multi-artist tags */
         val DEFAULT_ARTIST_DELIMITERS = listOf("/", ";", ",", "+", "&")
         /** Default word-based delimiters (matched case-insensitively with whitespace boundaries) */
         val DEFAULT_ARTIST_WORD_DELIMITERS = listOf("featuring", "feat.", "feat", "ft.", "ft", "vs.", "vs", "versus", "with", "prod.", "prod")
         const val DEFAULT_ALBUM_ART_CACHE_LIMIT_MB = 200
+
+        /** Zero-latency read for cold launch before DataStore finishes loading. Defaults to false. */
+        fun readStartupAnimationEnabledFast(context: Context): Boolean =
+            context.applicationContext
+                .getSharedPreferences(STARTUP_PREFS_NAME, Context.MODE_PRIVATE)
+                .getBoolean(KEY_STARTUP_ANIMATION_ENABLED, false)
+
+        internal fun writeStartupAnimationEnabledFast(context: Context, enabled: Boolean) {
+            context.applicationContext
+                .getSharedPreferences(STARTUP_PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean(KEY_STARTUP_ANIMATION_ENABLED, enabled)
+                .apply()
+        }
+
+        /** Returns the mirrored setup completion flag, or null if not yet cached. */
+        fun readInitialSetupDoneFast(context: Context): Boolean? {
+            val prefs = context.applicationContext
+                .getSharedPreferences(STARTUP_PREFS_NAME, Context.MODE_PRIVATE)
+            return if (prefs.contains(KEY_INITIAL_SETUP_DONE)) {
+                prefs.getBoolean(KEY_INITIAL_SETUP_DONE, false)
+            } else {
+                null
+            }
+        }
+
+        internal fun writeInitialSetupDoneFast(context: Context, isDone: Boolean) {
+            context.applicationContext
+                .getSharedPreferences(STARTUP_PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean(KEY_INITIAL_SETUP_DONE, isDone)
+                .apply()
+        }
 
         /**
          * Synchronous read of the folder-cover-art opt-in.
@@ -1618,6 +1662,12 @@ constructor(
     suspend fun setKeepScreenAwakeWhilePlaying(enabled: Boolean) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.KEEP_SCREEN_AWAKE_WHILE_PLAYING] = enabled
+        }
+    }
+
+    suspend fun setStartupAnimationEnabled(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.STARTUP_ANIMATION_ENABLED] = enabled
         }
     }
 

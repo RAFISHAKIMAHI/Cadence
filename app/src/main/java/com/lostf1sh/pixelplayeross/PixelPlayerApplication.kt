@@ -161,6 +161,12 @@ class PixelPlayerApplication : Application(), ImageLoaderFactory, Configuration.
                 folderArtworkSettingsCoordinator.get().reconcile()
             }
         }
+
+        startupScope.launch {
+            userPreferencesRepository.get().startupAnimationEnabledFlow.collect { enabled ->
+                UserPreferencesRepository.writeStartupAnimationEnabledFast(this@PixelPlayerApplication, enabled)
+            }
+        }
     }
 
     override fun newImageLoader(): ImageLoader {

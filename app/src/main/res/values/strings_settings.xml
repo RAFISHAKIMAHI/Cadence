@@ -171,6 +171,8 @@
     <string name="setcat_app_navigation_section">App Navigation</string>
     <string name="setcat_default_tab_label">Default Tab</string>
     <string name="setcat_default_tab_desc">Choose the Default launch tab.</string>
+    <string name="setcat_startup_animation_title">Startup Animation</string>
+    <string name="setcat_startup_animation_subtitle">Play the animated logo when opening the app. Off by default for faster startup.</string>
     <string name="tab_home">Home</string>
 
     <string name="setcat_background_playback">Background Playback</string>
