@@ -48,8 +48,13 @@ class MediaStoreObserver @Inject constructor(
             true,
             this
         )
+        val externalVolume = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+            MediaStore.VOLUME_EXTERNAL
+        } else {
+            "external"
+        }
         context.contentResolver.registerContentObserver(
-            MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL),
+            MediaStore.Files.getContentUri(externalVolume),
             true,
             this
         )

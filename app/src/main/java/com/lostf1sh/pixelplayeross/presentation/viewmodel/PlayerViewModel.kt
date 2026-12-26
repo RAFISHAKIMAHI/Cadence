@@ -4526,45 +4526,43 @@ class PlayerViewModel @Inject constructor(
         onSelectionFinished: () -> Unit = multiSelectionStateHolder::clearSelection
     ) {
         viewModelScope.launch {
-            val localSongsNeedingPermission = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-                songs.mapNotNull { song ->
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                val localSongsNeedingPermission = songs.mapNotNull { song ->
                     song.id.toLongOrNull()?.takeIf { it > 0 }?.let { song to it }
                 }
-            } else {
-                emptyList()
-            }
 
-            if (localSongsNeedingPermission.isNotEmpty()) {
-                val uris = localSongsNeedingPermission.mapNotNull { (_, songId) ->
-                    android.provider.MediaStore.Audio.Media.getContentUri(
-                        android.provider.MediaStore.VOLUME_EXTERNAL_PRIMARY,
-                        songId
-                    )
-                }
-
-                if (uris.isNotEmpty()) {
-                    val intentSender = com.lostf1sh.pixelplayeross.utils.MediaStorePermissionHelper
-                        .createWriteRequestIntentSender(context, uris)
-
-                    if (intentSender != null) {
-                        pendingBatchMetadataEdit = PendingBatchMetadataEdit(
-                            songs = songs,
-                            title = title,
-                            artist = artist,
-                            album = album,
-                            albumArtist = albumArtist,
-                            composer = composer,
-                            genre = genre,
-                            lyrics = lyrics,
-                            trackNumber = trackNumber,
-                            discNumber = discNumber,
-                            replayGainTrackGainDb = replayGainTrackGainDb,
-                            replayGainAlbumGainDb = replayGainAlbumGainDb,
-                            coverArtUpdate = coverArtUpdate,
-                            onSelectionFinished = onSelectionFinished
+                if (localSongsNeedingPermission.isNotEmpty()) {
+                    val uris = localSongsNeedingPermission.mapNotNull { (_, songId) ->
+                        android.provider.MediaStore.Audio.Media.getContentUri(
+                            android.provider.MediaStore.VOLUME_EXTERNAL_PRIMARY,
+                            songId
                         )
-                        _writePermissionRequest.emit(intentSender)
-                        return@launch
+                    }
+
+                    if (uris.isNotEmpty()) {
+                        val intentSender = com.lostf1sh.pixelplayeross.utils.MediaStorePermissionHelper
+                            .createWriteRequestIntentSender(context, uris)
+
+                        if (intentSender != null) {
+                            pendingBatchMetadataEdit = PendingBatchMetadataEdit(
+                                songs = songs,
+                                title = title,
+                                artist = artist,
+                                album = album,
+                                albumArtist = albumArtist,
+                                composer = composer,
+                                genre = genre,
+                                lyrics = lyrics,
+                                trackNumber = trackNumber,
+                                discNumber = discNumber,
+                                replayGainTrackGainDb = replayGainTrackGainDb,
+                                replayGainAlbumGainDb = replayGainAlbumGainDb,
+                                coverArtUpdate = coverArtUpdate,
+                                onSelectionFinished = onSelectionFinished
+                            )
+                            _writePermissionRequest.emit(intentSender)
+                            return@launch
+                        }
                     }
                 }
             }
@@ -4842,6 +4840,7 @@ class PlayerViewModel @Inject constructor(
      */
     private suspend fun offerToRestoreInterruptedSaves() {
         metadataEditStateHolder.songsAwaitingWriteAccess.collectLatest { uris ->
+            if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R) return@collectLatest
             if (uris.all { it.toString() in askedInterruptedSaveRestoreUris }) return@collectLatest
             // A request emitted while the player sheet is not collecting would be dropped.
             _writePermissionRequest.subscriptionCount.first { it > 0 }

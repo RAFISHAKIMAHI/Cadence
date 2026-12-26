@@ -234,17 +234,29 @@ fun ReorderTabsSheet(
                                             modifier = Modifier
                                                 .draggableHandle(
                                                     onDragStarted = {
+                                                        val feedbackConstant =
+                                                            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                                                                HapticFeedbackConstants.GESTURE_START
+                                                            } else {
+                                                                HapticFeedbackConstants.LONG_PRESS
+                                                            }
                                                         performAppCompatHapticFeedback(
                                                             view,
                                                             appHapticsConfig,
-                                                            HapticFeedbackConstants.GESTURE_START
+                                                            feedbackConstant
                                                         )
                                                     },
                                                     onDragStopped = {
+                                                        val feedbackConstant =
+                                                            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                                                                HapticFeedbackConstants.GESTURE_END
+                                                            } else {
+                                                                HapticFeedbackConstants.KEYBOARD_TAP
+                                                            }
                                                         performAppCompatHapticFeedback(
                                                             view,
                                                             appHapticsConfig,
-                                                            HapticFeedbackConstants.GESTURE_END
+                                                            feedbackConstant
                                                         )
                                                     }
                                                 )

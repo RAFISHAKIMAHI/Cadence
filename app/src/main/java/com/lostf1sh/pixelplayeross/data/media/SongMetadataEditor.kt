@@ -282,7 +282,6 @@ class SongMetadataEditor(
         )
     }
 
-    @RequiresApi(Build.VERSION_CODES.R)
     suspend fun editSongMetadata(
         songId: Long,
         newTitle: String,
@@ -834,19 +833,29 @@ class SongMetadataEditor(
 
     /** The audio row whose file is [path], with the same content URI an edit's write request uses. */
     private fun audioRowNamingPath(path: String): MediaStoreRow<Uri>? = try {
+        val projection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            arrayOf(MediaStore.Audio.Media._ID, MediaStore.Audio.Media.VOLUME_NAME)
+        } else {
+            arrayOf(MediaStore.Audio.Media._ID)
+        }
         context.contentResolver.query(
             MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
-            arrayOf(MediaStore.Audio.Media._ID, MediaStore.Audio.Media.VOLUME_NAME),
+            projection,
             "${MediaStore.Audio.Media.DATA} = ?",
             arrayOf(path),
             null
         )?.use { cursor ->
             if (!cursor.moveToFirst()) return@use null
             val id = cursor.getLong(cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID))
-            val volumeName = cursor.getString(cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.VOLUME_NAME))
-                ?.takeIf { it != MediaStore.VOLUME_EXTERNAL }
-                ?: MediaStore.VOLUME_EXTERNAL_PRIMARY
-            MediaStoreRow(id, MediaStore.Audio.Media.getContentUri(volumeName, id))
+            val uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val volumeName = cursor.getString(cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.VOLUME_NAME))
+                    ?.takeIf { it != MediaStore.VOLUME_EXTERNAL }
+                    ?: MediaStore.VOLUME_EXTERNAL_PRIMARY
+                MediaStore.Audio.Media.getContentUri(volumeName, id)
+            } else {
+                ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id)
+            }
+            MediaStoreRow(id, uri)
         }
     } catch (e: Exception) {
         Timber.tag(TAG).w(e, "METADATA_EDIT: Could not look up the MediaStore row of $path")
@@ -1369,7 +1378,6 @@ class SongMetadataEditor(
         }
     }
 
-    @RequiresApi(Build.VERSION_CODES.R)
     private fun updateMediaStoreMetadata(
         songId: Long,
         title: String,
@@ -1387,11 +1395,13 @@ class SongMetadataEditor(
                 put(MediaStore.Audio.Media.TITLE, title)
                 put(MediaStore.Audio.Media.ARTIST, artist)
                 put(MediaStore.Audio.Media.ALBUM, album)
-                put(MediaStore.Audio.Media.GENRE, genre)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    put(MediaStore.Audio.Media.GENRE, genre)
+                }
                 val encodedTrack = ((discNumber ?: 0) * 1000) + trackNumber
                 put(MediaStore.Audio.Media.TRACK, encodedTrack)
                 put(MediaStore.Audio.Media.DATE_MODIFIED, System.currentTimeMillis() / 1000)
-                if (!albumArtist.isNullOrBlank()) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !albumArtist.isNullOrBlank()) {
                     put(MediaStore.Audio.Media.ALBUM_ARTIST, albumArtist)
                 }
             }
