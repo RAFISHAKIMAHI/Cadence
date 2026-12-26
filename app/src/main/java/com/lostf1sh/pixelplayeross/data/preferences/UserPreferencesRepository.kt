@@ -174,6 +174,8 @@ constructor(
                 booleanPreferencesKey("show_nav_bar_labels")
         val BANNER_ARTWORK_SHAPE =
                 stringPreferencesKey("banner_artwork_shape")
+        val APP_ICON_VARIANT =
+                stringPreferencesKey("app_icon_variant")
         val IS_CROSSFADE_ENABLED = booleanPreferencesKey("is_crossfade_enabled")
         val AUDIO_OUTPUT_MODE = stringPreferencesKey("audio_output_mode_v1")
         val SMART_CROSSFADE_ENABLED = booleanPreferencesKey("smart_crossfade_enabled")
@@ -1648,6 +1650,17 @@ constructor(
     suspend fun setBannerArtworkShape(shape: BannerArtworkShape) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.BANNER_ARTWORK_SHAPE] = shape.storageKey
+        }
+    }
+
+    val appIconVariantFlow: Flow<AppIconVariant> =
+            dataStore.data.map { preferences ->
+                AppIconVariant.fromStorageKey(preferences[PreferencesKeys.APP_ICON_VARIANT])
+            }.distinctUntilChanged()
+
+    suspend fun setAppIconVariant(variant: AppIconVariant) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.APP_ICON_VARIANT] = variant.storageKey
         }
     }
 

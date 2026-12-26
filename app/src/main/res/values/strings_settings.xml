@@ -163,6 +163,10 @@
     <string name="setcat_banner_artwork_shape_desc">Choose the tile shape for album art in playlist, favorites, and mix banners.</string>
     <string name="setcat_banner_shape_expressive">Material 3 Expressive</string>
     <string name="setcat_banner_shape_rounded_squares">Rounded Squares</string>
+    <string name="setcat_app_icon_label">App Icon</string>
+    <string name="setcat_app_icon_desc">Choose between the Green and Soft Mint launcher icons.</string>
+    <string name="setcat_app_icon_green">Green</string>
+    <string name="setcat_app_icon_soft_mint">Soft Mint</string>
     <string name="setcat_navbar_corner_title">NavBar Corner Radius</string>
     <string name="setcat_navbar_corner_subtitle">Adjust the corner radius of the navigation bar.</string>
     <string name="setcat_lyrics_screen">Lyrics Screen</string>
