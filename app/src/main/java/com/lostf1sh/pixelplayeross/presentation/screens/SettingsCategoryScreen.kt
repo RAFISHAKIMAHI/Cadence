@@ -83,6 +83,7 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Restore
@@ -1387,6 +1388,14 @@ fun SettingsCategoryScreen(
                                     leadingIcon = { Icon(Icons.Rounded.Science, null, tint = MaterialTheme.colorScheme.secondary) },
                                     trailingIcon = { Icon(Icons.Rounded.ChevronRight, stringResource(R.string.cd_open), tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                                     onClick = { navController.navigateSafely(Screen.Experimental.createRoute()) }
+                                )
+                                SwitchSettingItem(
+                                    title = stringResource(R.string.setcat_tablet_three_column_songs_title),
+                                    subtitle = stringResource(R.string.setcat_tablet_three_column_songs_subtitle),
+                                    checked = uiState.tabletThreeColumnSongs,
+                                    onCheckedChange = { settingsViewModel.setTabletThreeColumnSongs(it) },
+                                    leadingIcon = { Icon(Icons.Rounded.GridView, null, tint = MaterialTheme.colorScheme.secondary) },
+                                    modifier = Modifier.settingHighlight("item_developer_tablet_three_column_songs", highlightKey)
                                 )
                                 SettingsItem(
                                     title = stringResource(R.string.setcat_test_setup_title),

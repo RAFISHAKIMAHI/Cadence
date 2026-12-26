@@ -484,6 +484,43 @@ class PlayerViewModel @Inject constructor(
                 initialValue = true
             )
 
+    val tabletThreeColumnSongs: StateFlow<Boolean> =
+        userPreferencesRepository.tabletThreeColumnSongsFlow
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = false
+            )
+
+    val pinnedHomePlaylistIds: StateFlow<ImmutableList<String>> =
+        userPreferencesRepository.pinnedHomePlaylistIdsFlow
+            .map { it.toImmutableList() }
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = persistentListOf()
+            )
+
+    fun togglePinPlaylistToHome(playlistId: String) {
+        viewModelScope.launch {
+            val isNowPinned = userPreferencesRepository.togglePinPlaylistToHome(playlistId)
+            sendToast(if (isNowPinned) "Pinned to Home" else "Unpinned from Home")
+        }
+    }
+
+    fun unpinPlaylistFromHome(playlistId: String) {
+        viewModelScope.launch {
+            userPreferencesRepository.unpinPlaylistFromHome(playlistId)
+            sendToast("Unpinned from Home")
+        }
+    }
+
+    fun reorderPinnedHomePlaylists(orderedIds: List<String>) {
+        viewModelScope.launch {
+            userPreferencesRepository.setPinnedHomePlaylistIds(orderedIds)
+        }
+    }
+
     val carouselStyle: StateFlow<String> = userPreferencesRepository.carouselStyleFlow
         .stateIn(
             scope = viewModelScope,

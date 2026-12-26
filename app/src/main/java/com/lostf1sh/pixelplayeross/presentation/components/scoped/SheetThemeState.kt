@@ -128,10 +128,9 @@ internal fun rememberSheetThemeState(
         )
     }
 
-    val rawMiniPlayerScheme = rawAlbumColorScheme
-
-    val albumColorScheme = rememberBatchAnimatedColorScheme(rawAlbumColorScheme)
-    val miniPlayerScheme = rememberBatchAnimatedColorScheme(rawMiniPlayerScheme)
+    val animatedAlbumColorScheme = rememberBatchAnimatedColorScheme(rawAlbumColorScheme)
+    val albumColorScheme = animatedAlbumColorScheme
+    val miniPlayerScheme = animatedAlbumColorScheme
 
     val miniAppearProgress = remember { Animatable(0f) }
     LaunchedEffect(currentSong?.id) {
@@ -140,7 +139,7 @@ internal fun rememberSheetThemeState(
         } else if (miniAppearProgress.value < 1f) {
             miniAppearProgress.animateTo(
                 targetValue = 1f,
-                animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing)
+                animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing)
             )
         }
     }
@@ -162,10 +161,6 @@ internal fun rememberSheetThemeState(
 /**
  * Animates a [ColorScheme] transition using a single [Animatable]<Float> progress value
  * instead of 34 independent [animateColorAsState] calls.
- *
- * When [target] changes, a spring from 0→1 is run once, and the interpolated scheme is
- * derived from it. This reduces the number of running Springs from 34 → 1 and eliminates
- * the 34 concurrent [State] reads that were triggering recomposition on every animation frame.
  */
 @Composable
 private fun rememberBatchAnimatedColorScheme(target: ColorScheme): ColorScheme {
@@ -180,7 +175,7 @@ private fun rememberBatchAnimatedColorScheme(target: ColorScheme): ColorScheme {
         progress.snapTo(0f)
         progress.animateTo(
             targetValue = 1f,
-            animationSpec = spring(stiffness = Spring.StiffnessLow)
+            animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing)
         )
     }
 

@@ -2,6 +2,7 @@ package com.lostf1sh.pixelplayeross.presentation.screens
 
 import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,14 +23,19 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
@@ -105,7 +111,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
-private const val HomeLoadingPlaceholderMinDurationMillis = 1200L
+private const val HomeLoadingPlaceholderMinDurationMillis = 0L
 private const val HomeScrollRestoreGraceMillis = 1_500L
 
 /** A Home song a long press opened options for, with the queue that playing it from there uses. */
@@ -143,16 +149,40 @@ fun HomeScreen(
     val statsViewModel: StatsViewModel = hiltViewModel()
     val recapEntryViewModel: RecapEntryViewModel = hiltViewModel()
     val homeOtoViewModel: HomeOtoViewModel = hiltViewModel()
+    val playlistViewModel: com.lostf1sh.pixelplayeross.presentation.viewmodel.PlaylistViewModel = hiltViewModel()
 
     val dailyMixSongs by playerViewModel.dailyMixSongs.collectAsStateWithLifecycle()
     val curatedYourMixSongs by playerViewModel.yourMixSongs.collectAsStateWithLifecycle()
     val homeMixPreviewSongs by playerViewModel.homeMixPreviewSongs.collectAsStateWithLifecycle()
     val playbackHistory by playerViewModel.playbackHistory.collectAsStateWithLifecycle()
     val otoUiState by homeOtoViewModel.uiState.collectAsStateWithLifecycle()
+    val playlistUiState by playlistViewModel.uiState.collectAsStateWithLifecycle()
+    val pinnedHomePlaylistIds by playerViewModel.pinnedHomePlaylistIds.collectAsStateWithLifecycle()
     val homeStatsOverviewState by statsViewModel.homeOverviewState.collectAsStateWithLifecycle()
     val recapHomeCard by recapEntryViewModel.homeCard.collectAsStateWithLifecycle()
     val homeLayoutConfig by settingsViewModel.homeLayoutConfig.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
+
+    val orderedPinnedPlaylists = remember(pinnedHomePlaylistIds, playlistUiState.playlists) {
+        val byId = playlistUiState.playlists.associateBy { it.id }
+        pinnedHomePlaylistIds.mapNotNull { byId[it] }
+    }
+    val pinnedCoverSongIds = remember(orderedPinnedPlaylists) {
+        orderedPinnedPlaylists.flatMap { it.songIds.take(4) }.distinct()
+    }
+    val pinnedCoverSongs by remember(pinnedCoverSongIds, playerViewModel) {
+        playerViewModel.observeSongs(pinnedCoverSongIds)
+    }.collectAsStateWithLifecycle(initialValue = emptyList())
+    val pinnedPlaylistCards = remember(orderedPinnedPlaylists, pinnedCoverSongs) {
+        val songsById = pinnedCoverSongs.associateBy { it.id }
+        orderedPinnedPlaylists.map { playlist ->
+            com.lostf1sh.pixelplayeross.presentation.components.PinnedHomePlaylistCard(
+                playlist = playlist,
+                coverSongs = playlist.songIds.take(4).mapNotNull { songsById[it] }.toImmutableList()
+            )
+        }.toImmutableList()
+    }
+    var pinnedPlaylistForActions by remember { mutableStateOf<com.lostf1sh.pixelplayeross.data.model.Playlist?>(null) }
 
     val displayedRecentlyAddedSongs = remember(
         homeMixPreviewSongs,
@@ -453,7 +483,7 @@ fun HomeScreen(
                             val hasTimeMix = dailyMixSongs.isNotEmpty() || yourMixSongs.isNotEmpty()
                             val hasRediscover = otoUiState.rediscoverSongs.isNotEmpty()
                             val hasYourMix = yourMixSongs.isNotEmpty()
-                            if (hasTimeMix || hasRediscover || hasYourMix) {
+                            if (hasTimeMix || hasRediscover || hasYourMix || pinnedPlaylistCards.isNotEmpty()) {
                                 item(
                                     key = "oto_featured_mixes",
                                     contentType = "oto_featured_mixes"
@@ -462,6 +492,13 @@ fun HomeScreen(
                                         hasDailyMix = hasTimeMix,
                                         hasRediscover = hasRediscover,
                                         hasYourMix = hasYourMix,
+                                        pinnedPlaylists = pinnedPlaylistCards,
+                                        onPinnedPlaylistClick = { playlist ->
+                                            navController.navigateSafely(Screen.PlaylistDetail.createRoute(playlist.id))
+                                        },
+                                        onPinnedPlaylistLongClick = { playlist ->
+                                            pinnedPlaylistForActions = playlist
+                                        },
                                         cardWidth = if (useNavigationRail) 216.dp else 190.dp,
                                         onTimeOfDayMixClick = {
                                             if (dailyMixSongs.isNotEmpty()) {
@@ -724,6 +761,73 @@ fun HomeScreen(
                 }
             }
         )
+    }
+
+    pinnedPlaylistForActions?.let { playlist ->
+        val pinnedSheetState = rememberModalSheetState(skipPartiallyExpanded = true)
+        ModalBottomSheet(
+            onDismissRequest = { pinnedPlaylistForActions = null },
+            sheetState = pinnedSheetState,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 24.dp)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = playlist.name,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = if (playlist.songIds.size == 1) "1 song" else "${playlist.songIds.size} songs",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                ListItem(
+                    headlineContent = { Text("Open playlist") },
+                    leadingContent = {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.PlaylistPlay,
+                            contentDescription = null
+                        )
+                    },
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    modifier = Modifier.clickable {
+                        pinnedPlaylistForActions = null
+                        navController.navigateSafely(Screen.PlaylistDetail.createRoute(playlist.id))
+                    }
+                )
+                ListItem(
+                    headlineContent = {
+                        Text(
+                            text = "Unpin from Home",
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    },
+                    leadingContent = {
+                        Icon(
+                            imageVector = Icons.Rounded.PushPin,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.error
+                        )
+                    },
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    modifier = Modifier.clickable {
+                        pinnedPlaylistForActions = null
+                        playerViewModel.unpinPlaylistFromHome(playlist.id)
+                    }
+                )
+            }
+        }
     }
 }
 

@@ -119,20 +119,21 @@ class DailyMixStateHolder @Inject constructor(
         updateJob?.cancel()
         checkJob?.cancel()
         updateJob = scope?.launch(Dispatchers.IO) {
-            generateMixes(favoriteSongIdsFlow, keepReplacedDailyMix = false)
+            generateMixes(favoriteSongIdsFlow, keepReplacedDailyMix = false, seedSalt = 0L)
         }
     }
 
     private suspend fun generateMixes(
         favoriteSongIdsFlow: kotlinx.coroutines.flow.Flow<Set<String>>,
-        keepReplacedDailyMix: Boolean
+        keepReplacedDailyMix: Boolean,
+        seedSalt: Long = 0L
     ) {
         val replacementsBefore = synchronized(dailyMixLock) { dailyMixReplacements }
         val allSongs = musicRepository.getAllSongsOnce()
         if (allSongs.isNotEmpty()) {
             val favoriteIds = favoriteSongIdsFlow.first()
 
-            val mix = dailyMixManager.generateDailyMix(allSongs, favoriteIds)
+            val mix = dailyMixManager.generateDailyMix(allSongs, favoriteIds, seedSalt = seedSalt)
             if (!(keepReplacedDailyMix && isKeepingReplacedDailyMix())) {
                 dailyMixSaveMutex.withLock {
                     val shown = synchronized(dailyMixLock) {
@@ -146,7 +147,7 @@ class DailyMixStateHolder @Inject constructor(
                 }
             }
 
-            val yourMix = dailyMixManager.generateYourMix(allSongs, favoriteIds)
+            val yourMix = dailyMixManager.generateYourMix(allSongs, favoriteIds, seedSalt = seedSalt)
             _yourMixSongs.value = yourMix.toImmutableList()
             userPreferencesRepository.saveYourMixSongIds(yourMix.map { it.id })
         } else {
@@ -189,11 +190,17 @@ class DailyMixStateHolder @Inject constructor(
     }
 
     /**
-     * Force update the daily mix regardless of day.
+     * Force update the daily mix regardless of day with a fresh random seed salt.
      */
     fun forceUpdate(favoriteSongIdsFlow: kotlinx.coroutines.flow.Flow<Set<String>>) {
-        scope?.launch {
-            updateDailyMix(favoriteSongIdsFlow)
+        updateJob?.cancel()
+        checkJob?.cancel()
+        updateJob = scope?.launch(Dispatchers.IO) {
+            generateMixes(
+                favoriteSongIdsFlow = favoriteSongIdsFlow,
+                keepReplacedDailyMix = false,
+                seedSalt = System.nanoTime()
+            )
             userPreferencesRepository.saveLastDailyMixUpdateTimestamp(System.currentTimeMillis())
         }
     }

@@ -622,7 +622,7 @@ fun FullPlayerContent(
             onShuffleToggle = onShuffleToggle,
             onRepeatToggle = onRepeatToggle,
             onFavoriteToggle = onFavoriteToggle,
-            compactMode = isCompactLandscape
+            compactMode = false
         )
     }
 
@@ -1183,7 +1183,7 @@ fun FullPlayerContent(
                             .background(playerOnBaseColor.copy(alpha = 0.09f))
                     )
 
-                    // Right 50%: Pure track info, progress, transport & toggle bar — fits cleanly without scroll
+                    // Right 50%: Pure track info, progress, transport & toggle bar at full 1:1 size
                     Column(
                         modifier = Modifier
                             .weight(1f)
@@ -1191,11 +1191,11 @@ fun FullPlayerContent(
                             .verticalScroll(rememberScrollState())
                             .padding(
                                 horizontal = if (isCompactLandscape) 4.dp else 12.dp,
-                                vertical = if (isCompactLandscape) 0.dp else 8.dp
+                                vertical = if (isCompactLandscape) 2.dp else 12.dp
                             ),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(
-                            if (isCompactLandscape) 6.dp else 14.dp,
+                            if (isCompactLandscape) 10.dp else 18.dp,
                             Alignment.CenterVertically
                         )
                     ) {

@@ -44,7 +44,9 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.OpenInFull
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -454,16 +456,36 @@ fun OtoPlaylistsTab(
             }
         }
 
+        val pinnedHomePlaylistIds by playerViewModel.pinnedHomePlaylistIds.collectAsStateWithLifecycle()
+        var showReorderHomePinsSheet by remember { mutableStateOf(false) }
+
         playlistForOptions?.let { playlist ->
+            val isPinnedToHome = pinnedHomePlaylistIds.contains(playlist.id)
             OtoPlaylistOptionsSheet(
                 playlist = playlist,
+                isPinnedToHome = isPinnedToHome,
+                hasPinnedHomeCards = pinnedHomePlaylistIds.isNotEmpty(),
                 onDismiss = { playlistForOptions = null },
                 onPlay = { playPlaylist(playlist, false) },
                 onShuffle = { playPlaylist(playlist, true) },
                 onOpen = {
                     navController.navigateSafely(Screen.PlaylistDetail.createRoute(playlist.id))
                 },
+                onTogglePinToHome = { playerViewModel.togglePinPlaylistToHome(playlist.id) },
+                onReorderHomePins = { showReorderHomePinsSheet = true },
                 onDelete = { onDeletePlaylist(playlist) }
+            )
+        }
+        if (showReorderHomePinsSheet) {
+            val orderedPinned = remember(pinnedHomePlaylistIds, playlistUiState.playlists) {
+                val byId = playlistUiState.playlists.associateBy { it.id }
+                pinnedHomePlaylistIds.mapNotNull { byId[it] }
+            }
+            ReorderPinnedHomePlaylistsSheet(
+                pinnedPlaylists = orderedPinned,
+                onReorder = { playerViewModel.reorderPinnedHomePlaylists(it) },
+                onUnpin = { playerViewModel.unpinPlaylistFromHome(it) },
+                onDismiss = { showReorderHomePinsSheet = false }
             )
         }
         return
@@ -654,16 +676,37 @@ fun OtoPlaylistsTab(
         }
     }
 
+    val pinnedHomePlaylistIds by playerViewModel.pinnedHomePlaylistIds.collectAsStateWithLifecycle()
+    var showReorderHomePinsSheet by remember { mutableStateOf(false) }
+
     playlistForOptions?.let { playlist ->
+        val isPinnedToHome = pinnedHomePlaylistIds.contains(playlist.id)
         OtoPlaylistOptionsSheet(
             playlist = playlist,
+            isPinnedToHome = isPinnedToHome,
+            hasPinnedHomeCards = pinnedHomePlaylistIds.isNotEmpty(),
             onDismiss = { playlistForOptions = null },
             onPlay = { playPlaylist(playlist, false) },
             onShuffle = { playPlaylist(playlist, true) },
             onOpen = {
                 navController.navigateSafely(Screen.PlaylistDetail.createRoute(playlist.id))
             },
+            onTogglePinToHome = { playerViewModel.togglePinPlaylistToHome(playlist.id) },
+            onReorderHomePins = { showReorderHomePinsSheet = true },
             onDelete = { onDeletePlaylist(playlist) }
+        )
+    }
+
+    if (showReorderHomePinsSheet) {
+        val orderedPinned = remember(pinnedHomePlaylistIds, playlistUiState.playlists) {
+            val byId = playlistUiState.playlists.associateBy { it.id }
+            pinnedHomePlaylistIds.mapNotNull { byId[it] }
+        }
+        ReorderPinnedHomePlaylistsSheet(
+            pinnedPlaylists = orderedPinned,
+            onReorder = { playerViewModel.reorderPinnedHomePlaylists(it) },
+            onUnpin = { playerViewModel.unpinPlaylistFromHome(it) },
+            onDismiss = { showReorderHomePinsSheet = false }
         )
     }
 }
@@ -1189,10 +1232,14 @@ private fun OtoPlaylistsEmptyState() {
 @Composable
 private fun OtoPlaylistOptionsSheet(
     playlist: Playlist,
+    isPinnedToHome: Boolean = false,
+    hasPinnedHomeCards: Boolean = false,
     onDismiss: () -> Unit,
     onPlay: () -> Unit,
     onShuffle: () -> Unit,
     onOpen: () -> Unit,
+    onTogglePinToHome: () -> Unit = {},
+    onReorderHomePins: () -> Unit = {},
     onDelete: () -> Unit
 ) {
     val sheetState = rememberModalSheetState()
@@ -1252,6 +1299,26 @@ private fun OtoPlaylistOptionsSheet(
                     onOpen()
                 }
             )
+            ListItem(
+                headlineContent = { Text(if (isPinnedToHome) "Unpin from Home" else "Pin to Home") },
+                leadingContent = { Icon(androidx.compose.material.icons.Icons.Rounded.PushPin, contentDescription = null) },
+                colors = colors,
+                modifier = Modifier.clickable {
+                    onDismiss()
+                    onTogglePinToHome()
+                }
+            )
+            if (hasPinnedHomeCards) {
+                ListItem(
+                    headlineContent = { Text("Reorder Home cards") },
+                    leadingContent = { Icon(androidx.compose.material.icons.Icons.Rounded.SwapVert, contentDescription = null) },
+                    colors = colors,
+                    modifier = Modifier.clickable {
+                        onDismiss()
+                        onReorderHomePins()
+                    }
+                )
+            }
             ListItem(
                 headlineContent = {
                     Text(

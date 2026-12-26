@@ -278,12 +278,16 @@ fun LibrarySongsTab(
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
                         val isWideAdaptive = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsWideAdaptiveLayout()
+                        val (liveWidthDp, liveHeightDp) = com.lostf1sh.pixelplayeross.presentation.utils.rememberLiveWindowDimensionsDp()
+                        val tabletThreeColumnSongs by playerViewModel.tabletThreeColumnSongs.collectAsStateWithLifecycle()
+                        val isTabletDimensions = liveWidthDp >= 600f && liveHeightDp >= 520f
+                        val songGridColumns = if (tabletThreeColumnSongs && isTabletDimensions) 3 else 2
                         val activeListState = if (songs.itemCount > 0) listState else dummyListState
                         if (isWideAdaptive) {
                             val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
                             val cardShape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp)
                             androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
-                                columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(2),
+                                columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(songGridColumns),
                                 state = gridState,
                                 modifier = Modifier
                                     .padding(horizontal = 12.dp, vertical = 4.dp)

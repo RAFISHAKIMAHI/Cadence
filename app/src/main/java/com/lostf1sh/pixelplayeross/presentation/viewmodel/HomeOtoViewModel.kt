@@ -73,7 +73,13 @@ class HomeOtoViewModel @Inject constructor(
         }
     }
 
-    fun refresh() {
+    @Volatile
+    private var rediscoverSalt: Long = 0L
+
+    fun refresh(reshuffleRediscover: Boolean = false) {
+        if (reshuffleRediscover) {
+            rediscoverSalt = System.nanoTime()
+        }
         refreshJob?.cancel()
         refreshJob = viewModelScope.launch {
             try {
@@ -215,7 +221,7 @@ class HomeOtoViewModel @Inject constructor(
             .filter { it.id !in everPlayedLastTimestamp }
             .sortedBy { it.dateAdded }
 
-        val seed = LocalDate.now().toEpochDay() * 31L + 17L
+        val seed = (LocalDate.now().toEpochDay() * 31L + 17L) xor (rediscoverSalt * 0x4F1BBCDCBA7D5A21L)
         val rng = Random(seed)
 
         val candidates = ArrayList<Song>(MAX_MIX_SONGS * 2)

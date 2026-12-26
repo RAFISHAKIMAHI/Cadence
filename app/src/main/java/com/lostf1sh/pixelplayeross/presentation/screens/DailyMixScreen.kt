@@ -288,12 +288,13 @@ fun DailyMixScreen(
                         onClick = {
                             showMixOptionsSheet = false
                             when (mixType) {
-                                MixScreenType.REDISCOVER -> homeOtoViewModel.refresh()
+                                MixScreenType.REDISCOVER -> homeOtoViewModel.refresh(reshuffleRediscover = true)
                                 MixScreenType.DAILY, MixScreenType.YOUR_MIX -> {
                                     playerViewModel.forceUpdateDailyMix()
-                                    homeOtoViewModel.refresh()
+                                    homeOtoViewModel.refresh(reshuffleRediscover = true)
                                 }
                             }
+                            playerViewModel.sendToast("Mix refreshed")
                         }
                     )
                     if (hasSongs) {
