@@ -589,6 +589,18 @@ object SettingsRegistry {
                 type = SettingType.NAVIGABLE_CARD,
                 keywordsStatic = listOf("launch", "start screen", "default tab", "startup")
             ),
+            SettingSpec(
+                id = "appearance_startup_animation",
+                itemKey = "item_appearance_startup_animation",
+                titleRes = R.string.setcat_startup_animation_title,
+                subtitleRes = R.string.setcat_startup_animation_subtitle,
+                category = SettingsCategory.APPEARANCE,
+                subscreenRoute = Screen.SettingsCategory.createRoute("appearance"),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("startup", "splash", "animation", "launch", "intro", "logo", "fast"),
+                getValue = { it.startupAnimationEnabled },
+                onToggle = { viewModel, checked -> viewModel.setStartupAnimationEnabled(checked) }
+            ),
 
             // --- PLAYBACK CATEGORY ---
             SettingSpec(

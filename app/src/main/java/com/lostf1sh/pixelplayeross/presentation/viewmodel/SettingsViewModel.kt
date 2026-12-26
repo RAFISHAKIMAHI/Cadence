@@ -82,6 +82,7 @@ data class SettingsUiState(
     val launchTab: String = LaunchTab.HOME,
     val keepPlayingInBackground: Boolean = true,
     val keepScreenAwakeWhilePlaying: Boolean = false,
+    val startupAnimationEnabled: Boolean = false,
     val resumeOnHeadsetReconnect: Boolean = false,
     val showQueueHistory: Boolean = true,
     val isCrossfadeEnabled: Boolean = false,
@@ -431,6 +432,12 @@ class SettingsViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
+            userPreferencesRepository.startupAnimationEnabledFlow.collect { enabled ->
+                _uiState.update { it.copy(startupAnimationEnabled = enabled) }
+            }
+        }
+
+        viewModelScope.launch {
             userPreferencesRepository.fullPlayerLoadingTweaksFlow.collect { tweaks ->
                 _uiState.update { it.copy(fullPlayerLoadingTweaks = tweaks) }
             }
@@ -755,6 +762,13 @@ class SettingsViewModel @Inject constructor(
     fun setKeepScreenAwakeWhilePlaying(enabled: Boolean) {
         viewModelScope.launch {
             userPreferencesRepository.setKeepScreenAwakeWhilePlaying(enabled)
+        }
+    }
+
+    fun setStartupAnimationEnabled(enabled: Boolean) {
+        UserPreferencesRepository.writeStartupAnimationEnabledFast(context, enabled)
+        viewModelScope.launch {
+            userPreferencesRepository.setStartupAnimationEnabled(enabled)
         }
     }
 

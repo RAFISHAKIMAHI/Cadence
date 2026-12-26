@@ -289,10 +289,13 @@ class MainActivity : ComponentActivity() {
         splashScreen.setKeepOnScreenCondition { false }
 
         val isBenchmarkMode = intent.getBooleanExtra("is_benchmark", false)
+        val startupAnimationEnabled =
+            UserPreferencesRepository.readStartupAnimationEnabledFast(this)
 
-        // The animated splash plays on fresh launches only (not on recreation), and never
-        // when the user has turned animations off or a benchmark is timing startup.
-        val playAnimatedSplash = savedInstanceState == null &&
+        // The animated splash is opt-in (off by default for instant launch), plays on fresh
+        // launches only (not on recreation), and never when animations are off or benchmarking.
+        val playAnimatedSplash = startupAnimationEnabled &&
+            savedInstanceState == null &&
             !isBenchmarkMode &&
             Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
         if (playAnimatedSplash) {
@@ -416,16 +419,20 @@ class MainActivity : ComponentActivity() {
                 themePreset = themePreset,
                 interfaceAppearance = interfaceAppearance
             ) {
-                var contentVisible by remember { mutableStateOf(false) }
+                var contentVisible by remember { mutableStateOf(!playAnimatedSplash) }
                 val contentAlpha by animateFloatAsState(
                     targetValue = if (contentVisible) 1f else 0f,
-                    animationSpec = tween(600, easing = LinearOutSlowInEasing),
+                    animationSpec = tween(
+                        durationMillis = if (playAnimatedSplash) 250 else 0,
+                        easing = LinearOutSlowInEasing
+                    ),
                     label = "AppContentAlpha"
                 )
 
-                LaunchedEffect(Unit) {
-                    delay(100)
-                    contentVisible = true
+                if (playAnimatedSplash) {
+                    LaunchedEffect(Unit) {
+                        contentVisible = true
+                    }
                 }
 
                 var showAnimatedSplash by remember { mutableStateOf(playAnimatedSplash) }
