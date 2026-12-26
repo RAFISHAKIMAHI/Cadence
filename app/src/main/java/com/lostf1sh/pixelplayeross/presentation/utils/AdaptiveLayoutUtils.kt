@@ -1,37 +1,31 @@
 package com.lostf1sh.pixelplayeross.presentation.utils
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lostf1sh.pixelplayeross.presentation.navigation.Screen
 
 /**
- * Reads the live window dimensions in dp directly from Compose's [LocalWindowInfo] container
- * size (updated immediately on every layout / rotation / resize pass), falling back to
- * [LocalConfiguration] only before the first layout pass.
- *
- * Avoids stale `WindowMetricsCalculator` / `currentWindowAdaptiveInfo()` values when an Activity
- * handles `orientation|screenSize` config changes without recreating.
+ * Live root container dimensions in dp provided directly by [MainActivity]'s root
+ * `BoxWithConstraints` layout pass so orientation and window-size changes never lag behind
+ * or get stuck on a previous orientation when `configChanges` handles rotation without recreate.
+ */
+val LocalWindowDimensionsDp = compositionLocalOf<Pair<Float, Float>?> { null }
+
+/**
+ * Reads the live window dimensions in dp from [LocalWindowDimensionsDp] (updated directly on
+ * every root layout / rotation / resize pass), falling back to [LocalConfiguration] when rendered
+ * outside the main activity host (e.g. dialogs or previews).
  */
 @Composable
 fun rememberLiveWindowDimensionsDp(): Pair<Float, Float> {
-    val density = LocalDensity.current
+    LocalWindowDimensionsDp.current?.let { (w, h) ->
+        if (w > 0f && h > 0f) return w to h
+    }
     val configuration = LocalConfiguration.current
-    val containerSize = LocalWindowInfo.current.containerSize
-    val widthDp = if (containerSize.width > 0) {
-        containerSize.width / density.density
-    } else {
-        configuration.screenWidthDp.toFloat()
-    }
-    val heightDp = if (containerSize.height > 0) {
-        containerSize.height / density.density
-    } else {
-        configuration.screenHeightDp.toFloat()
-    }
-    return widthDp to heightDp
+    return configuration.screenWidthDp.toFloat() to configuration.screenHeightDp.toFloat()
 }
 
 /**
