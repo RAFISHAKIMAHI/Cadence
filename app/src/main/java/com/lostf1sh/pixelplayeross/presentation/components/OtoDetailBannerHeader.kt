@@ -104,17 +104,17 @@ fun OtoDetailBannerHeader(
     val surfaceColor = MaterialTheme.colorScheme.surface
     val density = LocalDensity.current
 
+    val roundedSquareShape = remember { RoundedCornerShape(22.dp) }
     val expressiveShapes: List<Shape> = listOf(
         MaterialShapes.Cookie9Sided.toShape(),
         MaterialShapes.SoftBurst.toShape(),
         MaterialShapes.Clover4Leaf.toShape(),
         MaterialShapes.Cookie12Sided.toShape(),
         MaterialShapes.Sunny.toShape(),
-        MaterialShapes.Puffy.toShape(),
+        roundedSquareShape,
         MaterialShapes.Cookie6Sided.toShape(),
         MaterialShapes.Circle.toShape(),
     )
-    val roundedSquareShape = remember { RoundedCornerShape(22.dp) }
 
     val infiniteTransition = rememberInfiniteTransition(label = "OtoBannerDrift")
     val driftProgress by infiniteTransition.animateFloat(
