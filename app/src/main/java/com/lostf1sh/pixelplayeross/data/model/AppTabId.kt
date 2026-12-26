@@ -74,22 +74,6 @@ enum class AppTabId(
         selectedIconRes = R.drawable.rounded_playlist_play_24
     );
 
-    @DrawableRes
-    fun resolveIconRes(useClassicPlaylistIcon: Boolean): Int =
-        if (this == PLAYLISTS && useClassicPlaylistIcon) {
-            R.drawable.rounded_queue_music_24
-        } else {
-            iconRes
-        }
-
-    @DrawableRes
-    fun resolveSelectedIconRes(useClassicPlaylistIcon: Boolean): Int =
-        if (this == PLAYLISTS && useClassicPlaylistIcon) {
-            R.drawable.rounded_queue_music_24
-        } else {
-            selectedIconRes
-        }
-
     companion object {
         const val MIN_PINNED = 2
         const val MAX_PINNED = 6

@@ -42,6 +42,7 @@ import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.OpenInFull
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.ContainedLoadingIndicator
@@ -270,6 +271,8 @@ fun OtoPlaylistsTab(
                                 onClick = {
                                     if (isSelectionMode) {
                                         onPlaylistSelectionToggle(playlist)
+                                    } else if (isActive) {
+                                        navController.navigateSafely(Screen.PlaylistDetail.createRoute(playlist.id))
                                     } else {
                                         selectedPlaylistId = playlist.id
                                     }
@@ -305,7 +308,7 @@ fun OtoPlaylistsTab(
                                 .fillMaxWidth()
                                 .padding(start = 18.dp, end = 12.dp, top = 14.dp, bottom = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
@@ -369,6 +372,22 @@ fun OtoPlaylistsTab(
                                 onClick = {
                                     navController.navigateSafely(Screen.PlaylistDetail.createRoute(selectedPlaylist.id))
                                 },
+                                shape = CircleShape,
+                                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                    contentColor = MaterialTheme.colorScheme.onSurface
+                                ),
+                                modifier = Modifier.size(40.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.OpenInFull,
+                                    contentDescription = stringResource(R.string.cd_open),
+                                    modifier = Modifier.size(19.dp)
+                                )
+                            }
+
+                            FilledTonalIconButton(
+                                onClick = { playlistForOptions = selectedPlaylist },
                                 shape = CircleShape,
                                 colors = IconButtonDefaults.filledTonalIconButtonColors(
                                     containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,

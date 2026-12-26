@@ -147,8 +147,10 @@ import androidx.compose.material.icons.rounded.ViewQuilt
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.material.icons.automirrored.rounded.ShowChart
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ViewQuilt
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -280,6 +282,197 @@ fun EqualizerScreen(
         }
     }
     
+    val isWideAdaptive = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsWideAdaptiveLayout()
+    val isCompactLandscape = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsCompactHeightLandscape()
+    val visiblePresets = remember(uiState.accessiblePresets) {
+        val defaultPresets = uiState.accessiblePresets.filter { !it.isCustom }
+        (defaultPresets + EqualizerPreset.custom(List(10) { 0 })).toImmutableList()
+    }
+    val volume by equalizerViewModel.systemVolume.collectAsStateWithLifecycle()
+
+    if (isWideAdaptive) {
+        val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.surface)
+                .graphicsLayer {
+                    alpha = contentAlpha
+                    translationY = contentOffset.toPx()
+                }
+                .padding(
+                    top = statusBarHeight + if (isCompactLandscape) 6.dp else 10.dp,
+                    start = 14.dp,
+                    end = 14.dp
+                ),
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            // Left ~42%: Compact Header + Power + View Mode + Presets + Effects + System Volume
+            LazyColumn(
+                modifier = Modifier
+                    .weight(0.42f)
+                    .fillMaxHeight(),
+                contentPadding = PaddingValues(
+                    bottom = MiniPlayerHeight + navBarBottom + 20.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                item(key = "wide_eq_header") {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        FilledIconButton(
+                            onClick = { navController.popBackStack() },
+                            colors = IconButtonDefaults.filledIconButtonColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                contentColor = MaterialTheme.colorScheme.onSurface
+                            ),
+                            modifier = Modifier.size(40.dp)
+                        ) {
+                            Icon(
+                                imageVector = androidx.compose.material.icons.Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = stringResource(R.string.auth_cd_back)
+                            )
+                        }
+
+                        Text(
+                            text = stringResource(R.string.settings_category_equalizer_title),
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+
+                        FilledIconButton(
+                            onClick = { equalizerViewModel.cycleViewMode() },
+                            colors = IconButtonDefaults.filledIconButtonColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                                contentColor = MaterialTheme.colorScheme.onSurface
+                            ),
+                            modifier = Modifier.size(40.dp)
+                        ) {
+                            Icon(
+                                imageVector = when (uiState.viewMode) {
+                                    EqualizerViewMode.SLIDERS -> Icons.Rounded.GraphicEq
+                                    EqualizerViewMode.GRAPH -> Icons.AutoMirrored.Rounded.ShowChart
+                                    EqualizerViewMode.HYBRID -> Icons.AutoMirrored.Rounded.ViewQuilt
+                                },
+                                contentDescription = stringResource(R.string.presentation_batch_d_eq_change_view_mode_cd)
+                            )
+                        }
+
+                        val isEnabled = uiState.isEnabled
+                        val powerButtonCorner by animateIntAsState(
+                            targetValue = if (isEnabled) 50 else 12,
+                            label = "PowerButtonShapeWide"
+                        )
+                        FilledIconToggleButton(
+                            checked = isEnabled,
+                            onCheckedChange = { equalizerViewModel.toggleEqualizer() },
+                            shape = RoundedCornerShape(powerButtonCorner),
+                            colors = IconButtonDefaults.filledIconToggleButtonColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                                contentColor = MaterialTheme.colorScheme.onSurface,
+                                checkedContainerColor = MaterialTheme.colorScheme.primary,
+                                checkedContentColor = MaterialTheme.colorScheme.onPrimary
+                            ),
+                            modifier = Modifier.size(40.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.PowerSettingsNew,
+                                contentDescription = if (isEnabled) {
+                                    stringResource(R.string.presentation_batch_d_eq_disable_cd)
+                                } else {
+                                    stringResource(R.string.presentation_batch_d_eq_enable_cd)
+                                }
+                            )
+                        }
+                    }
+                }
+
+                item(key = "wide_preset_tabs") {
+                    PresetTabsRow(
+                        presets = visiblePresets,
+                        selectedPreset = uiState.currentPreset,
+                        onPresetSelected = { equalizerViewModel.selectPreset(it) },
+                        onEditClick = { showReorderSheet = true }
+                    )
+                }
+
+                item(key = "wide_effect_controls") {
+                    EffectControlsSection(
+                        bassBoostEnabled = uiState.bassBoostEnabled,
+                        bassBoostStrength = uiState.bassBoostStrength,
+                        virtualizerEnabled = uiState.virtualizerEnabled,
+                        virtualizerStrength = uiState.virtualizerStrength,
+                        loudnessEnabled = uiState.loudnessEnhancerEnabled,
+                        loudnessStrength = uiState.loudnessEnhancerStrength,
+                        isBassBoostSupported = uiState.isBassBoostSupported,
+                        isVirtualizerSupported = uiState.isVirtualizerSupported,
+                        isLoudnessEnhancerSupported = uiState.isLoudnessEnhancerSupported,
+                        isBassBoostDismissed = uiState.isBassBoostDismissed,
+                        isVirtualizerDismissed = uiState.isVirtualizerDismissed,
+                        isLoudnessDismissed = uiState.isLoudnessDismissed,
+                        onBassBoostEnabledChange = { equalizerViewModel.setBassBoostEnabled(it) },
+                        onBassBoostStrengthChange = { equalizerViewModel.setBassBoostStrength(it.roundToInt()) },
+                        onVirtualizerEnabledChange = { equalizerViewModel.setVirtualizerEnabled(it) },
+                        onVirtualizerStrengthChange = { equalizerViewModel.setVirtualizerStrength(it.roundToInt()) },
+                        onLoudnessEnabledChange = { equalizerViewModel.setLoudnessEnhancerEnabled(it) },
+                        onLoudnessStrengthChange = { equalizerViewModel.setLoudnessEnhancerStrength(it.roundToInt()) },
+                        onDismissBassBoost = { equalizerViewModel.setBassBoostDismissed(true) },
+                        onDismissVirtualizer = { equalizerViewModel.setVirtualizerDismissed(true) },
+                        onDismissLoudness = { equalizerViewModel.setLoudnessDismissed(true) }
+                    )
+                }
+
+                item(key = "wide_volume_control") {
+                    VolumeControlCard(
+                        volume = volume,
+                        onVolumeChange = { equalizerViewModel.setSystemVolume(it) }
+                    )
+                }
+            }
+
+            // Right ~58%: Full-height Graphic EQ band sliders & visualizer console
+            LazyColumn(
+                modifier = Modifier
+                    .weight(0.58f)
+                    .fillMaxHeight(),
+                contentPadding = PaddingValues(
+                    top = 2.dp,
+                    bottom = MiniPlayerHeight + navBarBottom + 20.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                item(key = "wide_band_sliders") {
+                    BandSlidersSection(
+                        bandLevels = uiState.bandLevels,
+                        isEnabled = uiState.isEnabled,
+                        currentPreset = uiState.currentPreset,
+                        editingPresetName = uiState.editingPresetName,
+                        onEnableEqualizer = { equalizerViewModel.setEnabled(true) },
+                        onBandLevelChanged = { bandId, level ->
+                            equalizerViewModel.setBandLevel(bandId, level)
+                        },
+                        viewMode = uiState.viewMode,
+                        onSaveClick = { showSaveDialog = true },
+                        onUpdateClick = {
+                            uiState.editingPresetName?.let { equalizerViewModel.updateCustomPresetBands(it) }
+                        },
+                        onPresetsListClick = { showCustomPresetsSheet = true },
+                        onUnpinClick = { }
+                    )
+                }
+            }
+        }
+        return
+    }
+
     Box(
         modifier = Modifier
             .nestedScroll(nestedScrollConnection)
@@ -301,11 +494,6 @@ fun EqualizerScreen(
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             item(key = "preset_tabs") {
-                val visiblePresets = remember(uiState.accessiblePresets) {
-                    val defaultPresets = uiState.accessiblePresets.filter { !it.isCustom }
-                    (defaultPresets + EqualizerPreset.custom(List(10) { 0 })).toImmutableList()
-                }
-                
                 PresetTabsRow(
                     presets = visiblePresets,
                     selectedPreset = uiState.currentPreset,
@@ -363,7 +551,6 @@ fun EqualizerScreen(
             }
             
             item(key = "volume_control") {
-                val volume by equalizerViewModel.systemVolume.collectAsStateWithLifecycle()
                 VolumeControlCard(
                     volume = volume,
                     onVolumeChange = { equalizerViewModel.setSystemVolume(it) }

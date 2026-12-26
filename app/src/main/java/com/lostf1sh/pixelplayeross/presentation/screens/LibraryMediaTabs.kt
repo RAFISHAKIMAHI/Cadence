@@ -110,11 +110,11 @@ fun LibraryAlbumsTab(
     val listState = rememberRestoredLazyListState(albums)
     val dummyListState = rememberLazyListState()
     val dummyGridState = rememberLazyGridState()
-    val configuration = LocalConfiguration.current
-    val albumGridColumns = remember(configuration.screenWidthDp) {
+    val (liveWidthDp, _) = com.lostf1sh.pixelplayeross.presentation.utils.rememberLiveWindowDimensionsDp()
+    val albumGridColumns = remember(liveWidthDp) {
         when {
-            configuration.screenWidthDp >= 840 -> 4
-            configuration.screenWidthDp >= 600 -> 3
+            liveWidthDp >= 840f -> 4
+            liveWidthDp >= 600f -> 3
             else -> 2
         }
     }

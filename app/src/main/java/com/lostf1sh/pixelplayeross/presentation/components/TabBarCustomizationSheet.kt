@@ -72,7 +72,6 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
 @Composable
 fun TabBarCustomizationSheet(
     currentPinnedTabs: List<AppTabId>,
-    useClassicPlaylistIcon: Boolean = false,
     onDismiss: () -> Unit,
     onSave: (List<AppTabId>) -> Unit
 ) {
@@ -194,7 +193,7 @@ fun TabBarCustomizationSheet(
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
-                                            painter = painterResource(tab.resolveSelectedIconRes(useClassicPlaylistIcon)),
+                                            painter = painterResource(tab.selectedIconRes),
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                             modifier = Modifier.size(20.dp)
@@ -321,7 +320,7 @@ fun TabBarCustomizationSheet(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
-                                    painter = painterResource(tab.resolveIconRes(useClassicPlaylistIcon)),
+                                    painter = painterResource(tab.iconRes),
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(16.dp)

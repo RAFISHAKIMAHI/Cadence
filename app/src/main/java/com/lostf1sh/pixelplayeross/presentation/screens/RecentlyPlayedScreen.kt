@@ -15,12 +15,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -176,6 +179,12 @@ fun RecentlyPlayedScreen(
         )
     }
 
+    val isWideAdaptive = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsWideAdaptiveLayout()
+    val isCompactLandscape = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsCompactHeightLandscape()
+    val hasCurrentSong by remember(playerViewModel.stablePlayerState) {
+        playerViewModel.stablePlayerState.map { it.currentSong != null }.distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = false)
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -187,6 +196,181 @@ fun RecentlyPlayedScreen(
                 contentAlignment = Alignment.Center
             ) {
                 ContainedLoadingIndicator()
+            }
+        } else if (isWideAdaptive) {
+            val statusTopInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+            val miniPlayerReserve = if (hasCurrentSong) MiniPlayerHeight + bottomBarHeightDp + 18.dp else bottomBarHeightDp + 12.dp
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(
+                        start = 12.dp,
+                        end = 12.dp,
+                        top = statusTopInset + 8.dp
+                    ),
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                // Left 42%: History hero card + Range selector + Play/Shuffle + space for bottom-left Mini-Player
+                Column(
+                    modifier = Modifier
+                        .weight(com.lostf1sh.pixelplayeross.presentation.utils.DETAIL_SPLIT_LEFT_FRACTION)
+                        .fillMaxHeight()
+                        .padding(bottom = miniPlayerReserve),
+                    verticalArrangement = Arrangement.spacedBy(if (isCompactLandscape) 8.dp else 12.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        FilledIconButton(
+                            onClick = { navController.popBackStack() },
+                            colors = IconButtonDefaults.filledIconButtonColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                contentColor = MaterialTheme.colorScheme.onSurface
+                            ),
+                            modifier = Modifier.size(40.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = stringResource(R.string.auth_cd_back)
+                            )
+                        }
+                        Text(
+                            text = stringResource(R.string.presentation_batch_b_recently_played_title),
+                            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                        )
+                    }
+
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f, fill = true),
+                        shape = RoundedCornerShape(24.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.9f)
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 14.dp, vertical = if (isCompactLandscape) 10.dp else 14.dp),
+                            verticalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            val coverSongs = remember(recentlyPlayedSongs) {
+                                recentlyPlayedSongs.map { it.song }.distinctBy { it.albumArtUriString ?: it.id }.take(4)
+                            }
+                            if (!isCompactLandscape && coverSongs.isNotEmpty()) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .weight(1f, fill = false),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    coverSongs.forEach { song ->
+                                        SmartImage(
+                                            model = song.albumArtUriString,
+                                            contentDescription = song.title,
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .aspectRatio(1f)
+                                                .clip(RoundedCornerShape(14.dp))
+                                        )
+                                    }
+                                }
+                                Spacer(modifier = Modifier.height(10.dp))
+                            }
+
+                            Column(verticalArrangement = Arrangement.spacedBy(if (isCompactLandscape) 6.dp else 10.dp)) {
+                                Text(
+                                    text = "${recentlyPlayedSongs.size} tracks · ${selectedRange.displayName}",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                )
+                                RecentlyPlayedRangeSelector(
+                                    selected = selectedRange,
+                                    onRangeSelected = { selectedRange = it },
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                        }
+                    }
+
+                    if (recentlyPlayedSongs.isNotEmpty()) {
+                        RecentlyPlayedActions(
+                            onPlay = {
+                                val firstSong = queueSongs.firstOrNull() ?: return@RecentlyPlayedActions
+                                playerViewModel.playSongs(queueSongs, firstSong, queueRecentlyPlayed)
+                            },
+                            onShuffle = {
+                                playerViewModel.playSongsShuffled(
+                                    songsToPlay = queueSongs,
+                                    queueName = queueRecentlyPlayed,
+                                    startAtZero = true,
+                                )
+                            },
+                            shuffleLabel = shuffleLabel,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+
+                // Right 58%: Pure scrollable grouped history tracklist
+                LazyColumn(
+                    state = lazyListState,
+                    modifier = Modifier
+                        .weight(1f - com.lostf1sh.pixelplayeross.presentation.utils.DETAIL_SPLIT_LEFT_FRACTION)
+                        .fillMaxHeight(),
+                    contentPadding = PaddingValues(
+                        top = 4.dp,
+                        bottom = bottomBarHeightDp + 24.dp
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (recentlyPlayedSongs.isEmpty()) {
+                        item(key = "recently_played_empty_wide") {
+                            RecentlyPlayedEmptyState(
+                                range = selectedRange,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    } else {
+                        groupedSongs.forEachIndexed { groupIndex, group ->
+                            item(key = "recently_played_time_wide_${groupIndex}_${group.key}") {
+                                RecentlyPlayedTimestampDivider(
+                                    label = group.label,
+                                    isHourBucket = group.isHourBucket,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                            items(group.songs, key = { songUi -> "wide_${songUi.song.id}" }, contentType = { "recently_played_song" }) { item ->
+                                EnhancedSongListItem(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    song = item.song,
+                                    isCurrentSong = currentSongId == item.song.id,
+                                    isPlaying = currentSongId == item.song.id && isPlaying,
+                                    onClick = {
+                                        playerViewModel.playSongs(
+                                            songsToPlay = queueSongs,
+                                            startSong = item.song,
+                                            queueName = queueRecentlyPlayed
+                                        )
+                                    },
+                                    onSwipeToQueue = swipeToQueue?.let { { it(item.song) } },
+                                    onMoreOptionsClick = { song ->
+                                        playerViewModel.selectSongForInfo(song)
+                                        showSongInfoBottomSheet = true
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
             }
         } else {
             LazyColumn(
@@ -355,21 +539,23 @@ fun RecentlyPlayedScreen(
             }
         }
 
-        FilledIconButton(
-            onClick = { navController.popBackStack() },
-            colors = IconButtonDefaults.filledIconButtonColors(
-                containerColor = MaterialTheme.colorScheme.surface,
-                contentColor = MaterialTheme.colorScheme.onSurface
-            ),
-            modifier = Modifier
-                .statusBarsPadding()
-                .padding(start = 10.dp, top = 8.dp)
-                .clip(CircleShape)
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                contentDescription = stringResource(R.string.auth_cd_back)
-            )
+        if (!isWideAdaptive) {
+            FilledIconButton(
+                onClick = { navController.popBackStack() },
+                colors = IconButtonDefaults.filledIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.onSurface
+                ),
+                modifier = Modifier
+                    .statusBarsPadding()
+                    .padding(start = 10.dp, top = 8.dp)
+                    .clip(CircleShape)
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                    contentDescription = stringResource(R.string.auth_cd_back)
+                )
+            }
         }
     }
 }
