@@ -704,11 +704,20 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        Box(modifier = Modifier.fillMaxSize()) {
-            MainUI(playerViewModel, navController)
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val liveWindowDimensions = remember(maxWidth, maxHeight) {
+                maxWidth.value to maxHeight.value
+            }
+            CompositionLocalProvider(
+                com.lostf1sh.pixelplayeross.presentation.utils.LocalWindowDimensionsDp provides liveWindowDimensions
+            ) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    MainUI(playerViewModel, navController)
 
-            if (canShowLoadingIndicator) {
-                LoadingOverlay(syncProgress)
+                    if (canShowLoadingIndicator) {
+                        LoadingOverlay(syncProgress)
+                    }
+                }
             }
         }
     }
