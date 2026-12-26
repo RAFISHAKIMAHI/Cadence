@@ -81,7 +81,6 @@ data class SettingsUiState(
     val bannerArtworkShape: com.lostf1sh.pixelplayeross.data.preferences.BannerArtworkShape =
         com.lostf1sh.pixelplayeross.data.preferences.BannerArtworkShape.DEFAULT,
     val bannerAnimationEnabled: Boolean = true,
-    val classicPlaylistTabIcon: Boolean = false,
     val sidebarShortcuts: Set<String> = com.lostf1sh.pixelplayeross.data.preferences.SidebarShortcutKeys.DEFAULT,
     val appIconVariant: com.lostf1sh.pixelplayeross.data.preferences.AppIconVariant =
         com.lostf1sh.pixelplayeross.data.preferences.AppIconVariant.DEFAULT,
@@ -277,12 +276,6 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             userPreferencesRepository.bannerAnimationEnabledFlow.collect { enabled ->
                 _uiState.update { it.copy(bannerAnimationEnabled = enabled) }
-            }
-        }
-
-        viewModelScope.launch {
-            userPreferencesRepository.classicPlaylistTabIconFlow.collect { enabled ->
-                _uiState.update { it.copy(classicPlaylistTabIcon = enabled) }
             }
         }
 
@@ -725,12 +718,6 @@ class SettingsViewModel @Inject constructor(
     fun setBannerAnimationEnabled(enabled: Boolean) {
         viewModelScope.launch {
             userPreferencesRepository.setBannerAnimationEnabled(enabled)
-        }
-    }
-
-    fun setClassicPlaylistTabIcon(enabled: Boolean) {
-        viewModelScope.launch {
-            userPreferencesRepository.setClassicPlaylistTabIcon(enabled)
         }
     }
 

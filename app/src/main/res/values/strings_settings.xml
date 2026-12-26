@@ -264,8 +264,6 @@
     <string name="setcat_experiments">Experiments</string>
     <string name="setcat_experimental_title">Experimental</string>
     <string name="setcat_experimental_subtitle">Player UI loading experiments and toggles.</string>
-    <string name="setcat_classic_playlist_icon_title">Classic playlist tab icon</string>
-    <string name="setcat_classic_playlist_icon_subtitle">Use the original single-note icon for the Playlists tab instead of the beamed eighth-note icon.</string>
     <string name="setcat_test_setup_title">Test Setup Flow</string>
     <string name="setcat_test_setup_subtitle">Launch the onboarding setup screen for testing.</string>
     <string name="setcat_maintenance">Maintenance</string>

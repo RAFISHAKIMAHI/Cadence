@@ -178,8 +178,6 @@ constructor(
                 stringPreferencesKey("app_icon_variant")
         val BANNER_ANIMATION_ENABLED =
                 booleanPreferencesKey("banner_animation_enabled")
-        val CLASSIC_PLAYLIST_TAB_ICON =
-                booleanPreferencesKey("classic_playlist_tab_icon")
         val IS_CROSSFADE_ENABLED = booleanPreferencesKey("is_crossfade_enabled")
         val AUDIO_OUTPUT_MODE = stringPreferencesKey("audio_output_mode_v1")
         val SMART_CROSSFADE_ENABLED = booleanPreferencesKey("smart_crossfade_enabled")
@@ -1676,17 +1674,6 @@ constructor(
     suspend fun setBannerAnimationEnabled(enabled: Boolean) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.BANNER_ANIMATION_ENABLED] = enabled
-        }
-    }
-
-    val classicPlaylistTabIconFlow: Flow<Boolean> =
-            dataStore.data.map { preferences ->
-                preferences[PreferencesKeys.CLASSIC_PLAYLIST_TAB_ICON] ?: false
-            }.distinctUntilChanged()
-
-    suspend fun setClassicPlaylistTabIcon(enabled: Boolean) {
-        dataStore.edit { preferences ->
-            preferences[PreferencesKeys.CLASSIC_PLAYLIST_TAB_ICON] = enabled
         }
     }
 

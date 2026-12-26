@@ -921,7 +921,6 @@ fun SettingsCategoryScreen(
                                 if (showTabBarSheet) {
                                     com.lostf1sh.pixelplayeross.presentation.components.TabBarCustomizationSheet(
                                         currentPinnedTabs = pinnedNavTabs,
-                                        useClassicPlaylistIcon = uiState.classicPlaylistTabIcon,
                                         onDismiss = { showTabBarSheet = false },
                                         onSave = { updated ->
                                             playerViewModel.savePinnedNavTabs(updated)
@@ -1388,14 +1387,6 @@ fun SettingsCategoryScreen(
                                     leadingIcon = { Icon(Icons.Rounded.Science, null, tint = MaterialTheme.colorScheme.secondary) },
                                     trailingIcon = { Icon(Icons.Rounded.ChevronRight, stringResource(R.string.cd_open), tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                                     onClick = { navController.navigateSafely(Screen.Experimental.createRoute()) }
-                                )
-                                SwitchSettingItem(
-                                    title = stringResource(R.string.setcat_classic_playlist_icon_title),
-                                    subtitle = stringResource(R.string.setcat_classic_playlist_icon_subtitle),
-                                    checked = uiState.classicPlaylistTabIcon,
-                                    onCheckedChange = { settingsViewModel.setClassicPlaylistTabIcon(it) },
-                                    leadingIcon = { Icon(painterResource(R.drawable.rounded_queue_music_24), null, tint = MaterialTheme.colorScheme.secondary) },
-                                    modifier = Modifier.settingHighlight("item_developer_classic_playlist_icon", highlightKey)
                                 )
                                 SettingsItem(
                                     title = stringResource(R.string.setcat_test_setup_title),

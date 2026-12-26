@@ -975,19 +975,21 @@ fun LibraryScreen(
                             )
                         }
 
-                        FilledIconButton(
-                            colors = IconButtonDefaults.filledIconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                contentColor = MaterialTheme.colorScheme.onSurface
-                            ),
-                            onClick = { playerViewModel.showSortingSheet() },
-                            modifier = Modifier.size(40.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.Sort,
-                                contentDescription = stringResource(R.string.cd_sort_options),
-                                modifier = Modifier.size(20.dp)
-                            )
+                        if (visibleCurrentTabId != LibraryTabId.PLAYLISTS) {
+                            FilledIconButton(
+                                colors = IconButtonDefaults.filledIconButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    contentColor = MaterialTheme.colorScheme.onSurface
+                                ),
+                                onClick = { playerViewModel.showSortingSheet() },
+                                modifier = Modifier.size(40.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.Sort,
+                                    contentDescription = stringResource(R.string.cd_sort_options),
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -3236,6 +3238,8 @@ fun LibraryFoldersTab(
                 }
 
                 else -> {
+                    val isWideFolders = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsWideAdaptiveLayout()
+                    val (liveFoldersWidthDp, _) = com.lostf1sh.pixelplayeross.presentation.utils.rememberLiveWindowDimensionsDp()
                     val foldersPullToRefreshState = rememberPullToRefreshState()
                     PullToRefreshBox(
                         isRefreshing = isRefreshing,
@@ -3250,85 +3254,221 @@ fun LibraryFoldersTab(
                             )
                         }
                     ) {
-                        Box(modifier = Modifier.fillMaxSize()) {
-                            LazyColumn(
-                                modifier = Modifier
-                                    .padding(start = 12.dp, end = animatedScrollbarInset(LocalShowScrollbar.current && (listState.canScrollForward || listState.canScrollBackward), 22.dp, 12.dp))
-                                    .fillMaxSize()
-                                    .clip(SegmentedItemShapeDefaults.LibraryContainerShape)
-                                    .dragToSelect(
-                                        state = dragSelectState,
-                                        listState = listState,
-                                        itemAt = dragSelectSongAt,
-                                        itemKey = Song::id,
-                                        selectedKeys = currentSelectedSongIds,
-                                        onSelectionChange = onSongDragSelectionChange,
-                                        bottomInset = if (hasCurrentSong) bottomBarHeight + MiniPlayerHeight else bottomBarHeight
-                                    ),
-                                state = listState,
-                                verticalArrangement = Arrangement.spacedBy(4.dp),
-                                contentPadding = PaddingValues(
-                                    bottom = bottomBarHeight + MiniPlayerHeight + ListExtraBottomGap,
-                                    top = 0.dp                            )
-                            ) {
-                                if (showPlaylistCards) {
-                                    itemsIndexed(itemsToShow, key = { _, folder -> folder.path }, contentType = { _, _ -> "folder_card" }) { index, folder ->
-                                        FolderPlaylistItem(
+                        if (isWideFolders && !showPlaylistCards && itemsToShow.isNotEmpty() && songsToShow.isEmpty()) {
+                            val explorerGridState = rememberLazyGridState()
+                            val showGridScrollbar = LocalShowScrollbar.current &&
+                                (explorerGridState.canScrollForward || explorerGridState.canScrollBackward)
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                LazyVerticalGrid(
+                                    columns = GridCells.Adaptive(minSize = 136.dp),
+                                    state = explorerGridState,
+                                    modifier = Modifier
+                                        .padding(start = 12.dp, end = animatedScrollbarInset(showGridScrollbar, 22.dp, 12.dp))
+                                        .fillMaxSize()
+                                        .clip(SegmentedItemShapeDefaults.LibraryContainerShape),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    contentPadding = PaddingValues(
+                                        top = 4.dp,
+                                        bottom = bottomBarHeight + MiniPlayerHeight + ListExtraBottomGap
+                                    )
+                                ) {
+                                    items(itemsToShow, key = { it.path }, contentType = { "folder_explorer_tile" }) { folder ->
+                                        FolderExplorerTile(
                                             folder = folder,
-                                            onClick = { onFolderAsPlaylistClick(folder) },
-                                            customShape = getSegmentedItemShape(index, itemsToShow.size)
-                                        )
-                                    }
-                                } else {
-                                    itemsIndexed(itemsToShow, key = { _, folder -> folder.path }, contentType = { _, _ -> "folder_list" }) { index, folder ->
-                                        FolderListItem(
-                                            folder = folder,
-                                            onClick = { onFolderClick(folder.path) },
-                                            customShape = getSegmentedItemShape(index, itemsToShow.size)
+                                            onClick = { onFolderClick(folder.path) }
                                         )
                                     }
                                 }
-
-                                itemsIndexed(songsToShow, key = { _, song -> song.id }, contentType = { _, _ -> "song" }) { index, song ->
-                                    LibraryPlaybackAwareSongItem(
-                                        song = song,
-                                        playerViewModel = playerViewModel,
-                                        customShape = getSegmentedItemShape(index, songsToShow.size),
-                                        onMoreOptionsClick = onMoreOptionsClick,
-                                        isSelected = selectedSongIds.contains(song.id),
-                                        selectionIndex = if (isSelectionMode) getSelectionIndex(song.id) else null,
-                                        isSelectionMode = isSelectionMode,
-                                        onLongPress = {
-                                            onSongLongPress(song)
-                                            dragSelectState.onItemLongPressed(song)
-                                        },
-                                        onClick = {
-                                            if (isSelectionMode) {
-                                                onSongSelectionToggle(song)
-                                            } else {
-                                                onPlaySong(song, songsToShow)
-                                            }
-                                        }
-                                    )
+                                val bottomPadding = if (hasCurrentSong) {
+                                    bottomBarHeight + MiniPlayerHeight + 16.dp
+                                } else {
+                                    bottomBarHeight + 16.dp
+                                }
+                                ExpressiveScrollBar(
+                                    modifier = Modifier
+                                        .align(Alignment.CenterEnd)
+                                        .padding(end = 4.dp, top = 16.dp, bottom = bottomPadding),
+                                    gridState = explorerGridState
+                                )
+                            }
+                        } else {
+                            val explorerColumns = remember(liveFoldersWidthDp) {
+                                ((liveFoldersWidthDp - 110f) / 148f).toInt().coerceIn(3, 6)
+                            }
+                            val chunkedFolders = remember(itemsToShow, explorerColumns, isWideFolders, showPlaylistCards) {
+                                if (isWideFolders && !showPlaylistCards && itemsToShow.isNotEmpty()) {
+                                    itemsToShow.chunked(explorerColumns)
+                                } else {
+                                    emptyList()
                                 }
                             }
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                LazyColumn(
+                                    modifier = Modifier
+                                        .padding(start = 12.dp, end = animatedScrollbarInset(LocalShowScrollbar.current && (listState.canScrollForward || listState.canScrollBackward), 22.dp, 12.dp))
+                                        .fillMaxSize()
+                                        .clip(SegmentedItemShapeDefaults.LibraryContainerShape)
+                                        .dragToSelect(
+                                            state = dragSelectState,
+                                            listState = listState,
+                                            itemAt = dragSelectSongAt,
+                                            itemKey = Song::id,
+                                            selectedKeys = currentSelectedSongIds,
+                                            onSelectionChange = onSongDragSelectionChange,
+                                            bottomInset = if (hasCurrentSong) bottomBarHeight + MiniPlayerHeight else bottomBarHeight
+                                        ),
+                                    state = listState,
+                                    verticalArrangement = Arrangement.spacedBy(if (chunkedFolders.isNotEmpty()) 8.dp else 4.dp),
+                                    contentPadding = PaddingValues(
+                                        bottom = bottomBarHeight + MiniPlayerHeight + ListExtraBottomGap,
+                                        top = 0.dp
+                                    )
+                                ) {
+                                    if (showPlaylistCards) {
+                                        itemsIndexed(itemsToShow, key = { _, folder -> folder.path }, contentType = { _, _ -> "folder_card" }) { index, folder ->
+                                            FolderPlaylistItem(
+                                                folder = folder,
+                                                onClick = { onFolderAsPlaylistClick(folder) },
+                                                customShape = getSegmentedItemShape(index, itemsToShow.size)
+                                            )
+                                        }
+                                    } else if (chunkedFolders.isNotEmpty()) {
+                                        itemsIndexed(
+                                            chunkedFolders,
+                                            key = { idx, row -> "folder_row_${idx}_${row.firstOrNull()?.path}" },
+                                            contentType = { _, _ -> "folder_explorer_row" }
+                                        ) { _, rowFolders ->
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                            ) {
+                                                rowFolders.forEach { folder ->
+                                                    FolderExplorerTile(
+                                                        folder = folder,
+                                                        onClick = { onFolderClick(folder.path) },
+                                                        modifier = Modifier.weight(1f)
+                                                    )
+                                                }
+                                                repeat(explorerColumns - rowFolders.size) {
+                                                    Spacer(modifier = Modifier.weight(1f))
+                                                }
+                                            }
+                                        }
+                                    } else {
+                                        itemsIndexed(itemsToShow, key = { _, folder -> folder.path }, contentType = { _, _ -> "folder_list" }) { index, folder ->
+                                            FolderListItem(
+                                                folder = folder,
+                                                onClick = { onFolderClick(folder.path) },
+                                                customShape = getSegmentedItemShape(index, itemsToShow.size)
+                                            )
+                                        }
+                                    }
 
-                            val bottomPadding = if (hasCurrentSong)
-                                bottomBarHeight + MiniPlayerHeight + 16.dp
-                            else
-                                bottomBarHeight + 16.dp
+                                    itemsIndexed(songsToShow, key = { _, song -> song.id }, contentType = { _, _ -> "song" }) { index, song ->
+                                        LibraryPlaybackAwareSongItem(
+                                            song = song,
+                                            playerViewModel = playerViewModel,
+                                            customShape = getSegmentedItemShape(index, songsToShow.size),
+                                            onMoreOptionsClick = onMoreOptionsClick,
+                                            isSelected = selectedSongIds.contains(song.id),
+                                            selectionIndex = if (isSelectionMode) getSelectionIndex(song.id) else null,
+                                            isSelectionMode = isSelectionMode,
+                                            onLongPress = {
+                                                onSongLongPress(song)
+                                                dragSelectState.onItemLongPressed(song)
+                                            },
+                                            onClick = {
+                                                if (isSelectionMode) {
+                                                    onSongSelectionToggle(song)
+                                                } else {
+                                                    onPlaySong(song, songsToShow)
+                                                }
+                                            }
+                                        )
+                                    }
+                                }
 
-                            ExpressiveScrollBar(
-                                modifier = Modifier
-                                    .align(Alignment.CenterEnd)
-                                    .padding(end = 4.dp, top = 16.dp, bottom = bottomPadding),
-                                listState = listState
-                            )
+                                val bottomPadding = if (hasCurrentSong)
+                                    bottomBarHeight + MiniPlayerHeight + 16.dp
+                                else
+                                    bottomBarHeight + 16.dp
+
+                                ExpressiveScrollBar(
+                                    modifier = Modifier
+                                        .align(Alignment.CenterEnd)
+                                        .padding(end = 4.dp, top = 16.dp, bottom = bottomPadding),
+                                    listState = listState
+                                )
+                            }
                         }
                     }
                 }
             }
 
+        }
+    }
+}
+
+@Composable
+private fun FolderExplorerTile(
+    folder: MusicFolder,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(64.dp)
+                    .background(
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        shape = RoundedCornerShape(18.dp)
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_folder),
+                    contentDescription = stringResource(R.string.presentation_batch_d_cd_folder),
+                    modifier = Modifier.size(36.dp),
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            }
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = folder.name,
+                    style = MaterialTheme.typography.titleSmall.copy(fontFamily = RoundedSans),
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center
+                )
+                Text(
+                    text = formatSongCount(folder.totalSongCount),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center
+                )
+            }
         }
     }
 }

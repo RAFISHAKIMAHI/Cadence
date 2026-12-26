@@ -189,9 +189,7 @@ data class BottomNavItem(
 )
 
 /** Maps a top-level [AppTabId] to a [BottomNavItem] for the bottom navigation bar and rail. */
-internal fun com.lostf1sh.pixelplayeross.data.model.AppTabId.toBottomNavItem(
-    useClassicPlaylistIcon: Boolean = false
-): BottomNavItem {
+internal fun com.lostf1sh.pixelplayeross.data.model.AppTabId.toBottomNavItem(): BottomNavItem {
     val screen = when (this) {
         com.lostf1sh.pixelplayeross.data.model.AppTabId.HOME -> Screen.Home
         com.lostf1sh.pixelplayeross.data.model.AppTabId.SONGS -> Screen.Songs
@@ -204,8 +202,8 @@ internal fun com.lostf1sh.pixelplayeross.data.model.AppTabId.toBottomNavItem(
     }
     return BottomNavItem(
         labelResId = labelRes,
-        iconResId = resolveIconRes(useClassicPlaylistIcon),
-        selectedIconResId = resolveSelectedIconRes(useClassicPlaylistIcon),
+        iconResId = iconRes,
+        selectedIconResId = selectedIconRes,
         screen = screen
     )
 }
@@ -894,9 +892,8 @@ class MainActivity : ComponentActivity() {
             val sidebarShortcuts by userPreferencesRepository.sidebarShortcutsFlow
                 .collectAsStateWithLifecycle(initialValue = SidebarShortcutKeys.DEFAULT)
             val pinnedNavTabs by playerViewModel.pinnedNavTabsFlow.collectAsStateWithLifecycle()
-            val classicPlaylistTabIcon by playerViewModel.classicPlaylistTabIcon.collectAsStateWithLifecycle()
-            val pinnedNavItems = remember(pinnedNavTabs, classicPlaylistTabIcon) {
-                pinnedNavTabs.map { it.toBottomNavItem(classicPlaylistTabIcon) }.toImmutableList()
+            val pinnedNavItems = remember(pinnedNavTabs) {
+                pinnedNavTabs.map { it.toBottomNavItem() }.toImmutableList()
             }
             val unpinnedNavTabs = remember(pinnedNavTabs) {
                 com.lostf1sh.pixelplayeross.data.model.AppTabId.resolveUnpinnedTabs(pinnedNavTabs)
@@ -906,7 +903,6 @@ class MainActivity : ComponentActivity() {
                 selectedRoute = currentRoute ?: Screen.Home.route,
                 enabledShortcuts = sidebarShortcuts,
                 unpinnedTabs = unpinnedNavTabs,
-                useClassicPlaylistIcon = classicPlaylistTabIcon,
                 onTabSelected = { tab ->
                     scope.launch {
                         drawerState.animateTo(

@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -58,6 +59,7 @@ import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.OpenInFull
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.FilterAlt
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
@@ -75,6 +77,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FloatingActionButtonMenu
 import androidx.compose.material3.FloatingActionButtonMenuItem
 import androidx.compose.material3.Icon
@@ -258,22 +261,74 @@ fun AudioBookmarksScreen(
             selectedSongIds = emptySet()
         }
 
+        val isWideAdaptive = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsWideAdaptiveLayout()
+        var activeWideFolderId by rememberSaveable { mutableStateOf<String?>(null) }
+        val activeWideFolder = remember(folders, activeWideFolderId) {
+            folders.firstOrNull { it.song.id == activeWideFolderId } ?: folders.firstOrNull()
+        }
+        var wideActionsBookmark by remember { mutableStateOf<AudioBookmarkEntity?>(null) }
+        var wideRenamingBookmark by remember { mutableStateOf<AudioBookmarkEntity?>(null) }
+        var wideDeletingBookmark by remember { mutableStateOf<AudioBookmarkEntity?>(null) }
+        val wideContext = LocalContext.current
+        val wideClipboard = LocalClipboard.current
+
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
         ) {
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(
-                    top = topBarHeight + 12.dp,
-                    bottom = 176.dp
-                ),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
+            if (isWideAdaptive) {
+                val wideHeaderBottom = statusBarTopInset +
+                    com.lostf1sh.pixelplayeross.presentation.utils.ADAPTIVE_TOP_BAR_TOP_OFFSET +
+                    com.lostf1sh.pixelplayeross.presentation.utils.ADAPTIVE_TOP_BAR_HEIGHT + 8.dp
+                val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
+                // Left 50% top bar: Back + Search (Right 50% hosts the docked Mini-Player)
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .fillMaxWidth(0.50f)
+                        .height(wideHeaderBottom)
+                        .zIndex(5f)
+                ) {
+                    if (isSelecting) {
+                        BookmarkSelectionTopBar(
+                            selectedCount = selection.size,
+                            allSelected = selection.size == folders.size,
+                            onClose = { selectedSongIds = emptySet() },
+                            onToggleSelectAll = {
+                                selectedSongIds = if (selection.size == folders.size) {
+                                    emptySet()
+                                } else {
+                                    folders.mapTo(LinkedHashSet()) { it.song.id }
+                                }
+                            },
+                            onDelete = { confirmDeleteSelection = true },
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else {
+                        BookmarkKeepSearchTopBar(
+                            query = query,
+                            onQueryChange = { query = it },
+                            surfaceFraction = 0f,
+                            onNavigationClick = {
+                                if (!navController.popBackStack()) {
+                                    onOpenSidebar()
+                                }
+                            },
+                            onClearQuery = { query = "" },
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                }
+
                 if (folders.isEmpty()) {
-                    item {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(top = wideHeaderBottom),
+                        contentAlignment = Alignment.Center
+                    ) {
                         BookmarksEmptyState(
                             title = if (query.isBlank()) "No bookmarked audio yet" else "No bookmark folders found",
                             subtitle = if (query.isBlank()) {
@@ -284,139 +339,360 @@ fun AudioBookmarksScreen(
                         )
                     }
                 } else {
-                    itemsIndexed(
-                        items = folders,
-                        key = { _, folder -> folder.song.id },
-                        contentType = { _, _ -> "bookmark_folder" }
-                    ) { index, folder ->
-                        val folderId = folder.song.id
-                        BookmarkFolderCard(
-                            folder = folder,
-                            visualIndex = index,
-                            playerViewModel = playerViewModel,
-                            selected = folderId in selection,
-                            onClick = {
-                                if (isSelecting) {
-                                    selectedSongIds = selection.toggled(folderId)
-                                } else {
-                                    navController.navigateSafely(Screen.AudioBookmarkFolder.createRoute(folderId))
-                                }
-                            },
-                            onLongClick = {
-                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                selectedSongIds = selection.toggled(folderId)
-                            },
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(
+                                top = wideHeaderBottom,
+                                start = 14.dp,
+                                end = 14.dp
+                            ),
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        // Left 42%: Bookmark folders master list
+                        LazyColumn(
+                            state = listState,
                             modifier = Modifier
-                                .animateItem(
-                                    fadeInSpec = null,
-                                    fadeOutSpec = null,
-                                    placementSpec = motionScheme.fastSpatialSpec()
+                                .weight(0.42f)
+                                .fillMaxHeight(),
+                            contentPadding = PaddingValues(bottom = navBarBottom + 24.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            itemsIndexed(
+                                items = folders,
+                                key = { _, folder -> "wide_${folder.song.id}" },
+                                contentType = { _, _ -> "bookmark_folder_wide" }
+                            ) { index, folder ->
+                                val folderId = folder.song.id
+                                val isActiveFolder = activeWideFolder?.song?.id == folderId
+                                BookmarkFolderCard(
+                                    folder = folder,
+                                    visualIndex = index,
+                                    playerViewModel = playerViewModel,
+                                    selected = if (isSelecting) folderId in selection else isActiveFolder,
+                                    onClick = {
+                                        if (isSelecting) {
+                                            selectedSongIds = selection.toggled(folderId)
+                                        } else if (isActiveFolder) {
+                                            navController.navigateSafely(Screen.AudioBookmarkFolder.createRoute(folderId))
+                                        } else {
+                                            activeWideFolderId = folderId
+                                        }
+                                    },
+                                    onLongClick = {
+                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        selectedSongIds = selection.toggled(folderId)
+                                    },
+                                    modifier = Modifier.fillMaxWidth()
                                 )
-                                .padding(horizontal = 18.dp)
-                        )
+                            }
+                        }
+
+                        // Right 58%: Live moments timeline for the selected folder
+                        Surface(
+                            modifier = Modifier
+                                .weight(0.58f)
+                                .fillMaxHeight()
+                                .padding(bottom = navBarBottom + 12.dp),
+                            shape = RoundedCornerShape(24.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerLow
+                        ) {
+                            val selectedFolder = activeWideFolder
+                            if (selectedFolder == null) {
+                                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                    BookmarksEmptyState(
+                                        title = "Select a track",
+                                        subtitle = "Pick a bookmark folder on the left to browse its saved moments."
+                                    )
+                                }
+                            } else {
+                                Column(modifier = Modifier.fillMaxSize()) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(start = 18.dp, end = 12.dp, top = 14.dp, bottom = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = selectedFolder.song.title,
+                                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                text = "${selectedFolder.song.displayArtist} · ${selectedFolder.bookmarks.size} moments",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                        FilledTonalIconButton(
+                                            onClick = {
+                                                navController.navigateSafely(
+                                                    Screen.AudioBookmarkFolder.createRoute(selectedFolder.song.id)
+                                                )
+                                            },
+                                            shape = CircleShape,
+                                            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                                contentColor = MaterialTheme.colorScheme.onSurface
+                                            ),
+                                            modifier = Modifier.size(40.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.OpenInFull,
+                                                contentDescription = stringResource(R.string.cd_open),
+                                                modifier = Modifier.size(19.dp)
+                                            )
+                                        }
+                                    }
+
+                                    LazyColumn(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .weight(1f),
+                                        contentPadding = PaddingValues(
+                                            start = 14.dp,
+                                            end = 14.dp,
+                                            bottom = 20.dp
+                                        ),
+                                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        items(
+                                            items = selectedFolder.bookmarks,
+                                            key = { "wide_moment_${it.id}" },
+                                            contentType = { "bookmark_moment_wide" }
+                                        ) { bookmark ->
+                                            val song = selectedFolder.song
+                                            BookmarkMomentCard(
+                                                bookmark = bookmark,
+                                                selectionMode = false,
+                                                selected = false,
+                                                onPlay = {
+                                                    if (
+                                                        song.id.isNotBlank() && song.id != "-1" &&
+                                                        backupSongIdOfRestoredBookmark(song.id) == null
+                                                    ) {
+                                                        playerViewModel.playSongAtPosition(song, bookmark.timestampMs)
+                                                    } else {
+                                                        Toast.makeText(wideContext, "Audio file not found", Toast.LENGTH_SHORT).show()
+                                                    }
+                                                },
+                                                onLongClick = { wideActionsBookmark = bookmark },
+                                                onMoreClick = { wideActionsBookmark = bookmark },
+                                                modifier = Modifier.fillMaxWidth()
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
-                item {
-                    Spacer(Modifier.height(30.dp))
+
+                wideActionsBookmark?.let { bookmark ->
+                    BookmarkMomentActionsBottomSheet(
+                        bookmark = bookmark,
+                        onDismiss = { wideActionsBookmark = null },
+                        onRename = {
+                            wideActionsBookmark = null
+                            wideRenamingBookmark = bookmark
+                        },
+                        onCopyCue = {
+                            val cueText = "${bookmark.title} - ${formatBookmarkTime(bookmark.timestampMs)}"
+                            coroutineScope.launch {
+                                wideClipboard.setClipEntry(
+                                    ClipEntry(ClipData.newPlainText("Audio bookmark", cueText))
+                                )
+                            }
+                            wideActionsBookmark = null
+                            Toast.makeText(wideContext, "Copied $cueText", Toast.LENGTH_SHORT).show()
+                        },
+                        onDelete = {
+                            wideActionsBookmark = null
+                            wideDeletingBookmark = bookmark
+                        }
+                    )
                 }
-            }
 
-            if (isSelecting) {
-                BookmarkSelectionTopBar(
-                    selectedCount = selection.size,
-                    allSelected = selection.size == folders.size,
-                    onClose = { selectedSongIds = emptySet() },
-                    onToggleSelectAll = {
-                        selectedSongIds = if (selection.size == folders.size) {
-                            emptySet()
-                        } else {
-                            folders.mapTo(LinkedHashSet()) { it.song.id }
+                wideRenamingBookmark?.let { bookmark ->
+                    RenameBookmarkDialog(
+                        bookmark = bookmark,
+                        onDismiss = { wideRenamingBookmark = null },
+                        onRename = { newTitle ->
+                            wideRenamingBookmark = null
+                            bookmarksViewModel.renameBookmark(bookmark.id, newTitle)
                         }
-                    },
-                    onDelete = { confirmDeleteSelection = true },
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .height(topBarHeight)
-                )
+                    )
+                }
+
+                wideDeletingBookmark?.let { bookmark ->
+                    ConfirmDeleteBookmarksDialog(
+                        title = pluralStringResource(
+                            R.plurals.audio_bookmarks_delete_moments_title,
+                            1,
+                            1
+                        ),
+                        message = stringResource(R.string.audio_bookmarks_delete_moments_message),
+                        onDismiss = { wideDeletingBookmark = null },
+                        onConfirm = {
+                            bookmarksViewModel.deleteBookmark(bookmark.id)
+                            wideDeletingBookmark = null
+                        }
+                    )
+                }
             } else {
-                BookmarkKeepSearchTopBar(
-                    query = query,
-                    onQueryChange = { query = it },
-                    surfaceFraction = topBarSurfaceFraction,
-                    onNavigationClick = {
-                        if (!navController.popBackStack()) {
-                            onOpenSidebar()
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        top = topBarHeight + 12.dp,
+                        bottom = 176.dp
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    if (folders.isEmpty()) {
+                        item {
+                            BookmarksEmptyState(
+                                title = if (query.isBlank()) "No bookmarked audio yet" else "No bookmark folders found",
+                                subtitle = if (query.isBlank()) {
+                                    "Saved moments will appear here grouped by track."
+                                } else {
+                                    "Try searching by song, artist, album, cue, or bookmark tag."
+                                }
+                            )
                         }
-                    },
-                    onClearQuery = { query = "" },
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .height(topBarHeight)
-                )
-            }
+                    } else {
+                        itemsIndexed(
+                            items = folders,
+                            key = { _, folder -> folder.song.id },
+                            contentType = { _, _ -> "bookmark_folder" }
+                        ) { index, folder ->
+                            val folderId = folder.song.id
+                            BookmarkFolderCard(
+                                folder = folder,
+                                visualIndex = index,
+                                playerViewModel = playerViewModel,
+                                selected = folderId in selection,
+                                onClick = {
+                                    if (isSelecting) {
+                                        selectedSongIds = selection.toggled(folderId)
+                                    } else {
+                                        navController.navigateSafely(Screen.AudioBookmarkFolder.createRoute(folderId))
+                                    }
+                                },
+                                onLongClick = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    selectedSongIds = selection.toggled(folderId)
+                                },
+                                modifier = Modifier
+                                    .animateItem(
+                                        fadeInSpec = null,
+                                        fadeOutSpec = null,
+                                        placementSpec = motionScheme.fastSpatialSpec()
+                                    )
+                                    .padding(horizontal = 18.dp)
+                            )
+                        }
+                    }
+                    item {
+                        Spacer(Modifier.height(30.dp))
+                    }
+                }
 
-            if (fabMenuExpanded && !isSelecting) {
+                if (isSelecting) {
+                    BookmarkSelectionTopBar(
+                        selectedCount = selection.size,
+                        allSelected = selection.size == folders.size,
+                        onClose = { selectedSongIds = emptySet() },
+                        onToggleSelectAll = {
+                            selectedSongIds = if (selection.size == folders.size) {
+                                emptySet()
+                            } else {
+                                folders.mapTo(LinkedHashSet()) { it.song.id }
+                            }
+                        },
+                        onDelete = { confirmDeleteSelection = true },
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .height(topBarHeight)
+                    )
+                } else {
+                    BookmarkKeepSearchTopBar(
+                        query = query,
+                        onQueryChange = { query = it },
+                        surfaceFraction = topBarSurfaceFraction,
+                        onNavigationClick = {
+                            if (!navController.popBackStack()) {
+                                onOpenSidebar()
+                            }
+                        },
+                        onClearQuery = { query = "" },
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .height(topBarHeight)
+                    )
+                }
+
+                if (fabMenuExpanded && !isSelecting) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .zIndex(10f)
+                            .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.42f))
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) {
+                                fabMenuExpanded = false
+                            }
+                    )
+                }
+
+                if (!isSelecting) {
+                    BookmarkActionFabMenu(
+                        expanded = fabMenuExpanded,
+                        sortMode = sortMode,
+                        hasQuery = query.isNotBlank(),
+                        canScrollToTop = isListScrolled,
+                        onExpandedChange = { fabMenuExpanded = it },
+                        onSortModeChange = { selectedMode ->
+                            sortMode = selectedMode
+                            fabMenuExpanded = false
+                        },
+                        onClearFilter = {
+                            query = ""
+                            fabMenuExpanded = false
+                        },
+                        onScrollToTop = {
+                            fabMenuExpanded = false
+                            coroutineScope.launch { listState.animateScrollToItem(0) }
+                        },
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .zIndex(11f)
+                            .navigationBarsPadding()
+                            .padding(end = 20.dp, bottom = floatingControlsBottomPadding)
+                    )
+                }
                 Box(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .zIndex(10f)
-                        .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.42f))
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null
-                        ) {
-                            fabMenuExpanded = false
-                        }
-                )
-            }
-
-            if (!isSelecting) {
-                BookmarkActionFabMenu(
-                    expanded = fabMenuExpanded,
-                    sortMode = sortMode,
-                    hasQuery = query.isNotBlank(),
-                    canScrollToTop = isListScrolled,
-                    onExpandedChange = { fabMenuExpanded = it },
-                    onSortModeChange = { selectedMode ->
-                        sortMode = selectedMode
-                        fabMenuExpanded = false
-                    },
-                    onClearFilter = {
-                        query = ""
-                        fabMenuExpanded = false
-                    },
-                    onScrollToTop = {
-                        fabMenuExpanded = false
-                        coroutineScope.launch { listState.animateScrollToItem(0) }
-                    },
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .zIndex(11f)
-                        .navigationBarsPadding()
-                        .padding(end = 20.dp, bottom = floatingControlsBottomPadding)
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .align(Alignment.BottomCenter)
-                    .height(48.dp)
-                    .background(
-                        brush = Brush.verticalGradient(
-                            listOf(
-                                Color.Transparent,
-                                MaterialTheme.colorScheme.surface
+                        .fillMaxWidth()
+                        .align(Alignment.BottomCenter)
+                        .height(48.dp)
+                        .background(
+                            brush = Brush.verticalGradient(
+                                listOf(
+                                    Color.Transparent,
+                                    MaterialTheme.colorScheme.surface
+                                )
                             )
-//                            colorStops = arrayOf(
-//                                0.0f to Color.Transparent,
-//                                0.2f to Color.Transparent,
-//                                0.8f to MaterialTheme.colorScheme.surfaceContainerLowest,
-//                                1.0f to MaterialTheme.colorScheme.surfaceContainerLowest
-//                            )
                         )
-                    )
-            ) {
-
+                )
             }
         }
 

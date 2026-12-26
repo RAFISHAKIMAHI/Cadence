@@ -66,6 +66,7 @@ fun rememberAdaptiveRailWidth(): Dp =
 fun isSplitDetailRoute(route: String?): Boolean {
     if (route == null) return false
     return route == Screen.Favorites.route ||
+        route == Screen.RecentlyPlayed.route ||
         route == Screen.DailyMixScreen.route ||
         route == Screen.RediscoverMix.route ||
         route == Screen.YourMix.route ||
@@ -91,7 +92,8 @@ fun isTopRightMiniPlayerRoute(route: String?): Boolean {
         route == Screen.Genres.route ||
         route == Screen.Queue.route ||
         route == Screen.Library.route ||
-        route == Screen.Settings.route
+        route == Screen.Settings.route ||
+        route == Screen.AudioBookmarks.route
 }
 
 /** Fraction of screen width used by the left pane on Split Detail screens. */

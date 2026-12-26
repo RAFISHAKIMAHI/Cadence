@@ -928,18 +928,6 @@ object SettingsRegistry {
                 keywordsStatic = listOf("experimental", "labs", "tweaks", "beta", "animated lyrics", "album art resolution", "quality")
             ),
             SettingSpec(
-                id = "developer_classic_playlist_icon",
-                itemKey = "item_developer_classic_playlist_icon",
-                titleRes = R.string.setcat_classic_playlist_icon_title,
-                subtitleRes = R.string.setcat_classic_playlist_icon_subtitle,
-                category = SettingsCategory.DEVELOPER,
-                subscreenRoute = Screen.SettingsCategory.createRoute("developer"),
-                type = SettingType.SWITCH,
-                keywordsStatic = listOf("playlist", "icon", "classic", "single note", "beamed", "tab"),
-                getValue = { it.classicPlaylistTabIcon },
-                onToggle = { viewModel, checked -> viewModel.setClassicPlaylistTabIcon(checked) }
-            ),
-            SettingSpec(
                 id = "developer_daily_mix",
                 itemKey = "item_developer_daily_mix",
                 titleRes = R.string.setcat_force_daily_mix_title,

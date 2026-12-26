@@ -484,14 +484,6 @@ class PlayerViewModel @Inject constructor(
                 initialValue = true
             )
 
-    val classicPlaylistTabIcon: StateFlow<Boolean> =
-        userPreferencesRepository.classicPlaylistTabIconFlow
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5000),
-                initialValue = false
-            )
-
     val carouselStyle: StateFlow<String> = userPreferencesRepository.carouselStyleFlow
         .stateIn(
             scope = viewModelScope,
