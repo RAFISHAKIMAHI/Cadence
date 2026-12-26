@@ -35,8 +35,8 @@ enum class AppTabId(
         storageKey = "PLAYLISTS",
         route = Screen.Playlists.route,
         labelRes = R.string.library_tab_playlists,
-        iconRes = R.drawable.rounded_queue_music_24,
-        selectedIconRes = R.drawable.rounded_queue_music_24
+        iconRes = R.drawable.rounded_playlist_beamed_24,
+        selectedIconRes = R.drawable.rounded_playlist_beamed_24
     ),
     FOLDERS(
         storageKey = "FOLDERS",
@@ -73,6 +73,22 @@ enum class AppTabId(
         iconRes = R.drawable.rounded_playlist_play_24,
         selectedIconRes = R.drawable.rounded_playlist_play_24
     );
+
+    @DrawableRes
+    fun resolveIconRes(useClassicPlaylistIcon: Boolean): Int =
+        if (this == PLAYLISTS && useClassicPlaylistIcon) {
+            R.drawable.rounded_queue_music_24
+        } else {
+            iconRes
+        }
+
+    @DrawableRes
+    fun resolveSelectedIconRes(useClassicPlaylistIcon: Boolean): Int =
+        if (this == PLAYLISTS && useClassicPlaylistIcon) {
+            R.drawable.rounded_queue_music_24
+        } else {
+            selectedIconRes
+        }
 
     companion object {
         const val MIN_PINNED = 2

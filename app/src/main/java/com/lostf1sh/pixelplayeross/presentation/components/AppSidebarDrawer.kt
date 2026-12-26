@@ -87,6 +87,7 @@ fun AppSidebarDrawer(
     onShortcutsChanged: (Set<String>) -> Unit,
     onDestinationSelected: (DrawerDestination) -> Unit,
     unpinnedTabs: List<com.lostf1sh.pixelplayeross.data.model.AppTabId> = emptyList(),
+    useClassicPlaylistIcon: Boolean = false,
     onTabSelected: (com.lostf1sh.pixelplayeross.data.model.AppTabId) -> Unit = {},
     content: @Composable () -> Unit
 ) {
@@ -140,6 +141,7 @@ fun AppSidebarDrawer(
                     selectedRoute = selectedRoute,
                     enabledShortcuts = enabledShortcuts,
                     unpinnedTabs = unpinnedTabs,
+                    useClassicPlaylistIcon = useClassicPlaylistIcon,
                     onTabSelected = onTabSelected,
                     onDestinationSelected = onDestinationSelected
                 )
@@ -256,6 +258,7 @@ private fun DrawerContent(
     selectedRoute: String,
     enabledShortcuts: Set<String>,
     unpinnedTabs: List<com.lostf1sh.pixelplayeross.data.model.AppTabId>,
+    useClassicPlaylistIcon: Boolean = false,
     onTabSelected: (com.lostf1sh.pixelplayeross.data.model.AppTabId) -> Unit,
     onDestinationSelected: (DrawerDestination) -> Unit
 ) {
@@ -277,7 +280,7 @@ private fun DrawerContent(
             if (unpinnedTabs.isNotEmpty()) {
                 unpinnedTabs.forEach { tab ->
                     DrawerItem(
-                        icon = painterResource(tab.iconRes),
+                        icon = painterResource(tab.resolveIconRes(useClassicPlaylistIcon)),
                         label = stringResource(tab.labelRes),
                         selected = selectedRoute == tab.route,
                         onClick = { onTabSelected(tab) }
@@ -344,7 +347,7 @@ private fun DrawerContent(
 }
 
 @Composable
-private fun ShortcutsConfigDialog(
+fun ShortcutsConfigDialog(
     enabledShortcuts: Set<String>,
     onDismiss: () -> Unit,
     onSave: (Set<String>) -> Unit

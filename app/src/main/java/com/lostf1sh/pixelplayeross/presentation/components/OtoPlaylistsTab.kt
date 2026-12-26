@@ -27,6 +27,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -46,11 +47,13 @@ import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -61,6 +64,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -76,6 +80,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -99,7 +104,9 @@ import com.lostf1sh.pixelplayeross.utils.formatSongCount
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 private val OtoPlaylistArtTargetSize = Size(180, 180)
@@ -176,9 +183,272 @@ fun OtoPlaylistsTab(
         }
     }
 
+    val isWideAdaptive = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsWideAdaptiveLayout()
     val pullToRefreshState = rememberPullToRefreshState()
-    val contentBottomPadding = bottomBarHeight + MiniPlayerHeight + 92.dp
-    val fabBottomPadding = bottomBarHeight + MiniPlayerHeight + 18.dp
+    val contentBottomPadding = if (isWideAdaptive) bottomBarHeight + 24.dp else bottomBarHeight + MiniPlayerHeight + 92.dp
+    val fabBottomPadding = if (isWideAdaptive) bottomBarHeight + 18.dp else bottomBarHeight + MiniPlayerHeight + 18.dp
+
+    if (isWideAdaptive) {
+        var selectedPlaylistId by remember { mutableStateOf<String?>(null) }
+        val selectedPlaylist = remember(filteredPlaylists, selectedPlaylistId) {
+            filteredPlaylists.firstOrNull { it.id == selectedPlaylistId }
+                ?: filteredPlaylists.firstOrNull()
+        }
+        LaunchedEffect(selectedPlaylist?.id) {
+            if (selectedPlaylist != null && selectedPlaylistId != selectedPlaylist.id) {
+                selectedPlaylistId = selectedPlaylist.id
+            }
+        }
+        val selectedSongsRaw by remember(selectedPlaylist?.id, selectedPlaylist?.songIds, playerViewModel) {
+            val ids = selectedPlaylist?.songIds.orEmpty()
+            if (ids.isEmpty()) kotlinx.coroutines.flow.flowOf(emptyList())
+            else playerViewModel.observeSongs(ids)
+        }.collectAsStateWithLifecycle(initialValue = emptyList())
+        val selectedSongsOrdered = remember(selectedPlaylist?.songIds, selectedSongsRaw) {
+            val ids = selectedPlaylist?.songIds.orEmpty()
+            if (ids.isEmpty()) emptyList()
+            else {
+                val byId = selectedSongsRaw.associateBy { it.id }
+                ids.mapNotNull { byId[it] }
+            }
+        }
+        val currentPlayingSongId by remember(playerViewModel) {
+            playerViewModel.stablePlayerState.map { it.currentSong?.id }.distinctUntilChanged()
+        }.collectAsStateWithLifecycle(initialValue = null)
+        val isCurrentlyPlaying by remember(playerViewModel) {
+            playerViewModel.stablePlayerState.map { it.isPlaying }.distinctUntilChanged()
+        }.collectAsStateWithLifecycle(initialValue = false)
+
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            // Left ~42%: Quick cards (Favorites / History) + selectable Playlists list
+            LazyColumn(
+                modifier = Modifier
+                    .weight(0.42f)
+                    .fillMaxHeight(),
+                contentPadding = PaddingValues(top = 4.dp, bottom = bottomBarHeight + 20.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                item(key = "wide_playlist_quick_cards") {
+                    OtoPlaylistHeroShortcutsRow(
+                        onFavoritesClick = onFavoritesClick,
+                        onHistoryClick = onHistoryClick
+                    )
+                }
+
+                if (filteredPlaylists.isEmpty()) {
+                    item(key = "wide_playlist_empty") {
+                        OtoPlaylistsEmptyState()
+                    }
+                } else {
+                    items(
+                        items = filteredPlaylists,
+                        key = { it.id },
+                        contentType = { "wide_playlist_master_row" }
+                    ) { playlist ->
+                        val isActive = selectedPlaylist?.id == playlist.id
+                        val songs = remember(playlist.songIds, previewSongsById) {
+                            playlist.songIds.take(9).mapNotNull { previewSongsById[it] }.toImmutableList()
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(18.dp),
+                            color = if (isActive) {
+                                MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.72f)
+                            } else {
+                                Color.Transparent
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            OtoPlaylistListRow(
+                                playlist = playlist,
+                                coverSongs = songs,
+                                isSelected = if (isSelectionMode) selectedPlaylistIds.contains(playlist.id) else isActive,
+                                onClick = {
+                                    if (isSelectionMode) {
+                                        onPlaylistSelectionToggle(playlist)
+                                    } else {
+                                        selectedPlaylistId = playlist.id
+                                    }
+                                },
+                                onLongClick = { onPlaylistLongPress(playlist) },
+                                onMoreClick = { playlistForOptions = playlist }
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Right ~58%: Live selected playlist header + scrollable tracklist
+            Surface(
+                modifier = Modifier
+                    .weight(0.58f)
+                    .fillMaxHeight()
+                    .padding(bottom = bottomBarHeight + 8.dp),
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow
+            ) {
+                if (selectedPlaylist == null) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        OtoPlaylistsEmptyState()
+                    }
+                } else {
+                    val totalDurationMs = remember(selectedSongsOrdered) {
+                        selectedSongsOrdered.sumOf { it.duration }
+                    }
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 18.dp, end = 12.dp, top = 14.dp, bottom = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = selectedPlaylist.name,
+                                    style = MaterialTheme.typography.titleLarge.copy(
+                                        fontWeight = FontWeight.Bold
+                                    ),
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = pluralStringResource(
+                                        R.plurals.presentation_batch_b_songs_dot_duration,
+                                        selectedSongsOrdered.size,
+                                        selectedSongsOrdered.size,
+                                        com.lostf1sh.pixelplayeross.utils.formatDuration(totalDurationMs)
+                                    ),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+
+                            FilledTonalIconButton(
+                                onClick = { playPlaylist(selectedPlaylist, false) },
+                                enabled = selectedSongsOrdered.isNotEmpty(),
+                                shape = CircleShape,
+                                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary
+                                ),
+                                modifier = Modifier.size(40.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.PlayArrow,
+                                    contentDescription = stringResource(R.string.detail_action_play_all),
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+
+                            FilledTonalIconButton(
+                                onClick = { playPlaylist(selectedPlaylist, true) },
+                                enabled = selectedSongsOrdered.isNotEmpty(),
+                                shape = CircleShape,
+                                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                                ),
+                                modifier = Modifier.size(40.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Shuffle,
+                                    contentDescription = stringResource(R.string.shortcut_shuffle_short),
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+
+                            FilledTonalIconButton(
+                                onClick = {
+                                    navController.navigateSafely(Screen.PlaylistDetail.createRoute(selectedPlaylist.id))
+                                },
+                                shape = CircleShape,
+                                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                    contentColor = MaterialTheme.colorScheme.onSurface
+                                ),
+                                modifier = Modifier.size(40.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.MoreVert,
+                                    contentDescription = stringResource(R.string.presentation_batch_b_more_options),
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+
+                        if (selectedSongsOrdered.isEmpty()) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(24.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.presentation_batch_b_playlist_empty_title),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        } else {
+                            LazyColumn(
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(start = 10.dp, end = 10.dp, bottom = 14.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                itemsIndexed(
+                                    items = selectedSongsOrdered,
+                                    key = { index, song -> "${selectedPlaylist.id}_${song.id}_$index" }
+                                ) { index, song ->
+                                    com.lostf1sh.pixelplayeross.presentation.components.subcomps.EnhancedSongListItem(
+                                        song = song,
+                                        customShape = com.lostf1sh.pixelplayeross.presentation.utils.getSegmentedItemShape(
+                                            index,
+                                            selectedSongsOrdered.size
+                                        ),
+                                        isCurrentSong = currentPlayingSongId == song.id,
+                                        isPlaying = currentPlayingSongId == song.id && isCurrentlyPlaying,
+                                        onClick = {
+                                            playerViewModel.playSongs(
+                                                songsToPlay = selectedSongsOrdered,
+                                                startSong = song,
+                                                queueName = selectedPlaylist.name,
+                                                playlistId = selectedPlaylist.id
+                                            )
+                                        },
+                                        onMoreOptionsClick = {
+                                            navController.navigateSafely(Screen.PlaylistDetail.createRoute(selectedPlaylist.id))
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        playlistForOptions?.let { playlist ->
+            OtoPlaylistOptionsSheet(
+                playlist = playlist,
+                onDismiss = { playlistForOptions = null },
+                onPlay = { playPlaylist(playlist, false) },
+                onShuffle = { playPlaylist(playlist, true) },
+                onOpen = {
+                    navController.navigateSafely(Screen.PlaylistDetail.createRoute(playlist.id))
+                },
+                onDelete = { onDeletePlaylist(playlist) }
+            )
+        }
+        return
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         PullToRefreshBox(

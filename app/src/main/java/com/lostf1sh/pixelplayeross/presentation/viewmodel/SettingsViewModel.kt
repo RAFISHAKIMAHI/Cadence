@@ -80,6 +80,9 @@ data class SettingsUiState(
     val navBarCompactMode: Boolean = true,
     val bannerArtworkShape: com.lostf1sh.pixelplayeross.data.preferences.BannerArtworkShape =
         com.lostf1sh.pixelplayeross.data.preferences.BannerArtworkShape.DEFAULT,
+    val bannerAnimationEnabled: Boolean = true,
+    val classicPlaylistTabIcon: Boolean = false,
+    val sidebarShortcuts: Set<String> = com.lostf1sh.pixelplayeross.data.preferences.SidebarShortcutKeys.DEFAULT,
     val appIconVariant: com.lostf1sh.pixelplayeross.data.preferences.AppIconVariant =
         com.lostf1sh.pixelplayeross.data.preferences.AppIconVariant.DEFAULT,
     val carouselStyle: String = CarouselStyle.NO_PEEK,
@@ -88,7 +91,7 @@ data class SettingsUiState(
     val keepScreenAwakeWhilePlaying: Boolean = false,
     val startupAnimationEnabled: Boolean = false,
     val resumeOnHeadsetReconnect: Boolean = false,
-    val showQueueHistory: Boolean = true,
+    val showQueueHistory: Boolean = false,
     val isCrossfadeEnabled: Boolean = false,
     val smartCrossfadeEnabled: Boolean = false,
     val audioOutputMode: AudioOutputMode = AudioOutputMode.SYSTEM_DEFAULT,
@@ -117,7 +120,7 @@ data class SettingsUiState(
     val immersiveLyricsTimeout: Long = 4000L,
     val useAnimatedLyrics: Boolean = false,
     val animatedLyricsBlurEnabled: Boolean = true,
-    val animatedLyricsBlurStrength: Float = 2.5f,
+    val animatedLyricsBlurStrength: Float = 1.5f,
     val lyricsFontSizeSp: Float = DEFAULT_LYRICS_FONT_SIZE_SP,
     val lyricsWordHighlightStyle: LyricsWordHighlightStyle = LyricsWordHighlightStyle.DEFAULT,
     val lyricsDuetLayoutEnabled: Boolean = DEFAULT_LYRICS_DUET_LAYOUT_ENABLED,
@@ -131,8 +134,6 @@ data class SettingsUiState(
     // Encrypted backup password prompt state
     val pendingEncryptedBackupUri: String? = null,
     val wrongBackupPassword: Boolean = false,
-    val collagePattern: CollagePattern = CollagePattern.default,
-    val collageAutoRotate: Boolean = false,
     val minSongDuration: Int = 10000,
     val minTracksPerAlbum: Int = 1,
     val groupLocalAlbumsByTitle: Boolean = false,
@@ -274,14 +275,20 @@ class SettingsViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
-            userPreferencesRepository.collagePatternFlow.collect { pattern ->
-                _uiState.update { it.copy(collagePattern = pattern) }
+            userPreferencesRepository.bannerAnimationEnabledFlow.collect { enabled ->
+                _uiState.update { it.copy(bannerAnimationEnabled = enabled) }
             }
         }
 
         viewModelScope.launch {
-            userPreferencesRepository.collageAutoRotateFlow.collect { autoRotate ->
-                _uiState.update { it.copy(collageAutoRotate = autoRotate) }
+            userPreferencesRepository.classicPlaylistTabIconFlow.collect { enabled ->
+                _uiState.update { it.copy(classicPlaylistTabIcon = enabled) }
+            }
+        }
+
+        viewModelScope.launch {
+            userPreferencesRepository.sidebarShortcutsFlow.collect { shortcuts ->
+                _uiState.update { it.copy(sidebarShortcuts = shortcuts) }
             }
         }
 
@@ -715,15 +722,21 @@ class SettingsViewModel @Inject constructor(
         )
     }
 
-    fun setCollagePattern(pattern: CollagePattern) {
+    fun setBannerAnimationEnabled(enabled: Boolean) {
         viewModelScope.launch {
-            userPreferencesRepository.setCollagePattern(pattern)
+            userPreferencesRepository.setBannerAnimationEnabled(enabled)
         }
     }
 
-    fun setCollageAutoRotate(enabled: Boolean) {
+    fun setClassicPlaylistTabIcon(enabled: Boolean) {
         viewModelScope.launch {
-            userPreferencesRepository.setCollageAutoRotate(enabled)
+            userPreferencesRepository.setClassicPlaylistTabIcon(enabled)
+        }
+    }
+
+    fun setSidebarShortcuts(shortcuts: Set<String>) {
+        viewModelScope.launch {
+            userPreferencesRepository.setSidebarShortcuts(shortcuts)
         }
     }
 

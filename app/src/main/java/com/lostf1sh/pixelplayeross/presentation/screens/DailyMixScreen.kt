@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -101,6 +102,7 @@ fun DailyMixScreen(
     val homeMixPreviewSongs: ImmutableList<Song> by playerViewModel.homeMixPreviewSongs.collectAsStateWithLifecycle()
     val otoUiState by homeOtoViewModel.uiState.collectAsStateWithLifecycle()
     val bannerArtworkShape by playerViewModel.bannerArtworkShape.collectAsStateWithLifecycle()
+    val bannerAnimationEnabled by playerViewModel.bannerAnimationEnabled.collectAsStateWithLifecycle()
 
     val dailyMixSongs: ImmutableList<Song> = remember(
         mixType,
@@ -332,6 +334,24 @@ fun DailyMixScreen(
         )
     }
 
+    val isWideAdaptive = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsWideAdaptiveLayout()
+    val statusBarInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val onPlayAllMix: () -> Unit = {
+        if (dailyMixSongs.isNotEmpty()) {
+            playerViewModel.playSongs(dailyMixSongs, dailyMixSongs.first(), mixTitle)
+            if (isShuffleEnabled) playerViewModel.toggleShuffle()
+        }
+    }
+    val onShuffleMix: () -> Unit = {
+        if (dailyMixSongs.isNotEmpty()) {
+            playerViewModel.playSongsShuffled(
+                songsToPlay = dailyMixSongs,
+                queueName = mixTitle,
+                startAtZero = true,
+            )
+        }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -343,6 +363,51 @@ fun DailyMixScreen(
                 contentAlignment = Alignment.Center
             ) {
                 ContainedLoadingIndicator()
+            }
+        } else if (isWideAdaptive) {
+            com.lostf1sh.pixelplayeross.presentation.components.OtoDetailSplitPaneLayout(
+                title = mixTitle,
+                songs = dailyMixSongs,
+                bannerArtworkShape = bannerArtworkShape,
+                bannerAnimationEnabled = bannerAnimationEnabled,
+                actionsEnabled = dailyMixSongs.isNotEmpty(),
+                onBackClick = { navController.popBackStack() },
+                onPlayAll = onPlayAllMix,
+                onShuffle = onShuffleMix,
+                onMoreOptions = { showMixOptionsSheet = true },
+                bottomPlayerInset = MiniPlayerHeight + systemNavBarInset + 16.dp
+            ) { rightModifier ->
+                LazyColumn(
+                    state = lazyListState,
+                    modifier = rightModifier,
+                    contentPadding = PaddingValues(
+                        top = statusBarInset + 12.dp,
+                        bottom = systemNavBarInset + 16.dp
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    itemsIndexed(
+                        items = dailyMixSongs,
+                        key = { _, song -> song.id },
+                        contentType = { _, _ -> "song" }
+                    ) { index, song ->
+                        EnhancedSongListItem(
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            song = song,
+                            customShape = getSegmentedItemShape(index, dailyMixSongs.size),
+                            isCurrentSong = currentSongId == song.id,
+                            isPlaying = currentSongId == song.id && isPlaying,
+                            onClick = {
+                                playerViewModel.showAndPlaySong(song, dailyMixSongs, mixTitle, isVoluntaryPlay = false)
+                            },
+                            onSwipeToQueue = swipeToQueue?.let { { it(song) } },
+                            onMoreOptionsClick = {
+                                playerViewModel.selectSongForInfo(song)
+                                showSongInfoSheet = true
+                            }
+                        )
+                    }
+                }
             }
         } else {
             LazyColumn(
@@ -356,28 +421,16 @@ fun DailyMixScreen(
                         title = mixTitle,
                         songs = dailyMixSongs,
                         scrollState = lazyListState,
-                        bannerArtworkShape = bannerArtworkShape
+                        bannerArtworkShape = bannerArtworkShape,
+                        bannerAnimationEnabled = bannerAnimationEnabled
                     )
                 }
 
                 item(key = "play_shuffle_buttons", contentType = "action_row") {
                     OtoDetailActionRow(
                         enabled = dailyMixSongs.isNotEmpty(),
-                        onPlayAll = {
-                            if (dailyMixSongs.isNotEmpty()) {
-                                playerViewModel.playSongs(dailyMixSongs, dailyMixSongs.first(), mixTitle)
-                                if (isShuffleEnabled) playerViewModel.toggleShuffle()
-                            }
-                        },
-                        onShuffle = {
-                            if (dailyMixSongs.isNotEmpty()) {
-                                playerViewModel.playSongsShuffled(
-                                    songsToPlay = dailyMixSongs,
-                                    queueName = mixTitle,
-                                    startAtZero = true,
-                                )
-                            }
-                        },
+                        onPlayAll = onPlayAllMix,
+                        onShuffle = onShuffleMix,
                         onMoreOptions = { showMixOptionsSheet = true },
                         moreOptionsEnabled = true
                     )
@@ -407,25 +460,27 @@ fun DailyMixScreen(
             }
         }
 
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .align(Alignment.BottomCenter)
-                .height(80.dp)
-                .background(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            Color.Transparent,
-                            MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
-                            MaterialTheme.colorScheme.surface
+        if (!isWideAdaptive) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .align(Alignment.BottomCenter)
+                    .height(80.dp)
+                    .background(
+                        brush = Brush.verticalGradient(
+                            colors = listOf(
+                                Color.Transparent,
+                                MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
+                                MaterialTheme.colorScheme.surface
+                            )
                         )
                     )
-                )
-        )
+            )
 
-        OtoDetailBackButton(
-            onClick = { navController.popBackStack() },
-            modifier = Modifier.align(Alignment.TopStart)
-        )
+            OtoDetailBackButton(
+                onClick = { navController.popBackStack() },
+                modifier = Modifier.align(Alignment.TopStart)
+            )
+        }
     }
 }

@@ -55,12 +55,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.automirrored.rounded.ViewList
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.SelectAll
@@ -69,8 +72,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material.icons.rounded.ViewModule
+import androidx.compose.foundation.layout.statusBars
 import com.lostf1sh.pixelplayeross.presentation.components.ToggleSegmentButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -823,9 +828,10 @@ fun LibraryScreen(
     )
 
     val systemNavBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val statusBarInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navBarCompactMode by playerViewModel.navBarCompactMode.collectAsStateWithLifecycle()
-    val windowSizeClass = currentWindowAdaptiveInfo().windowSizeClass
-    val useNavigationRail = windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
+    val useNavigationRail = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsWideAdaptiveLayout()
+    val isCompactHeight = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsCompactHeightLandscape()
     val bottomBarHeightDp = resolveNavBarOccupiedHeight(systemNavBarInset, navBarCompactMode, useNavigationRail)
     val bottomGradientHeight = resolveMainScreenBottomGradientHeight(navBarCompactMode, useNavigationRail)
 
@@ -871,13 +877,32 @@ fun LibraryScreen(
     Scaffold(
         containerColor = headerBackgroundColor,
         topBar = {
-            Column(
-                modifier = Modifier.background(headerBackgroundColor)
-            ) {
-                TopAppBar(
-                    navigationIcon = {
+            if (useNavigationRail) {
+                // Wide adaptive 50/50 top bar: Left 50% holds full unclipped tab title + compact
+                // circular Shuffle/Add, Search & Sort buttons; Right 50% holds the top-right Mini-Player.
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(headerBackgroundColor)
+                        .padding(
+                            top = statusBarInset + com.lostf1sh.pixelplayeross.presentation.utils.ADAPTIVE_TOP_BAR_TOP_OFFSET,
+                            bottom = 6.dp
+                        )
+                        .height(com.lostf1sh.pixelplayeross.presentation.utils.ADAPTIVE_TOP_BAR_HEIGHT),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth(0.50f)
+                            .padding(start = if (showBackButton) 6.dp else 16.dp, end = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
                         if (showBackButton) {
-                            IconButton(onClick = { navController.popBackStack() }) {
+                            IconButton(
+                                onClick = { navController.popBackStack() },
+                                modifier = Modifier.size(38.dp)
+                            ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                                     contentDescription = stringResource(R.string.auth_cd_back),
@@ -885,54 +910,151 @@ fun LibraryScreen(
                                 )
                             }
                         }
-                    },
-                    title = {
+
                         Text(
-                            modifier = Modifier.padding(start = if (showBackButton) 2.dp else 6.dp),
                             text = topBarTitleText,
                             fontFamily = RoundedSans,
                             fontWeight = FontWeight.ExtraBold,
                             color = MaterialTheme.colorScheme.primary,
-                            fontSize = 34.sp,
-                            letterSpacing = 0.5.sp,
+                            fontSize = if (isCompactHeight) 25.sp else 29.sp,
+                            letterSpacing = 0.2.sp,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
                         )
-                    },
-                    actions = {
+
+                        // Compact flat circular main action button (Shuffle or + Add Playlist)
+                        if (visibleCurrentTabId != LibraryTabId.FOLDERS) {
+                            FilledTonalIconButton(
+                                onClick = {
+                                    when (visibleCurrentTabId) {
+                                        LibraryTabId.PLAYLISTS -> showPlaylistCreationTypeDialog = true
+                                        LibraryTabId.LIKED -> playerViewModel.shuffleFavoriteSongs()
+                                        LibraryTabId.ALBUMS -> playerViewModel.playRandomAlbum()
+                                        LibraryTabId.ARTISTS -> playerViewModel.shuffleRandomArtist()
+                                        LibraryTabId.GENRES -> playerViewModel.shuffleRandomGenre()
+                                        else -> playerViewModel.shuffleAllSongs()
+                                    }
+                                },
+                                shape = CircleShape,
+                                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                ),
+                                modifier = Modifier.size(40.dp)
+                            ) {
+                                Icon(
+                                    imageVector = if (visibleCurrentTabId == LibraryTabId.PLAYLISTS) {
+                                        Icons.Rounded.Add
+                                    } else {
+                                        Icons.Rounded.Shuffle
+                                    },
+                                    contentDescription = if (visibleCurrentTabId == LibraryTabId.PLAYLISTS) {
+                                        stringResource(R.string.cd_create_new_playlist)
+                                    } else {
+                                        stringResource(R.string.shortcut_shuffle_short)
+                                    },
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+
                         FilledIconButton(
                             colors = IconButtonDefaults.filledIconButtonColors(
                                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                                 contentColor = MaterialTheme.colorScheme.onSurface
                             ),
-                            onClick = {
-                                navController.navigateSafely(Screen.Search.route)
-                            }
+                            onClick = { navController.navigateSafely(Screen.Search.route) },
+                            modifier = Modifier.size(40.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Search,
-                                contentDescription = stringResource(R.string.search)
+                                contentDescription = stringResource(R.string.search),
+                                modifier = Modifier.size(20.dp)
                             )
                         }
+
                         FilledIconButton(
-                            modifier = Modifier.padding(end = 12.dp),
                             colors = IconButtonDefaults.filledIconButtonColors(
                                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                                 contentColor = MaterialTheme.colorScheme.onSurface
                             ),
-                            onClick = onOpenSidebar
+                            onClick = { playerViewModel.showSortingSheet() },
+                            modifier = Modifier.size(40.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.Menu,
-                                contentDescription = stringResource(R.string.sidebar_open)
+                                imageVector = Icons.AutoMirrored.Rounded.Sort,
+                                contentDescription = stringResource(R.string.cd_sort_options),
+                                modifier = Modifier.size(20.dp)
                             )
                         }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = Color.Transparent,
-                        scrolledContainerColor = Color.Transparent
+                    }
+                }
+            } else {
+                Column(
+                    modifier = Modifier.background(headerBackgroundColor)
+                ) {
+                    TopAppBar(
+                        navigationIcon = {
+                            if (showBackButton) {
+                                IconButton(onClick = { navController.popBackStack() }) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                        contentDescription = stringResource(R.string.auth_cd_back),
+                                        tint = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                            }
+                        },
+                        title = {
+                            Text(
+                                modifier = Modifier.padding(start = if (showBackButton) 2.dp else 6.dp),
+                                text = topBarTitleText,
+                                fontFamily = RoundedSans,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontSize = 34.sp,
+                                letterSpacing = 0.5.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        },
+                        actions = {
+                            FilledIconButton(
+                                colors = IconButtonDefaults.filledIconButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    contentColor = MaterialTheme.colorScheme.onSurface
+                                ),
+                                onClick = {
+                                    navController.navigateSafely(Screen.Search.route)
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Search,
+                                    contentDescription = stringResource(R.string.search)
+                                )
+                            }
+                            FilledIconButton(
+                                modifier = Modifier.padding(end = 12.dp),
+                                colors = IconButtonDefaults.filledIconButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    contentColor = MaterialTheme.colorScheme.onSurface
+                                ),
+                                onClick = onOpenSidebar
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Menu,
+                                    contentDescription = stringResource(R.string.sidebar_open)
+                                )
+                            }
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = Color.Transparent,
+                            scrolledContainerColor = Color.Transparent
+                        )
                     )
-                )
+                }
             }
         }
     ) { innerScaffoldPadding ->
@@ -1050,7 +1172,13 @@ fun LibraryScreen(
                             }
                         }
 
-                        if (visibleCurrentTabId != LibraryTabId.PLAYLISTS || hasSelectionInCurrentTab) {
+                        val showActionRow = if (useNavigationRail) {
+                            hasSelectionInCurrentTab ||
+                                (visibleCurrentTabId == LibraryTabId.FOLDERS && playerUiState.currentFolder != null)
+                        } else {
+                            visibleCurrentTabId != LibraryTabId.PLAYLISTS || hasSelectionInCurrentTab
+                        }
+                        if (showActionRow) {
                         AnimatedContent(
                             targetState = hasSelectionInCurrentTab,
                             label = "ActionRowModeSwitch",

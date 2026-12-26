@@ -338,21 +338,13 @@ fun FullPlayerContent(
     val placeholderColor = playerOnBaseColor.copy(alpha = 0.1f)
     val placeholderOnColor = playerOnBaseColor.copy(alpha = 0.2f)
 
-    val isLandscape =
-        LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val windowSizeClass = currentWindowAdaptiveInfo().windowSizeClass
-    val isMediumOrExpandedWidth =
-        windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
+    val isWideAdaptive =
+        com.lostf1sh.pixelplayeross.presentation.utils.rememberIsWideAdaptiveLayout()
     val isCompactHeight =
-        !windowSizeClass.isHeightAtLeastBreakpoint(WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND)
-    val screenWidthDp = LocalConfiguration.current.screenWidthDp.dp
-    val canFitTwoPanes = screenWidthDp >= 660.dp
-
-    val isFoldableTwoPane = isMediumOrExpandedWidth && !isCompactHeight && canFitTwoPanes
-    val isCompactLandscape = isLandscape && isCompactHeight
-    val useTwoPaneLayout = isFoldableTwoPane || isCompactLandscape
-
-
+        com.lostf1sh.pixelplayeross.presentation.utils.rememberIsCompactHeightLandscape()
+    val isFoldableTwoPane = isWideAdaptive
+    val isCompactLandscape = isWideAdaptive && isCompactHeight
+    val useTwoPaneLayout = isWideAdaptive
 
     val onLyricsClick = {
         if (isFoldableTwoPane) {
@@ -451,8 +443,16 @@ fun FullPlayerContent(
     }
 
     val onSongMetadataQueueClick = {
-        showSongInfoBottomSheet = true
-        onShowQueueClicked()
+        if (isFoldableTwoPane) {
+            foldableRightPane = if (foldableRightPane == FoldableRightPane.QUEUE) {
+                null
+            } else {
+                FoldableRightPane.QUEUE
+            }
+        } else {
+            showSongInfoBottomSheet = true
+            onShowQueueClicked()
+        }
     }
 
     val onSongMetadataArtistClick = {
@@ -568,7 +568,7 @@ fun FullPlayerContent(
             placeholderColor = placeholderColor,
             placeholderOnColor = placeholderOnColor,
             albumArtQuality = albumArtQuality,
-            fitCarouselToHeight = isCompactLandscape,
+            fitCarouselToHeight = isWideAdaptive,
             requestedScrollIndex = pendingCarouselIndex,
             onSongSelected = onAlbumSongSelected,
             onAlbumClick = { albumSong ->
@@ -893,88 +893,241 @@ fun FullPlayerContent(
                 .graphicsLayer { alpha = contentAlpha }
         ) {
             if (isFoldableTwoPane) {
-                FullPlayerTwoPaneFoldableContent(
-                    paddingValues = paddingValues,
-                    albumCoverSection = albumCoverSection,
-                    songMetadataSection = portraitSongMetadataSection,
-                    playerProgressSection = playerProgressSection,
-                    controlsSection = controlsSection,
-                    isRightPaneVisible = foldableRightPane != null,
-                    rightPaneContent = { rightPaneModifier ->
-                        var lastNonNullPane by remember { mutableStateOf<FoldableRightPane?>(FoldableRightPane.LYRICS) }
-                        if (foldableRightPane != null) {
-                            lastNonNullPane = foldableRightPane
-                        }
-                        val currentTargetPane = foldableRightPane ?: lastNonNullPane
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(paddingValues)
+                        .padding(
+                            horizontal = if (isCompactLandscape) 16.dp else 28.dp,
+                            vertical = if (isCompactLandscape) 6.dp else 14.dp
+                        ),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // Left 50%: Portrait top (Album Art), smoothly crossfading into Synced Lyrics or Up Next Queue
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
+                        contentAlignment = Alignment.Center
+                    ) {
                         AnimatedContent(
-                            targetState = currentTargetPane,
+                            targetState = foldableRightPane,
                             transitionSpec = {
-                                fadeIn(animationSpec = tween(180, easing = FastOutSlowInEasing))
+                                fadeIn(animationSpec = tween(220, easing = FastOutSlowInEasing))
                                     .togetherWith(
-                                        fadeOut(animationSpec = tween(140, easing = FastOutSlowInEasing))
+                                        fadeOut(animationSpec = tween(160, easing = FastOutSlowInEasing))
                                     )
                             },
-                            label = "foldableRightPaneContent"
-                        ) { targetPane ->
-                            when (targetPane) {
+                            label = "adaptiveLeftPaneContent"
+                        ) { activeOverlay ->
+                            when (activeOverlay) {
+                                null -> {
+                                    albumCoverSection(Modifier.fillMaxSize())
+                                }
                                 FoldableRightPane.QUEUE -> {
-                                    EmbeddedQueuePane(
-                                        queue = currentPlaybackQueue,
-                                        currentQueueSourceName = currentQueueSourceName,
-                                        currentSongId = song.id,
-                                        currentMediaItemIndex = currentMediaItemIndex,
-                                        isPlaying = isPlayingProvider(),
-                                        onPlaySong = onAlbumSongSelected,
-                                        onRemoveSong = { playerViewModel.removeSongFromQueue(it) },
-                                        onReorder = { from, to -> playerViewModel.reorderQueueItem(from, to) },
-                                        onSongInfoClick = onSongInfoClick,
-                                        onClose = { foldableRightPane = null },
-                                        isShuffleOn = isShuffleEnabled,
-                                        repeatMode = repeatMode,
-                                        onToggleShuffle = onShuffleToggle,
-                                        onToggleRepeat = onRepeatToggle,
-                                        playerViewModel = playerViewModel,
-                                        modifier = rightPaneModifier
-                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .clip(RoundedCornerShape(24.dp))
+                                    ) {
+                                        EmbeddedQueuePane(
+                                            queue = currentPlaybackQueue,
+                                            currentQueueSourceName = currentQueueSourceName,
+                                            currentSongId = song.id,
+                                            currentMediaItemIndex = currentMediaItemIndex,
+                                            isPlaying = isPlayingProvider(),
+                                            onPlaySong = onAlbumSongSelected,
+                                            onRemoveSong = { playerViewModel.removeSongFromQueue(it) },
+                                            onReorder = { from, to -> playerViewModel.reorderQueueItem(from, to) },
+                                            onSongInfoClick = onSongInfoClick,
+                                            onClose = { foldableRightPane = null },
+                                            isShuffleOn = isShuffleEnabled,
+                                            repeatMode = repeatMode,
+                                            onToggleShuffle = onShuffleToggle,
+                                            onToggleRepeat = onRepeatToggle,
+                                            playerViewModel = playerViewModel,
+                                            modifier = Modifier.fillMaxSize()
+                                        )
+                                    }
                                 }
                                 FoldableRightPane.LYRICS -> {
-                                    EmbeddedLyricsPane(
-                                        stablePlayerStateFlow = playerViewModel.stablePlayerState,
-                                        playbackPositionFlow = playerViewModel.currentPlaybackPosition,
-                                        lyricsSyncOffset = lyricsSyncOffset,
-                                        onLyricsSyncOffsetChange = { currentSong?.id?.let { songId -> playerViewModel.setLyricsSyncOffset(songId, it) } },
-                                        lyricsTextStyle = MaterialTheme.typography.titleLarge,
-                                        colorScheme = LocalMaterialTheme.current,
-                                        onSeekTo = { playerViewModel.seekTo(it) },
-                                        onExpand = { showLyricsSheet = true },
-                                        onClose = { foldableRightPane = null },
-                                        onSearchLyrics = { showFetchLyricsDialog = true },
-                                        onImportLyrics = { filePickerLauncher.launch(com.lostf1sh.pixelplayeross.utils.LyricsImportSecurity.pickerMimeTypes()) },
-                                        onResetLyrics = { playerViewModel.resetLyricsForCurrentSong() },
-                                        onSaveLyricsToFile = playerViewModel::saveLyricsToFile,
-                                        isShuffleEnabled = isShuffleEnabled,
-                                        repeatMode = repeatMode,
-                                        isFavoriteProvider = isFavoriteProvider,
-                                        onShuffleToggle = onShuffleToggle,
-                                        onRepeatToggle = onRepeatToggle,
-                                        onFavoriteToggle = onFavoriteToggle,
-                                        isPlayerExpanded = currentSheetState == PlayerSheetState.EXPANDED,
-                                        modifier = rightPaneModifier
-                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .clip(RoundedCornerShape(24.dp))
+                                    ) {
+                                        EmbeddedLyricsPane(
+                                            stablePlayerStateFlow = playerViewModel.stablePlayerState,
+                                            playbackPositionFlow = playerViewModel.currentPlaybackPosition,
+                                            lyricsSyncOffset = lyricsSyncOffset,
+                                            onLyricsSyncOffsetChange = {
+                                                currentSong?.id?.let { songId ->
+                                                    playerViewModel.setLyricsSyncOffset(songId, it)
+                                                }
+                                            },
+                                            lyricsTextStyle = MaterialTheme.typography.titleLarge,
+                                            colorScheme = LocalMaterialTheme.current,
+                                            onSeekTo = { playerViewModel.seekTo(it) },
+                                            onExpand = { showLyricsSheet = true },
+                                            onClose = { foldableRightPane = null },
+                                            onSearchLyrics = { showFetchLyricsDialog = true },
+                                            onImportLyrics = {
+                                                filePickerLauncher.launch(
+                                                    com.lostf1sh.pixelplayeross.utils.LyricsImportSecurity.pickerMimeTypes()
+                                                )
+                                            },
+                                            onResetLyrics = { playerViewModel.resetLyricsForCurrentSong() },
+                                            onSaveLyricsToFile = playerViewModel::saveLyricsToFile,
+                                            isShuffleEnabled = isShuffleEnabled,
+                                            repeatMode = repeatMode,
+                                            isFavoriteProvider = isFavoriteProvider,
+                                            onShuffleToggle = onShuffleToggle,
+                                            onRepeatToggle = onRepeatToggle,
+                                            onFavoriteToggle = onFavoriteToggle,
+                                            isPlayerExpanded = currentSheetState == PlayerSheetState.EXPANDED,
+                                            modifier = Modifier.fillMaxSize()
+                                        )
+                                    }
                                 }
-                                null -> Unit
                             }
                         }
                     }
-                )
-            } else if (isCompactLandscape) {
-                FullPlayerLandscapeContent(
-                    paddingValues = paddingValues,
-                    albumCoverSection = albumCoverSection,
-                    songMetadataSection = landscapeSongMetadataSection,
-                    playerProgressSection = playerProgressSection,
-                    controlsSection = controlsSection
-                )
+
+                    // Subtle vertical separator between the 50/50 halves
+                    Box(
+                        modifier = Modifier
+                            .padding(horizontal = if (isCompactLandscape) 12.dp else 20.dp)
+                            .width(1.dp)
+                            .fillMaxHeight(0.76f)
+                            .background(playerOnBaseColor.copy(alpha = 0.09f))
+                    )
+
+                    // Right 50%: Exact copy of Cadence portrait bottom half (metadata, scrubber, controls)
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .verticalScroll(rememberScrollState())
+                            .padding(
+                                horizontal = if (isCompactLandscape) 6.dp else 12.dp,
+                                vertical = if (isCompactLandscape) 4.dp else 8.dp
+                            ),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(
+                            if (isCompactLandscape) 8.dp else 14.dp,
+                            Alignment.CenterVertically
+                        )
+                    ) {
+                        if (isCompactLandscape) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(38.dp)
+                                        .clip(CircleShape)
+                                        .background(playerOnAccentColor.copy(alpha = 0.7f))
+                                        .clickable(onClick = onCollapse),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.rounded_keyboard_arrow_down_24),
+                                        contentDescription = stringResource(R.string.presentation_batch_g_player_cd_collapse),
+                                        tint = playerAccentColor,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
+
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    val bluetoothOutputName = bluetoothName?.takeIf { isBluetoothEnabled }
+                                    Box(
+                                        modifier = Modifier
+                                            .size(38.dp)
+                                            .clip(CircleShape)
+                                            .background(playerOnAccentColor.copy(alpha = 0.7f))
+                                            .clickable { showAudioOutputSheet = true },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = if (bluetoothOutputName != null) {
+                                                Icons.Rounded.Bluetooth
+                                            } else {
+                                                Icons.Rounded.Speaker
+                                            },
+                                            contentDescription = bluetoothOutputName
+                                                ?: stringResource(R.string.player_audio_output_title),
+                                            tint = playerAccentColor,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .size(38.dp)
+                                            .clip(CircleShape)
+                                            .background(playerOnAccentColor.copy(alpha = 0.7f))
+                                            .clickable { showSaveBookmarkDialog = true },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Bookmark,
+                                            contentDescription = stringResource(R.string.audio_bookmarks_cd_add),
+                                            tint = playerAccentColor,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .size(38.dp)
+                                            .clip(CircleShape)
+                                            .background(
+                                                if (foldableRightPane == FoldableRightPane.QUEUE) {
+                                                    playerAccentColor.copy(alpha = 0.9f)
+                                                } else {
+                                                    playerOnAccentColor.copy(alpha = 0.7f)
+                                                }
+                                            )
+                                            .clickable {
+                                                foldableRightPane = if (foldableRightPane == FoldableRightPane.QUEUE) {
+                                                    null
+                                                } else {
+                                                    FoldableRightPane.QUEUE
+                                                }
+                                            },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(R.drawable.rounded_queue_music_24),
+                                            contentDescription = stringResource(R.string.presentation_batch_g_player_cd_queue),
+                                            tint = if (foldableRightPane == FoldableRightPane.QUEUE) {
+                                                playerOnAccentColor
+                                            } else {
+                                                playerAccentColor
+                                            },
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Box(Modifier.align(Alignment.Start)) {
+                                portraitSongMetadataSection()
+                            }
+                            playerProgressSection()
+                        }
+
+                        controlsSection()
+                    }
+                }
             } else {
                 FullPlayerPortraitContent(
                     paddingValues = paddingValues,

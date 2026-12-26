@@ -89,8 +89,10 @@ private val BANNER_ARTWORK_TARGET_SIZE = Size(280, 280)
 fun OtoDetailBannerHeader(
     title: String,
     songs: List<Song>,
-    scrollState: LazyListState,
+    scrollState: LazyListState? = null,
     bannerArtworkShape: BannerArtworkShape,
+    bannerAnimationEnabled: Boolean = true,
+    bannerHeight: androidx.compose.ui.unit.Dp = BANNER_HEIGHT,
     modifier: Modifier = Modifier,
 ) {
     val artUris = remember(songs) {
@@ -116,16 +118,21 @@ fun OtoDetailBannerHeader(
         MaterialShapes.Circle.toShape(),
     )
 
-    val infiniteTransition = rememberInfiniteTransition(label = "OtoBannerDrift")
-    val driftProgress by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = BANNER_CYCLE_DURATION_MS, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "OtoBannerDriftProgress"
-    )
+    val driftProgress = if (bannerAnimationEnabled) {
+        val infiniteTransition = rememberInfiniteTransition(label = "OtoBannerDrift")
+        val animated by infiniteTransition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = BANNER_CYCLE_DURATION_MS, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "OtoBannerDriftProgress"
+        )
+        animated
+    } else {
+        0.5f
+    }
 
     val tileStridePx = remember(density) {
         with(density) { (BANNER_TILE_SIZE + BANNER_TILE_SPACING).toPx() }
@@ -134,7 +141,7 @@ fun OtoDetailBannerHeader(
 
     val parallaxOffset by remember(scrollState) {
         derivedStateOf {
-            if (scrollState.firstVisibleItemIndex == 0) {
+            if (scrollState != null && scrollState.firstVisibleItemIndex == 0) {
                 scrollState.firstVisibleItemScrollOffset * 0.42f
             } else {
                 0f
@@ -150,7 +157,7 @@ fun OtoDetailBannerHeader(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(BANNER_HEIGHT)
+                .height(bannerHeight)
                 .clipToBounds()
         ) {
             // Slanted animated album-art field
@@ -434,5 +441,84 @@ fun OtoDetailBackButton(
             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
             contentDescription = stringResource(R.string.auth_cd_back)
         )
+    }
+}
+
+/**
+ * Locked-in adaptive Split Detail layout for Landscape Phones and Tablets:
+ * - Left (~42%): Slanted banner -> Title & metadata -> Play all / Shuffle / More buttons ->
+ *   bottom inset reserved for the docked bottom-left Mini-Player (stack order: Buttons -> Player).
+ * - Right (~58%): 100% pure unobstructed scrollable song list from top to bottom.
+ */
+@Composable
+fun OtoDetailSplitPaneLayout(
+    title: String,
+    songs: List<Song>,
+    bannerArtworkShape: BannerArtworkShape,
+    bannerAnimationEnabled: Boolean,
+    actionsEnabled: Boolean,
+    onBackClick: () -> Unit,
+    onPlayAll: () -> Unit,
+    onShuffle: () -> Unit,
+    onMoreOptions: () -> Unit,
+    bottomPlayerInset: androidx.compose.ui.unit.Dp,
+    modifier: Modifier = Modifier,
+    moreOptionsEnabled: Boolean = true,
+    leftExtraContent: (@Composable () -> Unit)? = null,
+    rightPaneContent: @Composable (Modifier) -> Unit,
+) {
+    val isCompactHeight =
+        com.lostf1sh.pixelplayeross.presentation.utils.rememberIsCompactHeightLandscape()
+    val leftFraction = com.lostf1sh.pixelplayeross.presentation.utils.DETAIL_SPLIT_LEFT_FRACTION
+    val bannerHeight = if (isCompactHeight) 156.dp else 248.dp
+
+    Row(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.surface)
+    ) {
+        Box(
+            modifier = Modifier
+                .weight(leftFraction)
+                .fillMaxSize()
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(bottom = bottomPlayerInset)
+            ) {
+                OtoDetailBannerHeader(
+                    title = title,
+                    songs = songs,
+                    scrollState = null,
+                    bannerArtworkShape = bannerArtworkShape,
+                    bannerAnimationEnabled = bannerAnimationEnabled,
+                    bannerHeight = bannerHeight
+                )
+
+                OtoDetailActionRow(
+                    enabled = actionsEnabled,
+                    onPlayAll = onPlayAll,
+                    onShuffle = onShuffle,
+                    onMoreOptions = onMoreOptions,
+                    moreOptionsEnabled = moreOptionsEnabled
+                )
+
+                leftExtraContent?.invoke()
+            }
+
+            OtoDetailBackButton(
+                onClick = onBackClick,
+                modifier = Modifier.align(Alignment.TopStart)
+            )
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .weight(1f - leftFraction)
+        ) {
+            rightPaneContent(Modifier.fillMaxSize())
+        }
     }
 }

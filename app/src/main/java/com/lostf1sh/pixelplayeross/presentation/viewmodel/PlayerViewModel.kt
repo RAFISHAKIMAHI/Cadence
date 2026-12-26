@@ -476,6 +476,22 @@ class PlayerViewModel @Inject constructor(
                 initialValue = com.lostf1sh.pixelplayeross.data.preferences.BannerArtworkShape.DEFAULT
             )
 
+    val bannerAnimationEnabled: StateFlow<Boolean> =
+        userPreferencesRepository.bannerAnimationEnabledFlow
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = true
+            )
+
+    val classicPlaylistTabIcon: StateFlow<Boolean> =
+        userPreferencesRepository.classicPlaylistTabIconFlow
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = false
+            )
+
     val carouselStyle: StateFlow<String> = userPreferencesRepository.carouselStyleFlow
         .stateIn(
             scope = viewModelScope,

@@ -338,11 +338,15 @@ fun GenreDetailScreen(
         )
     }
 
+    val isWideAdaptive = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsWideAdaptiveLayout()
+    val bannerArtworkShape by playerViewModel.bannerArtworkShape.collectAsStateWithLifecycle()
+    val bannerAnimationEnabled by playerViewModel.bannerAnimationEnabled.collectAsStateWithLifecycle()
+
     MaterialTheme(colorScheme = genreColorScheme) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .nestedScroll(nestedScrollConnection)
+                .then(if (!isWideAdaptive) Modifier.nestedScroll(nestedScrollConnection) else Modifier)
                 .background(MaterialTheme.colorScheme.background)
         ) {
             val currentTopBarHeightDp = with(density) { topBarHeight.value.toDp() }
@@ -356,120 +360,214 @@ fun GenreDetailScreen(
                 { index -> (displayItems.getOrNull(index) as? GenreDetailListItem.SongItem)?.song }
             }
 
-            LazyColumn(
-                state = lazyListState,
-                contentPadding = PaddingValues(
-                    top = minTopBarHeight + 8.dp,
-                    start = 8.dp,
-                    end = if (showScrollBar) 24.dp else 8.dp,
-                    bottom = fabBottomPadding + 148.dp
-                ),
-                modifier = Modifier
-                    .fillMaxSize()
-                    .offset {
-                        val extraHeight = (topBarHeight.value - minTopBarHeightPx).roundToInt()
-                        IntOffset(0, extraHeight)
-                    }
-                    .dragToSelect(
-                        state = dragSelectState,
-                        listState = lazyListState,
-                        itemAt = dragSelectSongAt,
-                        itemKey = Song::id,
-                        selectedKeys = currentSelectedSongIds,
-                        onSelectionChange = onSongDragSelectionChange,
-                        // The collapsed top bar always covers this much of the list's top.
-                        topInset = minTopBarHeight,
-                        bottomInset = when {
-                            isSelectionMode -> selectionActionsOverlayHeight
-                            isMiniPlayerVisible -> systemNavBarInset + MiniPlayerHeight
-                            else -> systemNavBarInset
+            if (isWideAdaptive) {
+                com.lostf1sh.pixelplayeross.presentation.components.OtoDetailSplitPaneLayout(
+                    title = genreDisplayName,
+                    songs = uiState.sortedSongs,
+                    bannerArtworkShape = bannerArtworkShape,
+                    bannerAnimationEnabled = bannerAnimationEnabled,
+                    actionsEnabled = uiState.sortedSongs.isNotEmpty(),
+                    onBackClick = { navController.popBackStack() },
+                    onPlayAll = {
+                        if (uiState.sortedSongs.isNotEmpty()) {
+                            playerViewModel.playSongs(uiState.sortedSongs, uiState.sortedSongs.first(), genreDisplayName)
                         }
-                    )
-            ) {
-                items(
-                    items = displayItems,
-                    key = { it.key },
-                    contentType = { it::class }
-                ) { item ->
-                    when (item) {
-                        is GenreDetailListItem.ArtistHeader -> {
-                            GenreArtistHeader(item.artistName, item.artistImageUrl)
+                    },
+                    onShuffle = {
+                        if (uiState.sortedSongs.isNotEmpty()) {
+                            playerViewModel.playSongsShuffled(uiState.sortedSongs, genreShuffleLabel, startAtZero = true)
                         }
-                        is GenreDetailListItem.AlbumHeader -> {
-                            GenreAlbumHeader(
-                                album = item.album,
-                                useArtistStyle = item.useArtistStyle,
-                                onSongClick = { song ->
-                                    playerViewModel.showAndPlaySong(song, uiState.sortedSongs, genreDisplayName)
+                    },
+                    onMoreOptions = { showSortSheet = true },
+                    bottomPlayerInset = MiniPlayerHeight + systemNavBarInset + 16.dp
+                ) { rightModifier ->
+                    LazyColumn(
+                        state = lazyListState,
+                        contentPadding = PaddingValues(
+                            top = statusBarHeight + 12.dp,
+                            start = 8.dp,
+                            end = 8.dp,
+                            bottom = systemNavBarInset + 16.dp
+                        ),
+                        modifier = rightModifier
+                    ) {
+                        items(
+                            items = displayItems,
+                            key = { it.key },
+                            contentType = { it::class }
+                        ) { item ->
+                            when (item) {
+                                is GenreDetailListItem.ArtistHeader -> {
+                                    GenreArtistHeader(item.artistName, item.artistImageUrl)
                                 }
-                            )
-                        }
-                        is GenreDetailListItem.SongItem -> {
-                            GenreSongItemWrapper(
-                                item = item,
-                                stablePlayerState = stablePlayerState,
-                                onSongClick = { song ->
-                                    playerViewModel.showAndPlaySong(song, uiState.sortedSongs, genreDisplayName)
-                                },
-                                onMoreOptionsClick = { song -> showSongOptionsSheet = song },
-                                onSwipeToQueue = swipeToQueue,
-                                isSelectionMode = isSelectionMode,
-                                isSelected = item.song.id in selectedSongIds,
-                                selectionIndex = multiSelectionState.getSelectionIndex(item.song.id),
-                                onLongPress = {
-                                    onSongLongPress(item.song)
-                                    dragSelectState.onItemLongPressed(item.song)
+                                is GenreDetailListItem.AlbumHeader -> {
+                                    GenreAlbumHeader(
+                                        album = item.album,
+                                        useArtistStyle = item.useArtistStyle,
+                                        onSongClick = { song ->
+                                            playerViewModel.showAndPlaySong(song, uiState.sortedSongs, genreDisplayName)
+                                        }
+                                    )
                                 }
-                            )
-                        }
-                        is GenreDetailListItem.Spacer -> {
-                            Spacer(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(item.heightDp.dp)
-                                    .run {
-                                        if (item.useSurfaceBackground) background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.5f))
-                                        else this
+                                is GenreDetailListItem.SongItem -> {
+                                    GenreSongItemWrapper(
+                                        item = item,
+                                        stablePlayerState = stablePlayerState,
+                                        onSongClick = { song ->
+                                            playerViewModel.showAndPlaySong(song, uiState.sortedSongs, genreDisplayName)
+                                        },
+                                        onMoreOptionsClick = { song -> showSongOptionsSheet = song },
+                                        onSwipeToQueue = swipeToQueue,
+                                        isSelectionMode = isSelectionMode,
+                                        isSelected = item.song.id in selectedSongIds,
+                                        selectionIndex = multiSelectionState.getSelectionIndex(item.song.id),
+                                        onLongPress = {
+                                            onSongLongPress(item.song)
+                                            dragSelectState.onItemLongPressed(item.song)
+                                        }
+                                    )
+                                }
+                                is GenreDetailListItem.Spacer -> {
+                                    Spacer(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(item.heightDp.dp)
+                                            .run {
+                                                if (item.useSurfaceBackground) background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.5f))
+                                                else this
+                                            }
+                                    )
+                                }
+                                is GenreDetailListItem.Divider -> {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.5f))
+                                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                                    ) {
+                                        HorizontalDivider(modifier = Modifier.alpha(0.3f))
                                     }
-                            )
-                        }
-                        is GenreDetailListItem.Divider -> {
-                             Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.5f))
-                                    .padding(horizontal = 16.dp, vertical = 8.dp)
-                            ) {
-                                HorizontalDivider(modifier = Modifier.alpha(0.3f))
+                                }
                             }
                         }
                     }
                 }
-            }
-
-            if (showScrollBar) {
-                ExpressiveScrollBar(
-                    listState = lazyListState,
+            } else {
+                LazyColumn(
+                    state = lazyListState,
+                    contentPadding = PaddingValues(
+                        top = minTopBarHeight + 8.dp,
+                        start = 8.dp,
+                        end = if (showScrollBar) 24.dp else 8.dp,
+                        bottom = fabBottomPadding + 148.dp
+                    ),
                     modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .padding(
-                            top = minTopBarHeight + 12.dp,
-                            bottom = fabBottomPadding + 112.dp
-                        ),
-                    dragLabelProvider = genreFastScrollLabelProvider
+                        .fillMaxSize()
+                        .offset {
+                            val extraHeight = (topBarHeight.value - minTopBarHeightPx).roundToInt()
+                            IntOffset(0, extraHeight)
+                        }
+                        .dragToSelect(
+                            state = dragSelectState,
+                            listState = lazyListState,
+                            itemAt = dragSelectSongAt,
+                            itemKey = Song::id,
+                            selectedKeys = currentSelectedSongIds,
+                            onSelectionChange = onSongDragSelectionChange,
+                            // The collapsed top bar always covers this much of the list's top.
+                            topInset = minTopBarHeight,
+                            bottomInset = when {
+                                isSelectionMode -> selectionActionsOverlayHeight
+                                isMiniPlayerVisible -> systemNavBarInset + MiniPlayerHeight
+                                else -> systemNavBarInset
+                            }
+                        )
+                ) {
+                    items(
+                        items = displayItems,
+                        key = { it.key },
+                        contentType = { it::class }
+                    ) { item ->
+                        when (item) {
+                            is GenreDetailListItem.ArtistHeader -> {
+                                GenreArtistHeader(item.artistName, item.artistImageUrl)
+                            }
+                            is GenreDetailListItem.AlbumHeader -> {
+                                GenreAlbumHeader(
+                                    album = item.album,
+                                    useArtistStyle = item.useArtistStyle,
+                                    onSongClick = { song ->
+                                        playerViewModel.showAndPlaySong(song, uiState.sortedSongs, genreDisplayName)
+                                    }
+                                )
+                            }
+                            is GenreDetailListItem.SongItem -> {
+                                GenreSongItemWrapper(
+                                    item = item,
+                                    stablePlayerState = stablePlayerState,
+                                    onSongClick = { song ->
+                                        playerViewModel.showAndPlaySong(song, uiState.sortedSongs, genreDisplayName)
+                                    },
+                                    onMoreOptionsClick = { song -> showSongOptionsSheet = song },
+                                    onSwipeToQueue = swipeToQueue,
+                                    isSelectionMode = isSelectionMode,
+                                    isSelected = item.song.id in selectedSongIds,
+                                    selectionIndex = multiSelectionState.getSelectionIndex(item.song.id),
+                                    onLongPress = {
+                                        onSongLongPress(item.song)
+                                        dragSelectState.onItemLongPressed(item.song)
+                                    }
+                                )
+                            }
+                            is GenreDetailListItem.Spacer -> {
+                                Spacer(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(item.heightDp.dp)
+                                        .run {
+                                            if (item.useSurfaceBackground) background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.5f))
+                                            else this
+                                        }
+                                )
+                            }
+                            is GenreDetailListItem.Divider -> {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.5f))
+                                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                                ) {
+                                    HorizontalDivider(modifier = Modifier.alpha(0.3f))
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (showScrollBar) {
+                    ExpressiveScrollBar(
+                        listState = lazyListState,
+                        modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .padding(
+                                top = minTopBarHeight + 12.dp,
+                                bottom = fabBottomPadding + 112.dp
+                            ),
+                        dragLabelProvider = genreFastScrollLabelProvider
+                    )
+                }
+
+                GenreCollapsibleTopBar(
+                    title = genreDisplayName,
+                    collapseFraction = collapseFraction,
+                    headerHeight = currentTopBarHeightDp,
+                    onBackPressed = { navController.popBackStack() },
+                    startColor = startColor,
+                    contentColor = contentColor,
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    collapsedContentColor = MaterialTheme.colorScheme.onSurface
                 )
             }
-
-            GenreCollapsibleTopBar(
-                title = genreDisplayName,
-                collapseFraction = collapseFraction,
-                headerHeight = currentTopBarHeightDp,
-                onBackPressed = { navController.popBackStack() },
-                startColor = startColor,
-                contentColor = contentColor,
-                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                collapsedContentColor = MaterialTheme.colorScheme.onSurface
-            )
 
             SelectionCountPill(
                 selectedCount = selectedSongs.size,

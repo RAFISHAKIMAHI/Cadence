@@ -277,92 +277,154 @@ fun LibrarySongsTab(
                     }
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
+                        val isWideAdaptive = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsWideAdaptiveLayout()
                         val activeListState = if (songs.itemCount > 0) listState else dummyListState
-                        LazyColumn(
-                            modifier = Modifier
-                                .padding(start = 12.dp, end = animatedScrollbarInset(LocalShowScrollbar.current && (activeListState.canScrollForward || activeListState.canScrollBackward), 22.dp, 12.dp), bottom = 6.dp)
-                                .clip(SegmentedItemShapeDefaults.LibraryContainerShape)
-                                .dragToSelect(
-                                    state = dragSelectState,
-                                    listState = activeListState,
-                                    itemAt = dragSelectSongAt,
-                                    itemKey = Song::id,
-                                    selectedKeys = currentSelectedSongIds,
-                                    onSelectionChange = onSongDragSelectionChange,
-                                    bottomInset = if (hasCurrentSong) bottomBarHeight + MiniPlayerHeight else bottomBarHeight
-                                ),
-                            state = activeListState,
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                            contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + 30.dp)
-                        ) {
-
-                            items(
-                                count = songs.itemCount,
-                                key = { index -> songs.peek(index)?.id ?: index },
-                                contentType = { "song" }
-                            ) { index ->
-                                val song = songs[index]
-                                val itemShape = getSegmentedItemShape(index, songs.itemCount)
-                                
-                                if (song != null) {
-                                    val isSelected = selectedSongIds.contains(song.id)
-                                    
-                                    val rememberedOnMoreOptionsClick: (Song) -> Unit = remember(onMoreOptionsClick) {
-                                        { songFromListItem -> onMoreOptionsClick(songFromListItem) }
-                                    }
-                                    
-                                    val rememberedOnClick: () -> Unit = remember(song, isSelectionMode) {
-                                        if (isSelectionMode) {
-                                            { onSongSelectionToggle(song) }
-                                        } else {
-                                            { playerViewModel.showAndPlaySongFromLibrary(song) }
+                        if (isWideAdaptive) {
+                            val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+                            val cardShape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp)
+                            androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                                columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(2),
+                                state = gridState,
+                                modifier = Modifier
+                                    .padding(horizontal = 12.dp, vertical = 4.dp)
+                                    .fillMaxSize(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                                contentPadding = PaddingValues(bottom = bottomBarHeight + 24.dp)
+                            ) {
+                                items(
+                                    count = songs.itemCount,
+                                    key = { index -> songs.peek(index)?.id ?: index },
+                                    contentType = { "song" }
+                                ) { index ->
+                                    val song = songs[index]
+                                    if (song != null) {
+                                        val isSelected = selectedSongIds.contains(song.id)
+                                        val rememberedOnMoreOptionsClick: (Song) -> Unit = remember(onMoreOptionsClick) {
+                                            { songFromListItem -> onMoreOptionsClick(songFromListItem) }
                                         }
-                                    }
-                                    
-                                    val rememberedOnLongPress: () -> Unit = remember(song) {
-                                        {
-                                            onSongLongPress(song)
-                                            dragSelectState.onItemLongPressed(song)
+                                        val rememberedOnClick: () -> Unit = remember(song, isSelectionMode) {
+                                            if (isSelectionMode) {
+                                                { onSongSelectionToggle(song) }
+                                            } else {
+                                                { playerViewModel.showAndPlaySongFromLibrary(song) }
+                                            }
                                         }
-                                    }
+                                        val rememberedOnLongPress: () -> Unit = remember(song) {
+                                            { onSongLongPress(song) }
+                                        }
 
-                                    LibraryPlaybackAwareSongItem(
-                                        song = song,
-                                        playerViewModel = playerViewModel,
-                                        isSelected = isSelected,
-                                        isSelectionMode = isSelectionMode,
-                                        selectionIndex = if (isSelectionMode) getSelectionIndex(song.id) else null,
-                                        customShape = itemShape,
-                                        onLongPress = rememberedOnLongPress,
-                                        onMoreOptionsClick = rememberedOnMoreOptionsClick,
-                                        onClick = rememberedOnClick
-                                    )
-                                } else {
-                                     EnhancedSongListItem(
-                                        song = Song.emptySong(),
-                                        isPlaying = false,
-                                        isLoading = true,
-                                        customShape = itemShape,
-                                        isCurrentSong = false,
-                                        onMoreOptionsClick = {},
-                                        onClick = {}
-                                     )
+                                        LibraryPlaybackAwareSongItem(
+                                            song = song,
+                                            playerViewModel = playerViewModel,
+                                            isSelected = isSelected,
+                                            isSelectionMode = isSelectionMode,
+                                            selectionIndex = if (isSelectionMode) getSelectionIndex(song.id) else null,
+                                            customShape = cardShape,
+                                            onLongPress = rememberedOnLongPress,
+                                            onMoreOptionsClick = rememberedOnMoreOptionsClick,
+                                            onClick = rememberedOnClick
+                                        )
+                                    } else {
+                                        EnhancedSongListItem(
+                                            song = Song.emptySong(),
+                                            isPlaying = false,
+                                            isLoading = true,
+                                            customShape = cardShape,
+                                            isCurrentSong = false,
+                                            onMoreOptionsClick = {},
+                                            onClick = {}
+                                        )
+                                    }
                                 }
                             }
-                        }
-                        
-                        val bottomPadding = if (hasCurrentSong)
-                            bottomBarHeight + MiniPlayerHeight + 16.dp 
-                        else 
-                            bottomBarHeight + 16.dp
+                        } else {
+                            LazyColumn(
+                                modifier = Modifier
+                                    .padding(start = 12.dp, end = animatedScrollbarInset(LocalShowScrollbar.current && (activeListState.canScrollForward || activeListState.canScrollBackward), 22.dp, 12.dp), bottom = 6.dp)
+                                    .clip(SegmentedItemShapeDefaults.LibraryContainerShape)
+                                    .dragToSelect(
+                                        state = dragSelectState,
+                                        listState = activeListState,
+                                        itemAt = dragSelectSongAt,
+                                        itemKey = Song::id,
+                                        selectedKeys = currentSelectedSongIds,
+                                        onSelectionChange = onSongDragSelectionChange,
+                                        bottomInset = if (hasCurrentSong) bottomBarHeight + MiniPlayerHeight else bottomBarHeight
+                                    ),
+                                state = activeListState,
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                                contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + 30.dp)
+                            ) {
 
-                        ExpressiveScrollBar(
-                            modifier = Modifier
-                                .align(Alignment.CenterEnd)
-                                .padding(end = 4.dp, top = 16.dp, bottom = bottomPadding),
-                            listState = activeListState,
-                            dragLabelProvider = songFastScrollLabelProvider
-                        )
+                                items(
+                                    count = songs.itemCount,
+                                    key = { index -> songs.peek(index)?.id ?: index },
+                                    contentType = { "song" }
+                                ) { index ->
+                                    val song = songs[index]
+                                    val itemShape = getSegmentedItemShape(index, songs.itemCount)
+                                    
+                                    if (song != null) {
+                                        val isSelected = selectedSongIds.contains(song.id)
+                                        
+                                        val rememberedOnMoreOptionsClick: (Song) -> Unit = remember(onMoreOptionsClick) {
+                                            { songFromListItem -> onMoreOptionsClick(songFromListItem) }
+                                        }
+                                        
+                                        val rememberedOnClick: () -> Unit = remember(song, isSelectionMode) {
+                                            if (isSelectionMode) {
+                                                { onSongSelectionToggle(song) }
+                                            } else {
+                                                { playerViewModel.showAndPlaySongFromLibrary(song) }
+                                            }
+                                        }
+                                        
+                                        val rememberedOnLongPress: () -> Unit = remember(song) {
+                                            {
+                                                onSongLongPress(song)
+                                                dragSelectState.onItemLongPressed(song)
+                                            }
+                                        }
+
+                                        LibraryPlaybackAwareSongItem(
+                                            song = song,
+                                            playerViewModel = playerViewModel,
+                                            isSelected = isSelected,
+                                            isSelectionMode = isSelectionMode,
+                                            selectionIndex = if (isSelectionMode) getSelectionIndex(song.id) else null,
+                                            customShape = itemShape,
+                                            onLongPress = rememberedOnLongPress,
+                                            onMoreOptionsClick = rememberedOnMoreOptionsClick,
+                                            onClick = rememberedOnClick
+                                        )
+                                    } else {
+                                         EnhancedSongListItem(
+                                            song = Song.emptySong(),
+                                            isPlaying = false,
+                                            isLoading = true,
+                                            customShape = itemShape,
+                                            isCurrentSong = false,
+                                            onMoreOptionsClick = {},
+                                            onClick = {}
+                                         )
+                                    }
+                                }
+                            }
+                            
+                            val bottomPadding = if (hasCurrentSong)
+                                bottomBarHeight + MiniPlayerHeight + 16.dp 
+                            else 
+                                bottomBarHeight + 16.dp
+
+                            ExpressiveScrollBar(
+                                modifier = Modifier
+                                    .align(Alignment.CenterEnd)
+                                    .padding(end = 4.dp, top = 16.dp, bottom = bottomPadding),
+                                listState = activeListState,
+                                dragLabelProvider = songFastScrollLabelProvider
+                            )
+                        }
                     }
                 }
             }

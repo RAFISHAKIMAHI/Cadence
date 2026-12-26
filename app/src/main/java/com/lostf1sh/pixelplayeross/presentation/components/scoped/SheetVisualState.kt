@@ -195,12 +195,12 @@ internal fun rememberSheetVisualState(
     }
 
     val actualCollapsedStateHorizontalPaddingStart =
-        if (navBarStyle == NavBarStyle.FULL_WIDTH) 14.dp else collapsedStateHorizontalPaddingStart
+        if (!isNavBarHidden && navBarStyle == NavBarStyle.FULL_WIDTH) 14.dp else collapsedStateHorizontalPaddingStart
     val collapsedStateHorizontalPaddingStartPx = remember(actualCollapsedStateHorizontalPaddingStart, density) {
         with(density) { actualCollapsedStateHorizontalPaddingStart.toPx() }
     }
     val actualCollapsedStateHorizontalPaddingEnd =
-        if (navBarStyle == NavBarStyle.FULL_WIDTH) 14.dp else collapsedStateHorizontalPaddingEnd
+        if (!isNavBarHidden && navBarStyle == NavBarStyle.FULL_WIDTH) 14.dp else collapsedStateHorizontalPaddingEnd
     val collapsedStateHorizontalPaddingEndPx = remember(actualCollapsedStateHorizontalPaddingEnd, density) {
         with(density) { actualCollapsedStateHorizontalPaddingEnd.toPx() }
     }

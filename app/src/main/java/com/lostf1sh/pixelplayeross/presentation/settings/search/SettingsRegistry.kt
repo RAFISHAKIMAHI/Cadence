@@ -17,8 +17,9 @@ object SettingsRegistry {
                 subtitleRes = R.string.setcat_excluded_directories_subtitle,
                 category = SettingsCategory.LIBRARY,
                 subscreenRoute = Screen.ExcludedDirectories.route,
-                type = SettingType.NAVIGABLE_CARD,
-                keywordsStatic = listOf("folder", "ignore", "exclude", "blacklist", "directories", "hidden")
+                type = SettingType.ACTION,
+                keywordsStatic = listOf("folder", "ignore", "exclude", "blacklist", "directories", "hidden"),
+                onAction = { it.navigateSafely(Screen.ExcludedDirectories.route) }
             ),
             SettingSpec(
                 id = "library_artists",
@@ -185,7 +186,7 @@ object SettingsRegistry {
                 category = SettingsCategory.LIBRARY,
                 subscreenRoute = Screen.SettingsCategory.createRoute("library"),
                 type = SettingType.ACTION,
-                keywordsStatic = listOf("smart mix", "mix", "history", "clear", "recent requests", "historial", "borrar")
+                keywordsStatic = listOf("smart mix", "mix", "history", "clear", "recent requests")
             ),
             SettingSpec(
                 id = "library_auto_scan_lrc",
@@ -317,6 +318,38 @@ object SettingsRegistry {
                 onToggle = { viewModel, checked -> viewModel.setAnimatedLyricsBlurEnabled(checked) }
             ),
             SettingSpec(
+                id = "lyrics_blur_strength",
+                itemKey = "item_lyrics_blur_strength",
+                titleRes = R.string.presentation_batch_f_exp_blur_strength,
+                subtitleRes = R.string.presentation_batch_f_exp_blur_strength_subtitle,
+                category = SettingsCategory.PLAYBACK,
+                subscreenRoute = Screen.LyricsSettings.createRoute(),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("blur strength", "blur radius", "lyrics blur", "intensity")
+            ),
+            SettingSpec(
+                id = "appearance_immersive_lyrics",
+                itemKey = "item_appearance_immersive_lyrics",
+                titleRes = R.string.setcat_immersive_lyrics_title,
+                subtitleRes = R.string.setcat_immersive_lyrics_subtitle,
+                category = SettingsCategory.PLAYBACK,
+                subscreenRoute = Screen.LyricsSettings.createRoute(),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("immersive", "lyrics", "fullscreen", "auto hide", "controls"),
+                getValue = { it.immersiveLyricsEnabled },
+                onToggle = { viewModel, checked -> viewModel.setImmersiveLyricsEnabled(checked) }
+            ),
+            SettingSpec(
+                id = "appearance_lyrics_auto_hide_delay",
+                itemKey = "item_appearance_lyrics_auto_hide_delay",
+                titleRes = R.string.setcat_auto_hide_delay_label,
+                subtitleRes = R.string.setcat_auto_hide_delay_desc,
+                category = SettingsCategory.PLAYBACK,
+                subscreenRoute = Screen.LyricsSettings.createRoute(),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("auto hide", "delay", "timeout", "lyrics", "controls")
+            ),
+            SettingSpec(
                 id = "lyrics_source_priority",
                 itemKey = "item_lyrics_source_priority",
                 titleRes = R.string.setcat_lyrics_source_priority_label,
@@ -358,14 +391,15 @@ object SettingsRegistry {
                 subtitleRes = R.string.cloud_downloads_settings_subtitle,
                 category = SettingsCategory.LIBRARY,
                 subscreenRoute = Screen.CloudDownloads.route,
-                type = SettingType.NAVIGABLE_CARD,
-                keywordsStatic = listOf("downloads", "offline", "cloud", "storage", "navidrome", "jellyfin")
+                type = SettingType.ACTION,
+                keywordsStatic = listOf("downloads", "offline", "cloud", "storage", "navidrome", "jellyfin"),
+                onAction = { it.navigateSafely(Screen.CloudDownloads.route) }
             ),
             SettingSpec(
                 id = "accounts_listenbrainz",
                 itemKey = "item_accounts_listenbrainz",
                 titleRes = R.string.accounts_listenbrainz_title,
-                subtitleStatic = "Scrobble your listens to ListenBrainz",
+                subtitleRes = R.string.accounts_listenbrainz_subtitle,
                 category = SettingsCategory.LIBRARY,
                 subscreenRoute = Screen.Accounts.createRoute(),
                 type = SettingType.NAVIGABLE_CARD,
@@ -402,6 +436,16 @@ object SettingsRegistry {
                 subscreenRoute = Screen.SettingsCategory.createRoute("appearance"),
                 type = SettingType.NAVIGABLE_CARD,
                 keywordsStatic = listOf("amoled", "black", "oled", "true black", "dark", "theme", "preset")
+            ),
+            SettingSpec(
+                id = "appearance_app_icon",
+                itemKey = "item_appearance_app_icon",
+                titleRes = R.string.setcat_app_icon_label,
+                subtitleRes = R.string.setcat_app_icon_desc,
+                category = SettingsCategory.APPEARANCE,
+                subscreenRoute = Screen.SettingsCategory.createRoute("appearance"),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("app icon", "launcher icon", "icon", "green", "mint", "variant", "color")
             ),
             SettingSpec(
                 id = "appearance_system_font",
@@ -452,16 +496,6 @@ object SettingsRegistry {
                 keywordsStatic = listOf("corners", "shape", "rounded", "squircle", "performance")
             ),
             SettingSpec(
-                id = "appearance_home_screen",
-                itemKey = "item_appearance_home_screen",
-                titleRes = R.string.home_custom_sheet_title,
-                subtitleRes = R.string.home_custom_settings_subtitle,
-                category = SettingsCategory.APPEARANCE,
-                subscreenRoute = Screen.SettingsCategory.createRoute("appearance"),
-                type = SettingType.NAVIGABLE_CARD,
-                keywordsStatic = listOf("home", "sections", "reorder", "sort", "hide", "recently added", "mixes")
-            ),
-            SettingSpec(
                 id = "appearance_player_theme",
                 itemKey = "item_appearance_player_theme",
                 titleRes = R.string.setcat_player_theme_label,
@@ -490,7 +524,7 @@ object SettingsRegistry {
                 category = SettingsCategory.APPEARANCE,
                 subscreenRoute = Screen.PaletteStyle.createRoute(),
                 type = SettingType.NAVIGABLE_CARD,
-                keywordsStatic = listOf("palette", "color", "monet", "material you", "accent", "album colors")
+                keywordsStatic = listOf("palette", "color", "monet", "material you", "accent", "album colors", "accuracy")
             ),
             SettingSpec(
                 id = "appearance_carousel_style",
@@ -503,26 +537,56 @@ object SettingsRegistry {
                 keywordsStatic = listOf("carousel", "peek", "album covers", "swipe")
             ),
             SettingSpec(
-                id = "appearance_collage_pattern",
-                itemKey = "item_appearance_collage_pattern",
-                titleRes = R.string.setcat_collage_pattern_label,
-                subtitleRes = R.string.setcat_collage_pattern_desc,
+                id = "appearance_home_screen",
+                itemKey = "item_appearance_home_screen",
+                titleRes = R.string.home_custom_sheet_title,
+                subtitleRes = R.string.home_custom_settings_subtitle,
                 category = SettingsCategory.APPEARANCE,
                 subscreenRoute = Screen.SettingsCategory.createRoute("appearance"),
                 type = SettingType.NAVIGABLE_CARD,
-                keywordsStatic = listOf("collage", "home", "your mix", "pattern", "grid")
+                keywordsStatic = listOf("home", "sections", "reorder", "sort", "hide", "recently added", "mixes")
             ),
             SettingSpec(
-                id = "appearance_collage_auto_rotate",
-                itemKey = "item_appearance_collage_auto_rotate",
-                titleRes = R.string.setcat_auto_rotate_patterns_title,
-                subtitleRes = R.string.setcat_auto_rotate_patterns_subtitle,
+                id = "appearance_banner_artwork_shape",
+                itemKey = "item_appearance_banner_artwork_shape",
+                titleRes = R.string.setcat_banner_artwork_shape_label,
+                subtitleRes = R.string.setcat_banner_artwork_shape_desc,
+                category = SettingsCategory.APPEARANCE,
+                subscreenRoute = Screen.SettingsCategory.createRoute("appearance"),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("banner", "shape", "expressive", "material 3", "rounded", "squares", "playlist", "favorites", "mix")
+            ),
+            SettingSpec(
+                id = "appearance_banner_animation",
+                itemKey = "item_appearance_banner_animation",
+                titleRes = R.string.setcat_banner_animation_title,
+                subtitleRes = R.string.setcat_banner_animation_subtitle,
                 category = SettingsCategory.APPEARANCE,
                 subscreenRoute = Screen.SettingsCategory.createRoute("appearance"),
                 type = SettingType.SWITCH,
-                keywordsStatic = listOf("rotate", "collage", "cycle", "shuffle patterns"),
-                getValue = { it.collageAutoRotate },
-                onToggle = { viewModel, checked -> viewModel.setCollageAutoRotate(checked) }
+                keywordsStatic = listOf("banner", "drift", "animation", "motion", "playlist", "favorites", "mix", "mosaic"),
+                getValue = { it.bannerAnimationEnabled },
+                onToggle = { viewModel, checked -> viewModel.setBannerAnimationEnabled(checked) }
+            ),
+            SettingSpec(
+                id = "appearance_tab_bar",
+                itemKey = "item_appearance_tab_bar",
+                titleRes = R.string.tab_bar_sheet_title,
+                subtitleRes = R.string.tab_bar_settings_subtitle,
+                category = SettingsCategory.APPEARANCE,
+                subscreenRoute = Screen.SettingsCategory.createRoute("appearance"),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("tabs", "tab bar", "pin", "pinned", "bottom bar", "reorder", "folders", "albums", "artists", "genres")
+            ),
+            SettingSpec(
+                id = "appearance_sidebar_shortcuts",
+                itemKey = "item_appearance_sidebar_shortcuts",
+                titleRes = R.string.setcat_sidebar_shortcuts_title,
+                subtitleRes = R.string.setcat_sidebar_shortcuts_subtitle,
+                category = SettingsCategory.APPEARANCE,
+                subscreenRoute = Screen.SettingsCategory.createRoute("appearance"),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("sidebar", "drawer", "shortcuts", "menu", "equalizer", "bookmarks", "stats")
             ),
             SettingSpec(
                 id = "appearance_navbar_style",
@@ -555,49 +619,6 @@ object SettingsRegistry {
                 subscreenRoute = Screen.NavBarCrRad.createRoute(),
                 type = SettingType.NAVIGABLE_CARD,
                 keywordsStatic = listOf("corner radius", "rounded", "navbar", "roundness")
-            ),
-            SettingSpec(
-                id = "appearance_banner_artwork_shape",
-                itemKey = "item_appearance_banner_artwork_shape",
-                titleRes = R.string.setcat_banner_artwork_shape_label,
-                subtitleRes = R.string.setcat_banner_artwork_shape_desc,
-                category = SettingsCategory.APPEARANCE,
-                subscreenRoute = Screen.SettingsCategory.createRoute("appearance"),
-                type = SettingType.NAVIGABLE_CARD,
-                keywordsStatic = listOf("banner", "shape", "expressive", "material 3", "rounded", "squares", "playlist", "favorites", "mix")
-            ),
-            SettingSpec(
-                id = "appearance_app_icon",
-                itemKey = "item_appearance_app_icon",
-                titleRes = R.string.setcat_app_icon_label,
-                subtitleRes = R.string.setcat_app_icon_desc,
-                category = SettingsCategory.APPEARANCE,
-                subscreenRoute = Screen.SettingsCategory.createRoute("appearance"),
-                type = SettingType.NAVIGABLE_CARD,
-                keywordsStatic = listOf("app icon", "launcher icon", "icon", "green", "mint", "variant", "color")
-            ),
-            SettingSpec(
-                id = "appearance_immersive_lyrics",
-                itemKey = "item_appearance_immersive_lyrics",
-                titleRes = R.string.setcat_immersive_lyrics_title,
-                subtitleRes = R.string.setcat_immersive_lyrics_subtitle,
-                category = SettingsCategory.APPEARANCE,
-                subscreenRoute = Screen.SettingsCategory.createRoute("appearance"),
-                type = SettingType.SWITCH,
-                keywordsStatic = listOf("immersive", "lyrics", "fullscreen", "auto hide", "controls"),
-                getValue = { it.immersiveLyricsEnabled },
-                onToggle = { viewModel, checked -> viewModel.setImmersiveLyricsEnabled(checked) }
-            ),
-            // Shown only while immersive lyrics is on.
-            SettingSpec(
-                id = "appearance_lyrics_auto_hide_delay",
-                itemKey = "item_appearance_lyrics_auto_hide_delay",
-                titleRes = R.string.setcat_auto_hide_delay_label,
-                subtitleRes = R.string.setcat_auto_hide_delay_desc,
-                category = SettingsCategory.APPEARANCE,
-                subscreenRoute = Screen.SettingsCategory.createRoute("appearance"),
-                type = SettingType.NAVIGABLE_CARD,
-                keywordsStatic = listOf("auto hide", "delay", "timeout", "lyrics", "controls")
             ),
             SettingSpec(
                 id = "appearance_default_tab",
@@ -904,7 +925,19 @@ object SettingsRegistry {
                 category = SettingsCategory.DEVELOPER,
                 subscreenRoute = Screen.Experimental.createRoute(),
                 type = SettingType.NAVIGABLE_CARD,
-                keywordsStatic = listOf("experimental", "labs", "tweaks", "beta")
+                keywordsStatic = listOf("experimental", "labs", "tweaks", "beta", "animated lyrics", "album art resolution", "quality")
+            ),
+            SettingSpec(
+                id = "developer_classic_playlist_icon",
+                itemKey = "item_developer_classic_playlist_icon",
+                titleRes = R.string.setcat_classic_playlist_icon_title,
+                subtitleRes = R.string.setcat_classic_playlist_icon_subtitle,
+                category = SettingsCategory.DEVELOPER,
+                subscreenRoute = Screen.SettingsCategory.createRoute("developer"),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("playlist", "icon", "classic", "single note", "beamed", "tab"),
+                getValue = { it.classicPlaylistTabIcon },
+                onToggle = { viewModel, checked -> viewModel.setClassicPlaylistTabIcon(checked) }
             ),
             SettingSpec(
                 id = "developer_daily_mix",
@@ -996,9 +1029,10 @@ object SettingsRegistry {
                 titleRes = R.string.setcat_about_pixelplayer_title,
                 subtitleRes = R.string.setcat_about_pixelplayer_subtitle,
                 category = SettingsCategory.ABOUT,
-                subscreenRoute = Screen.SettingsCategory.createRoute("about"),
-                type = SettingType.NAVIGABLE_CARD,
-                keywordsStatic = listOf("version", "credits", "about", "info", "app")
+                subscreenRoute = Screen.About.route,
+                type = SettingType.ACTION,
+                keywordsStatic = listOf("version", "credits", "about", "info", "app"),
+                onAction = { it.navigateSafely(Screen.About.route) }
             ),
             SettingSpec(
                 id = "about_licenses",
@@ -1007,8 +1041,9 @@ object SettingsRegistry {
                 subtitleRes = R.string.about_licenses_subtitle,
                 category = SettingsCategory.ABOUT,
                 subscreenRoute = Screen.Licenses.route,
-                type = SettingType.NAVIGABLE_CARD,
-                keywordsStatic = listOf("licenses", "open source", "third party", "notices", "attribution", "fonts")
+                type = SettingType.ACTION,
+                keywordsStatic = listOf("licenses", "open source", "third party", "notices", "attribution", "fonts"),
+                onAction = { it.navigateSafely(Screen.Licenses.route) }
             )
         )
     }
