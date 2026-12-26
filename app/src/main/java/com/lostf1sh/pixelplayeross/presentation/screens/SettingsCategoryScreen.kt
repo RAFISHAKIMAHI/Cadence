@@ -944,6 +944,22 @@ fun SettingsCategoryScreen(
                                     leadingIcon = { Icon(Icons.Outlined.Style, null, tint = MaterialTheme.colorScheme.secondary) },
                                     modifier = Modifier.settingHighlight("item_appearance_banner_artwork_shape", highlightKey)
                                 )
+                                ThemeSelectorItem(
+                                    label = stringResource(R.string.setcat_app_icon_label),
+                                    description = stringResource(R.string.setcat_app_icon_desc),
+                                    options = mapOf(
+                                        com.lostf1sh.pixelplayeross.data.preferences.AppIconVariant.GREEN.storageKey to stringResource(R.string.setcat_app_icon_green),
+                                        com.lostf1sh.pixelplayeross.data.preferences.AppIconVariant.SOFT_MINT.storageKey to stringResource(R.string.setcat_app_icon_soft_mint)
+                                    ),
+                                    selectedKey = uiState.appIconVariant.storageKey,
+                                    onSelectionChanged = { key ->
+                                        settingsViewModel.setAppIconVariant(
+                                            com.lostf1sh.pixelplayeross.data.preferences.AppIconVariant.fromStorageKey(key)
+                                        )
+                                    },
+                                    leadingIcon = { Icon(Icons.Outlined.Style, null, tint = MaterialTheme.colorScheme.secondary) },
+                                    modifier = Modifier.settingHighlight("item_appearance_app_icon", highlightKey)
+                                )
                             }
 
                             SettingsSubsection(title = stringResource(R.string.setcat_lyrics_screen)) {

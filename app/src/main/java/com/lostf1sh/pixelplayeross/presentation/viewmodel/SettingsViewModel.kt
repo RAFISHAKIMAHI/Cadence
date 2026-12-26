@@ -80,6 +80,8 @@ data class SettingsUiState(
     val navBarCompactMode: Boolean = true,
     val bannerArtworkShape: com.lostf1sh.pixelplayeross.data.preferences.BannerArtworkShape =
         com.lostf1sh.pixelplayeross.data.preferences.BannerArtworkShape.DEFAULT,
+    val appIconVariant: com.lostf1sh.pixelplayeross.data.preferences.AppIconVariant =
+        com.lostf1sh.pixelplayeross.data.preferences.AppIconVariant.DEFAULT,
     val carouselStyle: String = CarouselStyle.NO_PEEK,
     val launchTab: String = LaunchTab.HOME,
     val keepPlayingInBackground: Boolean = true,
@@ -446,6 +448,12 @@ class SettingsViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
+            userPreferencesRepository.appIconVariantFlow.collect { variant ->
+                _uiState.update { it.copy(appIconVariant = variant) }
+            }
+        }
+
+        viewModelScope.launch {
             userPreferencesRepository.fullPlayerLoadingTweaksFlow.collect { tweaks ->
                 _uiState.update { it.copy(fullPlayerLoadingTweaks = tweaks) }
             }
@@ -783,6 +791,13 @@ class SettingsViewModel @Inject constructor(
     fun setBannerArtworkShape(shape: com.lostf1sh.pixelplayeross.data.preferences.BannerArtworkShape) {
         viewModelScope.launch {
             userPreferencesRepository.setBannerArtworkShape(shape)
+        }
+    }
+
+    fun setAppIconVariant(variant: com.lostf1sh.pixelplayeross.data.preferences.AppIconVariant) {
+        com.lostf1sh.pixelplayeross.data.preferences.AppIconVariant.apply(context, variant)
+        viewModelScope.launch {
+            userPreferencesRepository.setAppIconVariant(variant)
         }
     }
 

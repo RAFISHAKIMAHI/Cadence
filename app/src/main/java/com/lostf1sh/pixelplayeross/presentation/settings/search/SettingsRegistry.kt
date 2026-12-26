@@ -567,6 +567,16 @@ object SettingsRegistry {
                 keywordsStatic = listOf("banner", "shape", "expressive", "material 3", "rounded", "squares", "playlist", "favorites", "mix")
             ),
             SettingSpec(
+                id = "appearance_app_icon",
+                itemKey = "item_appearance_app_icon",
+                titleRes = R.string.setcat_app_icon_label,
+                subtitleRes = R.string.setcat_app_icon_desc,
+                category = SettingsCategory.APPEARANCE,
+                subscreenRoute = Screen.SettingsCategory.createRoute("appearance"),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("app icon", "launcher icon", "icon", "green", "mint", "variant", "color")
+            ),
+            SettingSpec(
                 id = "appearance_immersive_lyrics",
                 itemKey = "item_appearance_immersive_lyrics",
                 titleRes = R.string.setcat_immersive_lyrics_title,
