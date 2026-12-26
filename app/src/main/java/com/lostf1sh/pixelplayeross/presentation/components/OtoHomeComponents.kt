@@ -39,6 +39,7 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -103,13 +104,16 @@ fun OtoHomeSearchBar(
     onMenuClick: () -> Unit,
     onSearchClick: () -> Unit,
     onAudioOutputClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    showMenuButton: Boolean = true,
+    horizontalPadding: Dp = 16.dp,
+    barHeight: Dp = 54.dp
 ) {
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .height(54.dp)
+            .padding(horizontal = horizontalPadding)
+            .height(barHeight)
             .clip(CircleShape)
             .clickable(onClick = onSearchClick),
         shape = CircleShape,
@@ -122,12 +126,23 @@ fun OtoHomeSearchBar(
                 .padding(horizontal = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = onMenuClick) {
+            if (showMenuButton) {
+                IconButton(onClick = onMenuClick) {
+                    Icon(
+                        imageVector = Icons.Rounded.Menu,
+                        contentDescription = stringResource(R.string.sidebar_open),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            } else {
+                Spacer(modifier = Modifier.width(10.dp))
                 Icon(
-                    imageVector = Icons.Rounded.Menu,
-                    contentDescription = stringResource(R.string.sidebar_open),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    imageVector = Icons.Rounded.Search,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(22.dp)
                 )
+                Spacer(modifier = Modifier.width(6.dp))
             }
             Text(
                 text = stringResource(R.string.home_oto_search_placeholder),
@@ -151,9 +166,11 @@ fun OtoHomeSearchBar(
 }
 
 /**
- * Four tinted circular quick-action shortcuts matching Oto Music:
+ * Four tinted quick-action shortcuts matching Oto Music:
  * History, Favorites, Most played, and Shuffle.
+ * Uses compact horizontal chips when [compactChips] is true (landscape phone & tablet).
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun OtoQuickActionsRow(
     onHistoryClick: () -> Unit,
@@ -161,7 +178,8 @@ fun OtoQuickActionsRow(
     onMostPlayedClick: () -> Unit,
     onMostPlayedLongClick: () -> Unit,
     onShuffleClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    compactChips: Boolean = false
 ) {
     val isDark = LocalPixelPlayerDarkTheme.current
 
@@ -176,6 +194,50 @@ fun OtoQuickActionsRow(
 
     val shuffleBg = if (isDark) Color(0xFF0F4636) else Color(0xFFD2F5E7)
     val shuffleIcon = if (isDark) Color(0xFF69F0AE) else Color(0xFF0B6B4F)
+
+    if (compactChips) {
+        Row(
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            OtoQuickActionCompactChip(
+                label = stringResource(R.string.home_oto_action_history),
+                icon = Icons.Rounded.History,
+                containerColor = historyBg,
+                iconTint = historyIcon,
+                onClick = onHistoryClick,
+                modifier = Modifier.weight(1f)
+            )
+            OtoQuickActionCompactChip(
+                label = stringResource(R.string.home_oto_action_favorites),
+                icon = Icons.Rounded.FavoriteBorder,
+                containerColor = favoritesBg,
+                iconTint = favoritesIcon,
+                onClick = onFavoritesClick,
+                modifier = Modifier.weight(1f)
+            )
+            OtoQuickActionCompactChip(
+                label = stringResource(R.string.home_oto_action_most_played),
+                icon = Icons.AutoMirrored.Rounded.TrendingUp,
+                containerColor = mostPlayedBg,
+                iconTint = mostPlayedIcon,
+                onClick = onMostPlayedClick,
+                onLongClick = onMostPlayedLongClick,
+                modifier = Modifier.weight(1f)
+            )
+            OtoQuickActionCompactChip(
+                label = stringResource(R.string.home_oto_action_shuffle),
+                icon = Icons.Rounded.Shuffle,
+                containerColor = shuffleBg,
+                iconTint = shuffleIcon,
+                onClick = onShuffleClick,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        return
+    }
 
     Row(
         modifier = modifier
@@ -216,6 +278,53 @@ fun OtoQuickActionsRow(
             onClick = onShuffleClick,
             modifier = Modifier.weight(1f)
         )
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun OtoQuickActionCompactChip(
+    label: String,
+    icon: ImageVector,
+    containerColor: Color,
+    iconTint: Color,
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier
+            .height(44.dp)
+            .clip(CircleShape)
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onLongClick
+            ),
+        shape = CircleShape,
+        color = containerColor
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = iconTint,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                color = iconTint,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }
 

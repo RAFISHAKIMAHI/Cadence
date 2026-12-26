@@ -244,8 +244,8 @@ fun HomeScreen(
 
     val bottomPadding = if (currentSong != null) MiniPlayerHeight else 0.dp
     val navBarCompactMode by playerViewModel.navBarCompactMode.collectAsStateWithLifecycle()
-    val windowSizeClass = currentWindowAdaptiveInfo().windowSizeClass
-    val useNavigationRail = windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
+    val useNavigationRail = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsWideAdaptiveLayout()
+    val effectiveBottomPadding = if (useNavigationRail) 0.dp else bottomPadding
     val bottomGradientHeight = resolveMainScreenBottomGradientHeight(navBarCompactMode, useNavigationRail)
     val statusBarTopPadding = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
 
@@ -294,7 +294,7 @@ fun HomeScreen(
         otoUiState.recentArtists.size,
         homeStatsOverviewState,
         recapHomeCard,
-        bottomPadding
+        effectiveBottomPadding
     ) {
         if (!needsScrollRestore || !isHomeResumed) return@LaunchedEffect
         val totalItems = listState.layoutInfo.totalItemsCount
@@ -327,29 +327,40 @@ fun HomeScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
+        val wideTopHeaderHeight = if (useNavigationRail) {
+            statusBarTopPadding +
+                com.lostf1sh.pixelplayeross.presentation.utils.ADAPTIVE_TOP_BAR_TOP_OFFSET +
+                com.lostf1sh.pixelplayeross.presentation.utils.ADAPTIVE_TOP_BAR_HEIGHT + 10.dp
+        } else {
+            statusBarTopPadding + 10.dp
+        }
+
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                top = statusBarTopPadding + 10.dp,
-                bottom = paddingValuesParent.calculateBottomPadding() + 38.dp + bottomPadding
+                top = wideTopHeaderHeight,
+                bottom = paddingValuesParent.calculateBottomPadding() +
+                    (if (useNavigationRail) 24.dp else 38.dp) + effectiveBottomPadding
             ),
-            verticalArrangement = Arrangement.spacedBy(22.dp)
+            verticalArrangement = Arrangement.spacedBy(if (useNavigationRail) 18.dp else 22.dp)
         ) {
-            // 1. Floating Pill Search Bar (scrolls naturally like Oto Music)
-            item(
-                key = "oto_search_bar",
-                contentType = "oto_search_bar"
-            ) {
-                OtoHomeSearchBar(
-                    onMenuClick = onOpenSidebar,
-                    onSearchClick = {
-                        navController.navigateSafely(Screen.Search.route)
-                    },
-                    onAudioOutputClick = {
-                        showAudioOutputSheet = true
-                    }
-                )
+            // 1. Portrait floating pill search bar (on wide adaptive, pinned in top-left 50% beside Mini-Player)
+            if (!useNavigationRail) {
+                item(
+                    key = "oto_search_bar",
+                    contentType = "oto_search_bar"
+                ) {
+                    OtoHomeSearchBar(
+                        onMenuClick = onOpenSidebar,
+                        onSearchClick = {
+                            navController.navigateSafely(Screen.Search.route)
+                        },
+                        onAudioOutputClick = {
+                            showAudioOutputSheet = true
+                        }
+                    )
+                }
             }
 
             // Seasonal Recap card (December to mid-January, until dismissed)
@@ -378,7 +389,8 @@ fun HomeScreen(
                             onFavoritesClick = { navController.navigateSafely(Screen.Favorites.route) },
                             onMostPlayedClick = { navController.navigateSafely(Screen.Stats.route) },
                             onMostPlayedLongClick = { navController.navigateSafely(Screen.Stats.route) },
-                            onShuffleClick = { playerViewModel.shuffleAllSongs(queueName = yourMixQueueName) }
+                            onShuffleClick = { playerViewModel.shuffleAllSongs(queueName = yourMixQueueName) },
+                            compactChips = useNavigationRail
                         )
                     }
                 }
@@ -431,7 +443,8 @@ fun HomeScreen(
                                     },
                                     onShuffleClick = {
                                         playerViewModel.shuffleAllSongs(queueName = yourMixQueueName)
-                                    }
+                                    },
+                                    compactChips = useNavigationRail
                                 )
                             }
                         }
@@ -565,8 +578,51 @@ fun HomeScreen(
             }
         }
 
-        // Subtle status bar gradient scrim so scrolled content glides smoothly underneath
-        if (statusBarTopPadding > 0.dp) {
+        if (useNavigationRail) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(
+                        statusBarTopPadding +
+                            com.lostf1sh.pixelplayeross.presentation.utils.ADAPTIVE_TOP_BAR_TOP_OFFSET +
+                            com.lostf1sh.pixelplayeross.presentation.utils.ADAPTIVE_TOP_BAR_HEIGHT + 4.dp
+                    )
+                    .align(Alignment.TopCenter)
+                    .background(
+                        Brush.verticalGradient(
+                            0.0f to MaterialTheme.colorScheme.background,
+                            0.82f to MaterialTheme.colorScheme.background.copy(alpha = 0.94f),
+                            1.0f to Color.Transparent
+                        )
+                    )
+            )
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .fillMaxWidth(0.50f)
+                    .padding(
+                        top = statusBarTopPadding + com.lostf1sh.pixelplayeross.presentation.utils.ADAPTIVE_TOP_BAR_TOP_OFFSET,
+                        start = 16.dp,
+                        end = 8.dp
+                    )
+                    .height(com.lostf1sh.pixelplayeross.presentation.utils.ADAPTIVE_TOP_BAR_HEIGHT),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                OtoHomeSearchBar(
+                    onMenuClick = onOpenSidebar,
+                    onSearchClick = {
+                        navController.navigateSafely(Screen.Search.route)
+                    },
+                    onAudioOutputClick = {
+                        showAudioOutputSheet = true
+                    },
+                    showMenuButton = false,
+                    horizontalPadding = 0.dp,
+                    barHeight = 56.dp
+                )
+            }
+        } else if (statusBarTopPadding > 0.dp) {
+            // Subtle status bar gradient scrim so scrolled content glides smoothly underneath
             Box(
                 modifier = Modifier
                     .fillMaxWidth()

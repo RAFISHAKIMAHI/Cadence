@@ -125,6 +125,7 @@ fun UnifiedPlayerSheetV2(
     navController: NavHostController,
     hideMiniPlayer: Boolean = false,
     isNavBarHidden: Boolean = false,
+    isTopDocked: Boolean = false,
     containerWidth: Dp = Dp.Unspecified
 ) {
     val context = LocalContext.current
@@ -409,14 +410,8 @@ fun UnifiedPlayerSheetV2(
     val currentHorizontalPaddingStartPxProvider = sheetVisualState.currentHorizontalPaddingStartPxProvider
     val currentHorizontalPaddingEndPxProvider = sheetVisualState.currentHorizontalPaddingEndPxProvider
 
-    val windowSizeClass = currentWindowAdaptiveInfo().windowSizeClass
-    val isMediumOrExpandedWidth =
-        windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
-    val isCompactHeight =
-        !windowSizeClass.isHeightAtLeastBreakpoint(WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND)
-    val screenWidthDp = LocalConfiguration.current.screenWidthDp.dp
-    val canFitTwoPanes = screenWidthDp >= 660.dp
-    val isFoldableTwoPane = isMediumOrExpandedWidth && !isCompactHeight && canFitTwoPanes
+    val isFoldableTwoPane =
+        com.lostf1sh.pixelplayeross.presentation.utils.rememberIsWideAdaptiveLayout()
 
 
     val queueSheetState = rememberQueueSheetState(
@@ -614,7 +609,7 @@ fun UnifiedPlayerSheetV2(
         useSmoothCorners = useSmoothCorners,
         isDragging = sheetBackAndDragState.isDragging,
         collapsedDismissOffsetY = collapsedDismissOffsetY,
-        collapsedDismissEnabled = miniPlayerSwipeToSkip,
+        collapsedDismissEnabled = miniPlayerSwipeToSkip && !isTopDocked,
         collapsedDismissTravelPx = collapsedDismissTravelPx,
         onAnimateSheet = { targetExpanded, animationSpec, initialVelocity ->
             if (animationSpec == null) {
@@ -714,7 +709,8 @@ fun UnifiedPlayerSheetV2(
                                 skipHandler = miniSkipGestureHandler
                             )
                             .playerSheetVerticalDragGesture(
-                                enabled = sheetInteractionState.canDragSheet,
+                                enabled = sheetInteractionState.canDragSheet &&
+                                    !(isTopDocked && currentSheetContentState == PlayerSheetState.COLLAPSED),
                                 handler = sheetInteractionState.sheetVerticalDragGestureHandler
                             )
                             .clickable(

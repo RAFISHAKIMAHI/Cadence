@@ -59,6 +59,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -184,7 +185,9 @@ data class BottomNavItem(
 )
 
 /** Maps a top-level [AppTabId] to a [BottomNavItem] for the bottom navigation bar and rail. */
-internal fun com.lostf1sh.pixelplayeross.data.model.AppTabId.toBottomNavItem(): BottomNavItem {
+internal fun com.lostf1sh.pixelplayeross.data.model.AppTabId.toBottomNavItem(
+    useClassicPlaylistIcon: Boolean = false
+): BottomNavItem {
     val screen = when (this) {
         com.lostf1sh.pixelplayeross.data.model.AppTabId.HOME -> Screen.Home
         com.lostf1sh.pixelplayeross.data.model.AppTabId.SONGS -> Screen.Songs
@@ -197,8 +200,8 @@ internal fun com.lostf1sh.pixelplayeross.data.model.AppTabId.toBottomNavItem(): 
     }
     return BottomNavItem(
         labelResId = labelRes,
-        iconResId = iconRes,
-        selectedIconResId = selectedIconRes,
+        iconResId = resolveIconRes(useClassicPlaylistIcon),
+        selectedIconResId = resolveSelectedIconRes(useClassicPlaylistIcon),
         screen = screen
     )
 }
@@ -715,9 +718,8 @@ class MainActivity : ComponentActivity() {
         val navBackStackEntry by navController.currentBackStackEntryAsState()
         val currentRoute = navBackStackEntry?.destination?.route
         var isSearchBarActive by rememberSaveable { mutableStateOf(false) }
-        val windowSizeClass = currentWindowAdaptiveInfo().windowSizeClass
-        val useNavigationRail =
-            windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
+        val useNavigationRail = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsWideAdaptiveLayout()
+        val adaptiveRailWidth = com.lostf1sh.pixelplayeross.presentation.utils.rememberAdaptiveRailWidth()
 
         val routesWithHiddenNavigationBar = remember {
             setOf(
@@ -793,6 +795,7 @@ class MainActivity : ComponentActivity() {
         val systemNavBarInset = sanitizeNavigationBarBottomInset(
             WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         )
+        val systemStatusBarInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
 
         LaunchedEffect(hapticsEnabled, rootView) {
             rootView.isHapticFeedbackEnabled = hapticsEnabled
@@ -852,6 +855,19 @@ class MainActivity : ComponentActivity() {
 
         val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
         val scope = rememberCoroutineScope()
+        val openSidebarDrawer: () -> Unit = remember(scope, drawerState) {
+            {
+                scope.launch {
+                    drawerState.animateTo(
+                        targetValue = DrawerValue.Open,
+                        anim = spring(
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessMediumLow
+                        )
+                    )
+                }
+            }
+        }
 
         LaunchedEffect(userPreferencesRepository) {
             userPreferencesRepository.clearDeprecatedPlayerSheetPreference()
@@ -865,8 +881,9 @@ class MainActivity : ComponentActivity() {
             val sidebarShortcuts by userPreferencesRepository.sidebarShortcutsFlow
                 .collectAsStateWithLifecycle(initialValue = SidebarShortcutKeys.DEFAULT)
             val pinnedNavTabs by playerViewModel.pinnedNavTabsFlow.collectAsStateWithLifecycle()
-            val pinnedNavItems = remember(pinnedNavTabs) {
-                pinnedNavTabs.map { it.toBottomNavItem() }.toImmutableList()
+            val classicPlaylistTabIcon by playerViewModel.classicPlaylistTabIcon.collectAsStateWithLifecycle()
+            val pinnedNavItems = remember(pinnedNavTabs, classicPlaylistTabIcon) {
+                pinnedNavTabs.map { it.toBottomNavItem(classicPlaylistTabIcon) }.toImmutableList()
             }
             val unpinnedNavTabs = remember(pinnedNavTabs) {
                 com.lostf1sh.pixelplayeross.data.model.AppTabId.resolveUnpinnedTabs(pinnedNavTabs)
@@ -876,6 +893,7 @@ class MainActivity : ComponentActivity() {
                 selectedRoute = currentRoute ?: Screen.Home.route,
                 enabledShortcuts = sidebarShortcuts,
                 unpinnedTabs = unpinnedNavTabs,
+                useClassicPlaylistIcon = classicPlaylistTabIcon,
                 onTabSelected = { tab ->
                     scope.launch {
                         drawerState.animateTo(
@@ -917,7 +935,7 @@ class MainActivity : ComponentActivity() {
                 label = "ScaffoldCornerRadiusForRail"
             )
             val animatedRailOffset by animateDpAsState(
-                targetValue = if (railVisible) 80.dp else 0.dp,
+                targetValue = if (railVisible) adaptiveRailWidth else 0.dp,
                 animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
                 label = "MiniPlayerRailOffset"
             )
@@ -947,16 +965,27 @@ class MainActivity : ComponentActivity() {
                 val miniPlayerH = with(density) { MiniPlayerHeight.toPx() }
                 val totalSheetHeightWhenContentCollapsedPx = if (showPlayerContentInitially && !shouldHideMiniPlayer) miniPlayerH else 0f
 
-                val bottomMargin = miniPlayerBottomMargin
+                val isSplitDetail = useNavigationRail &&
+                    com.lostf1sh.pixelplayeross.presentation.utils.isSplitDetailRoute(currentRoute)
+                val isTopRightDocked = useNavigationRail &&
+                    com.lostf1sh.pixelplayeross.presentation.utils.isTopRightMiniPlayerRoute(currentRoute)
 
+                val bottomMargin = miniPlayerBottomMargin
                 val spacerPx = with(density) { MiniPlayerBottomSpacer.toPx() }
                 val bottomMarginPx = with(density) { bottomMargin.toPx() }
-                val sheetCollapsedTargetY = calculatePlayerSheetCollapsedTargetY(
-                    containerHeightPx = screenHeightPx,
-                    collapsedContentHeightPx = totalSheetHeightWhenContentCollapsedPx,
-                    bottomMarginPx = bottomMarginPx,
-                    bottomSpacerPx = spacerPx
-                )
+                val topDockedYPx = with(density) {
+                    (systemStatusBarInset + com.lostf1sh.pixelplayeross.presentation.utils.ADAPTIVE_TOP_BAR_TOP_OFFSET).toPx()
+                }
+                val sheetCollapsedTargetY = if (isTopRightDocked && showPlayerContentInitially && !shouldHideMiniPlayer) {
+                    topDockedYPx
+                } else {
+                    calculatePlayerSheetCollapsedTargetY(
+                        containerHeightPx = screenHeightPx,
+                        collapsedContentHeightPx = totalSheetHeightWhenContentCollapsedPx,
+                        bottomMarginPx = bottomMarginPx,
+                        bottomSpacerPx = spacerPx
+                    )
+                }
 
                 Row(
                     modifier = Modifier
@@ -980,6 +1009,9 @@ class MainActivity : ComponentActivity() {
                                 navController = navController,
                                 navItems = pinnedNavItems,
                                 currentRoute = currentRoute,
+                                railWidth = adaptiveRailWidth,
+                                compactMode = navBarCompactMode,
+                                onOpenSidebar = openSidebarDrawer,
                                 onSearchIconDoubleTap = onSearchIconDoubleTap
                             )
                         }
@@ -1022,17 +1054,7 @@ class MainActivity : ComponentActivity() {
                             paddingValues = innerPadding,
                             userPreferencesRepository = userPreferencesRepository,
                             onSearchBarActiveChange = { isSearchBarActive = it },
-                            onOpenSidebar = {
-                                scope.launch {
-                                    drawerState.animateTo(
-                                        targetValue = DrawerValue.Open,
-                                        anim = spring(
-                                            dampingRatio = Spring.DampingRatioNoBouncy,
-                                            stiffness = Spring.StiffnessMediumLow
-                                        )
-                                    )
-                                }
-                            }
+                            onOpenSidebar = openSidebarDrawer
                         )
 
                         val dismissUndoBarSlice by remember {
@@ -1118,9 +1140,23 @@ class MainActivity : ComponentActivity() {
                 val miniPlayerPaddingEnd: Dp
                 if (useNavigationRail) {
                     val contentWidth = (containerWidth - animatedRailOffset).coerceAtLeast(0.dp)
-                    val centeredPadding = maxOf(12.dp, (contentWidth - miniPlayerWidth) / 2)
-                    miniPlayerPaddingStart = animatedRailOffset + centeredPadding
-                    miniPlayerPaddingEnd = centeredPadding
+                    when {
+                        isSplitDetail -> {
+                            val leftPaneWidth =
+                                contentWidth * com.lostf1sh.pixelplayeross.presentation.utils.DETAIL_SPLIT_LEFT_FRACTION
+                            miniPlayerPaddingStart = animatedRailOffset + 12.dp
+                            miniPlayerPaddingEnd = (contentWidth - leftPaneWidth + 12.dp).coerceAtLeast(12.dp)
+                        }
+                        isTopRightDocked -> {
+                            miniPlayerPaddingStart = animatedRailOffset + (contentWidth * 0.50f) + 6.dp
+                            miniPlayerPaddingEnd = 16.dp
+                        }
+                        else -> {
+                            val centeredPadding = maxOf(12.dp, (contentWidth - miniPlayerWidth) / 2)
+                            miniPlayerPaddingStart = animatedRailOffset + centeredPadding
+                            miniPlayerPaddingEnd = centeredPadding
+                        }
+                    }
                 } else {
                     miniPlayerPaddingStart = horizontalPadding
                     miniPlayerPaddingEnd = horizontalPadding
@@ -1136,7 +1172,8 @@ class MainActivity : ComponentActivity() {
                     containerHeight = containerHeight,
                     containerWidth = containerWidth,
                     navController = navController,
-                    isNavBarHidden = isNavBarEffectivelyHidden
+                    isNavBarHidden = isNavBarEffectivelyHidden,
+                    isTopDocked = isTopRightDocked
                 )
 
                 // Phones draw the bottom bar here, above the player sheet. The sheet's container

@@ -87,6 +87,8 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.zIndex
 import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.presentation.components.CollapsibleCommonTopBar
@@ -144,10 +146,6 @@ fun SettingsScreen(
     val maxTopBarHeightPx = with(density) { maxTopBarHeight.toPx() }
 
     val uiState by settingsViewModel.uiState.collectAsStateWithLifecycle()
-    val launchTab = uiState.launchTab
-    val useSmoothCorners by settingsViewModel.useSmoothCorners.collectAsStateWithLifecycle()
-
-    var showCornerRadiusOverlay by remember { mutableStateOf(false) }
 
     val topBarHeight = remember { Animatable(maxTopBarHeightPx) }
     var collapseFraction by remember { mutableStateOf(0f) }
@@ -241,96 +239,254 @@ fun SettingsScreen(
         }
     }
 
+    val isWideAdaptive = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsWideAdaptiveLayout()
+    val isCompactHeight = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsCompactHeightLandscape()
+    val navBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    var selectedWideCategoryId by rememberSaveable { mutableStateOf(SettingsCategory.APPEARANCE.id) }
+
     Box(
             modifier =
-                    Modifier.nestedScroll(nestedScrollConnection).fillMaxSize().graphicsLayer {
-                        alpha = contentAlpha
-                        translationY = contentOffset.toPx()
-                    }
+                    Modifier
+                        .then(if (!isWideAdaptive) Modifier.nestedScroll(nestedScrollConnection) else Modifier)
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.background)
+                        .graphicsLayer {
+                            alpha = contentAlpha
+                            translationY = contentOffset.toPx()
+                        }
     ) {
-        val currentTopBarHeightDp = with(density) { topBarHeight.value.toDp() }
-        LazyColumn(
-                state = lazyListState,
-                contentPadding = PaddingValues(
-                    top = currentTopBarHeightDp + 8.dp,
-                    start = 16.dp,
-                    end = 16.dp,
-                    bottom = MiniPlayerHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 8.dp
-                ),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxSize()
-        ) {
-            // Persistent docked search bar
-            item {
-                Surface(
-                    onClick = { isSearchActive = true },
-                    shape = RoundedCornerShape(28.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        if (isWideAdaptive) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                // Top 50/50 row: Left 50% holds Back + full "Settings" title + Search button;
+                // Right 50% holds the docked top-right Mini-Player.
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp)
+                        .padding(
+                            top = statusBarHeight + com.lostf1sh.pixelplayeross.presentation.utils.ADAPTIVE_TOP_BAR_TOP_OFFSET,
+                            bottom = 6.dp
+                        )
+                        .height(com.lostf1sh.pixelplayeross.presentation.utils.ADAPTIVE_TOP_BAR_HEIGHT),
+                    contentAlignment = Alignment.CenterStart
                 ) {
                     Row(
-                        verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
-                            .fillMaxSize()
-                            .padding(horizontal = 20.dp)
+                            .fillMaxWidth(0.50f)
+                            .padding(start = 8.dp, end = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Search,
-                            contentDescription = stringResource(R.string.search),
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(24.dp)
-                        )
-                        Spacer(modifier = Modifier.width(16.dp))
+                        FilledIconButton(
+                            onClick = onNavigationIconClick,
+                            colors = IconButtonDefaults.filledIconButtonColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                contentColor = MaterialTheme.colorScheme.onSurface
+                            ),
+                            modifier = Modifier.size(40.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = stringResource(R.string.auth_cd_back),
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+
                         Text(
-                            text = stringResource(R.string.settings_search_hint),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
+                            text = stringResource(R.string.settings_top_bar_title),
+                            fontFamily = com.lostf1sh.pixelplayeross.ui.theme.RoundedSans,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontSize = if (isCompactHeight) 25.sp else 29.sp,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
                         )
-                    }
-                }
-                Spacer(modifier = Modifier.height(4.dp))
-            }
 
-            item {
-                val colorScheme = MaterialTheme.colorScheme
-                ExpressiveSettingsGroup {
-                    mainSettingsEntries.forEachIndexed { index, entry ->
-                        val shape = settingsGroupItemShape(index, mainSettingsEntries.size)
-                        val colors = colorScheme.settingsIconColors(entry.iconTone)
-
-                        when (entry) {
-                            is MainSettingsEntry.Category -> ExpressiveCategoryItem(
-                                category = entry.category,
-                                customColors = colors,
-                                onClick = { navController.navigateSafely(entry.route) },
-                                shape = shape
+                        FilledIconButton(
+                            onClick = { isSearchActive = true },
+                            colors = IconButtonDefaults.filledIconButtonColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                contentColor = MaterialTheme.colorScheme.onSurface
+                            ),
+                            modifier = Modifier.size(40.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Search,
+                                contentDescription = stringResource(R.string.search),
+                                modifier = Modifier.size(20.dp)
                             )
-                            is MainSettingsEntry.Destination -> ExpressiveNavigationItem(
-                                title = stringResource(entry.titleRes),
-                                subtitle = stringResource(entry.subtitleRes),
-                                icon = entry.icon,
-                                colors = colors,
-                                onClick = { navController.navigateSafely(entry.route) },
-                                shape = shape
-                            )
-                        }
-                        if (index < mainSettingsEntries.lastIndex) {
-                            Spacer(modifier = Modifier.height(2.dp))
                         }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(32.dp))
+                // Two-Pane Master-Detail: Left ~38% categories list, Right ~62% live selected category
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    LazyColumn(
+                        state = lazyListState,
+                        contentPadding = PaddingValues(top = 4.dp, bottom = navBarInset + 20.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier
+                            .weight(0.38f)
+                            .fillMaxHeight()
+                    ) {
+                        item {
+                            val colorScheme = MaterialTheme.colorScheme
+                            ExpressiveSettingsGroup {
+                                mainSettingsEntries.forEachIndexed { index, entry ->
+                                    val shape = settingsGroupItemShape(index, mainSettingsEntries.size)
+                                    val colors = colorScheme.settingsIconColors(entry.iconTone)
+                                    val isEmbeddableCategory = entry is MainSettingsEntry.Category &&
+                                        entry.category != SettingsCategory.EQUALIZER &&
+                                        entry.category != SettingsCategory.DEVICE_CAPABILITIES &&
+                                        entry.category != SettingsCategory.ABOUT
+                                    val isSelected = isEmbeddableCategory &&
+                                        (entry as MainSettingsEntry.Category).category.id == selectedWideCategoryId
+
+                                    when (entry) {
+                                        is MainSettingsEntry.Category -> ExpressiveCategoryItem(
+                                            category = entry.category,
+                                            customColors = colors,
+                                            isSelected = isSelected,
+                                            onClick = {
+                                                if (isEmbeddableCategory) {
+                                                    selectedWideCategoryId = entry.category.id
+                                                } else {
+                                                    navController.navigateSafely(entry.route)
+                                                }
+                                            },
+                                            shape = shape
+                                        )
+                                        is MainSettingsEntry.Destination -> ExpressiveNavigationItem(
+                                            title = stringResource(entry.titleRes),
+                                            subtitle = stringResource(entry.subtitleRes),
+                                            icon = entry.icon,
+                                            colors = colors,
+                                            onClick = { navController.navigateSafely(entry.route) },
+                                            shape = shape
+                                        )
+                                    }
+                                    if (index < mainSettingsEntries.lastIndex) {
+                                        Spacer(modifier = Modifier.height(2.dp))
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Surface(
+                        modifier = Modifier
+                            .weight(0.62f)
+                            .fillMaxHeight()
+                            .padding(bottom = navBarInset + 8.dp),
+                        shape = RoundedCornerShape(24.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow
+                    ) {
+                        androidx.compose.runtime.key(selectedWideCategoryId) {
+                            SettingsCategoryScreen(
+                                categoryId = selectedWideCategoryId,
+                                highlightKey = null,
+                                navController = navController,
+                                playerViewModel = playerViewModel,
+                                settingsViewModel = settingsViewModel,
+                                onBackClick = onNavigationIconClick,
+                                embeddedInTwoPane = true
+                            )
+                        }
+                    }
+                }
             }
+        } else {
+            val currentTopBarHeightDp = with(density) { topBarHeight.value.toDp() }
+            LazyColumn(
+                    state = lazyListState,
+                    contentPadding = PaddingValues(
+                        top = currentTopBarHeightDp + 8.dp,
+                        start = 16.dp,
+                        end = 16.dp,
+                        bottom = MiniPlayerHeight + navBarInset + 8.dp
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxSize()
+            ) {
+                // Persistent docked search bar
+                item {
+                    Surface(
+                        onClick = { isSearchActive = true },
+                        shape = RoundedCornerShape(28.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(56.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 20.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Search,
+                                contentDescription = stringResource(R.string.search),
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(24.dp)
+                            )
+                            Spacer(modifier = Modifier.width(16.dp))
+                            Text(
+                                text = stringResource(R.string.settings_search_hint),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(4.dp))
+                }
+
+                item {
+                    val colorScheme = MaterialTheme.colorScheme
+                    ExpressiveSettingsGroup {
+                        mainSettingsEntries.forEachIndexed { index, entry ->
+                            val shape = settingsGroupItemShape(index, mainSettingsEntries.size)
+                            val colors = colorScheme.settingsIconColors(entry.iconTone)
+
+                            when (entry) {
+                                is MainSettingsEntry.Category -> ExpressiveCategoryItem(
+                                    category = entry.category,
+                                    customColors = colors,
+                                    onClick = { navController.navigateSafely(entry.route) },
+                                    shape = shape
+                                )
+                                is MainSettingsEntry.Destination -> ExpressiveNavigationItem(
+                                    title = stringResource(entry.titleRes),
+                                    subtitle = stringResource(entry.subtitleRes),
+                                    icon = entry.icon,
+                                    colors = colors,
+                                    onClick = { navController.navigateSafely(entry.route) },
+                                    shape = shape
+                                )
+                            }
+                            if (index < mainSettingsEntries.lastIndex) {
+                                Spacer(modifier = Modifier.height(2.dp))
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(32.dp))
+                }
+            }
+            CollapsibleCommonTopBar(
+                    title = stringResource(R.string.settings_top_bar_title),
+                    collapseFraction = collapseFraction,
+                    headerHeight = currentTopBarHeightDp,
+                    onBackClick = onNavigationIconClick
+            )
         }
-        CollapsibleCommonTopBar(
-                title = stringResource(R.string.settings_top_bar_title),
-                collapseFraction = collapseFraction,
-                headerHeight = currentTopBarHeightDp,
-                onBackClick = onNavigationIconClick
-        )
 
         // Fullscreen expanded search overlay with auto-focus
         AnimatedVisibility(
@@ -505,12 +661,17 @@ fun ExpressiveCategoryItem(
     category: SettingsCategory,
     onClick: () -> Unit,
     shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(24.dp),
-    customColors: Pair<Color, Color>? = null
+    customColors: Pair<Color, Color>? = null,
+    isSelected: Boolean = false
 ) {
     Surface(
         onClick = onClick,
         shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        color = if (isSelected) {
+            MaterialTheme.colorScheme.secondaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainer
+        },
         modifier = Modifier.fillMaxWidth().height(88.dp) 
     ) {
         Row(

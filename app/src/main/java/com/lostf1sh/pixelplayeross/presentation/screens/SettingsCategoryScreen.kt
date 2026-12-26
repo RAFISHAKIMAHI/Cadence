@@ -80,7 +80,6 @@ import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.ExpandMore
@@ -95,7 +94,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -167,10 +165,10 @@ import com.lostf1sh.pixelplayeross.data.backup.model.BackupSection
 import com.lostf1sh.pixelplayeross.data.backup.model.BackupTransferProgressUpdate
 import com.lostf1sh.pixelplayeross.data.backup.model.ModuleRestoreDetail
 import com.lostf1sh.pixelplayeross.data.backup.model.RestorePlan
+import com.lostf1sh.pixelplayeross.data.model.AppTabId
 import com.lostf1sh.pixelplayeross.data.model.AudioOutputMode
 import com.lostf1sh.pixelplayeross.data.preferences.AppLanguage
 import com.lostf1sh.pixelplayeross.data.preferences.AppThemeMode
-import com.lostf1sh.pixelplayeross.data.preferences.CollagePattern
 import com.lostf1sh.pixelplayeross.data.preferences.CarouselStyle
 import com.lostf1sh.pixelplayeross.data.preferences.LaunchTab
 import com.lostf1sh.pixelplayeross.data.preferences.NavBarStyle
@@ -215,7 +213,8 @@ fun SettingsCategoryScreen(
     m3uSyncViewModel: M3uSyncViewModel = hiltViewModel(),
     statsViewModel: com.lostf1sh.pixelplayeross.presentation.viewmodel.StatsViewModel = hiltViewModel(),
     smartMixViewModel: SmartMixViewModel = hiltViewModel(),
-    onBackClick: () -> Unit
+    onBackClick: () -> Unit,
+    embeddedInTwoPane: Boolean = false
 ) {
     val category = SettingsCategory.fromId(categoryId) ?: return
     val context = LocalContext.current
@@ -441,20 +440,30 @@ fun SettingsCategoryScreen(
     }
 
     Box(
-        modifier =
-            Modifier.nestedScroll(nestedScrollConnection).fillMaxSize()
+        modifier = Modifier
+            .then(if (!embeddedInTwoPane) Modifier.nestedScroll(nestedScrollConnection) else Modifier)
+            .fillMaxSize()
     ) {
         val currentTopBarHeightDp = with(density) { topBarHeight.value.toDp() }
         
         LazyColumn(
             state = lazyListState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                top = currentTopBarHeightDp + 8.dp,
-                start = 16.dp,
-                end = 16.dp,
-                bottom = MiniPlayerHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp
-            )
+            contentPadding = if (embeddedInTwoPane) {
+                PaddingValues(
+                    top = 12.dp,
+                    start = 16.dp,
+                    end = 16.dp,
+                    bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp
+                )
+            } else {
+                PaddingValues(
+                    top = currentTopBarHeightDp + 8.dp,
+                    start = 16.dp,
+                    end = 16.dp,
+                    bottom = MiniPlayerHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp
+                )
+            }
         ) {
             item {
                Column(
@@ -783,6 +792,22 @@ fun SettingsCategoryScreen(
                                     leadingIcon = { Icon(painterResource(R.drawable.rounded_rounded_corner_24), null, tint = MaterialTheme.colorScheme.secondary) },
                                     modifier = Modifier.settingHighlight("item_appearance_smooth_corners", highlightKey)
                                 )
+                                ThemeSelectorItem(
+                                    label = stringResource(R.string.setcat_app_icon_label),
+                                    description = stringResource(R.string.setcat_app_icon_desc),
+                                    options = mapOf(
+                                        com.lostf1sh.pixelplayeross.data.preferences.AppIconVariant.GREEN.storageKey to stringResource(R.string.setcat_app_icon_green),
+                                        com.lostf1sh.pixelplayeross.data.preferences.AppIconVariant.SOFT_MINT.storageKey to stringResource(R.string.setcat_app_icon_soft_mint)
+                                    ),
+                                    selectedKey = uiState.appIconVariant.storageKey,
+                                    onSelectionChanged = { key ->
+                                        settingsViewModel.setAppIconVariant(
+                                            com.lostf1sh.pixelplayeross.data.preferences.AppIconVariant.fromStorageKey(key)
+                                        )
+                                    },
+                                    leadingIcon = { Icon(Icons.Outlined.Style, null, tint = MaterialTheme.colorScheme.secondary) },
+                                    modifier = Modifier.settingHighlight("item_appearance_app_icon", highlightKey)
+                                )
                             }
 
                             SettingsSubsection(title = stringResource(R.string.setcat_now_playing)) {
@@ -827,29 +852,7 @@ fun SettingsCategoryScreen(
                                 )
                             }
 
-                            SettingsSubsection(title = stringResource(R.string.setcat_home_collage)) {
-                                ThemeSelectorItem(
-                                    label = stringResource(R.string.setcat_collage_pattern_label),
-                                    description = stringResource(R.string.setcat_collage_pattern_desc),
-                                    options = CollagePattern.entries.associate { it.storageKey to stringResource(it.labelRes) },
-                                    selectedKey = uiState.collagePattern.storageKey,
-                                    onSelectionChanged = { key ->
-                                        settingsViewModel.setCollagePattern(CollagePattern.fromStorageKey(key))
-                                    },
-                                    leadingIcon = { Icon(painterResource(R.drawable.rounded_view_column_24), null, tint = MaterialTheme.colorScheme.secondary) },
-                                    modifier = Modifier.settingHighlight("item_appearance_collage_pattern", highlightKey)
-                                )
-                                SwitchSettingItem(
-                                    title = stringResource(R.string.setcat_auto_rotate_patterns_title),
-                                    subtitle = stringResource(R.string.setcat_auto_rotate_patterns_subtitle),
-                                    checked = uiState.collageAutoRotate,
-                                    onCheckedChange = { settingsViewModel.setCollageAutoRotate(it) },
-                                    leadingIcon = { Icon(painterResource(R.drawable.rounded_shuffle_24), null, tint = MaterialTheme.colorScheme.secondary) },
-                                    modifier = Modifier.settingHighlight("item_appearance_collage_auto_rotate", highlightKey)
-                                )
-                            }
-
-                            SettingsSubsection(title = stringResource(R.string.setcat_navigation_bar)) {
+                            SettingsSubsection(title = stringResource(R.string.setcat_home_screen_section)) {
                                 var showHomeCustomizationSheet by remember { mutableStateOf(false) }
                                 val homeLayoutConfig by settingsViewModel.homeLayoutConfig.collectAsStateWithLifecycle()
 
@@ -872,8 +875,38 @@ fun SettingsCategoryScreen(
                                         }
                                     )
                                 }
+                            }
 
+                            SettingsSubsection(title = stringResource(R.string.setcat_detail_screens_section)) {
+                                ThemeSelectorItem(
+                                    label = stringResource(R.string.setcat_banner_artwork_shape_label),
+                                    description = stringResource(R.string.setcat_banner_artwork_shape_desc),
+                                    options = mapOf(
+                                        com.lostf1sh.pixelplayeross.data.preferences.BannerArtworkShape.EXPRESSIVE.storageKey to stringResource(R.string.setcat_banner_shape_expressive),
+                                        com.lostf1sh.pixelplayeross.data.preferences.BannerArtworkShape.ROUNDED_SQUARES.storageKey to stringResource(R.string.setcat_banner_shape_rounded_squares)
+                                    ),
+                                    selectedKey = uiState.bannerArtworkShape.storageKey,
+                                    onSelectionChanged = { key ->
+                                        settingsViewModel.setBannerArtworkShape(
+                                            com.lostf1sh.pixelplayeross.data.preferences.BannerArtworkShape.fromStorageKey(key)
+                                        )
+                                    },
+                                    leadingIcon = { Icon(Icons.Outlined.Style, null, tint = MaterialTheme.colorScheme.secondary) },
+                                    modifier = Modifier.settingHighlight("item_appearance_banner_artwork_shape", highlightKey)
+                                )
+                                SwitchSettingItem(
+                                    title = stringResource(R.string.setcat_banner_animation_title),
+                                    subtitle = stringResource(R.string.setcat_banner_animation_subtitle),
+                                    checked = uiState.bannerAnimationEnabled,
+                                    onCheckedChange = { settingsViewModel.setBannerAnimationEnabled(it) },
+                                    leadingIcon = { Icon(painterResource(R.drawable.rounded_celebration_24), null, tint = MaterialTheme.colorScheme.secondary) },
+                                    modifier = Modifier.settingHighlight("item_appearance_banner_animation", highlightKey)
+                                )
+                            }
+
+                            SettingsSubsection(title = stringResource(R.string.setcat_navigation_bar)) {
                                 var showTabBarSheet by remember { mutableStateOf(false) }
+                                var showSidebarShortcutsDialog by remember { mutableStateOf(false) }
                                 val pinnedNavTabs by playerViewModel.pinnedNavTabsFlow.collectAsStateWithLifecycle()
 
                                 SettingsItem(
@@ -881,16 +914,38 @@ fun SettingsCategoryScreen(
                                     subtitle = stringResource(R.string.tab_bar_settings_subtitle),
                                     leadingIcon = { Icon(painterResource(R.drawable.rounded_view_week_24), null, tint = MaterialTheme.colorScheme.secondary) },
                                     trailingIcon = { Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
-                                    onClick = { showTabBarSheet = true }
+                                    onClick = { showTabBarSheet = true },
+                                    modifier = Modifier.settingHighlight("item_appearance_tab_bar", highlightKey)
                                 )
 
                                 if (showTabBarSheet) {
                                     com.lostf1sh.pixelplayeross.presentation.components.TabBarCustomizationSheet(
                                         currentPinnedTabs = pinnedNavTabs,
+                                        useClassicPlaylistIcon = uiState.classicPlaylistTabIcon,
                                         onDismiss = { showTabBarSheet = false },
                                         onSave = { updated ->
                                             playerViewModel.savePinnedNavTabs(updated)
                                             showTabBarSheet = false
+                                        }
+                                    )
+                                }
+
+                                SettingsItem(
+                                    title = stringResource(R.string.setcat_sidebar_shortcuts_title),
+                                    subtitle = stringResource(R.string.setcat_sidebar_shortcuts_subtitle),
+                                    leadingIcon = { Icon(painterResource(R.drawable.rounded_view_column_24), null, tint = MaterialTheme.colorScheme.secondary) },
+                                    trailingIcon = { Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                                    onClick = { showSidebarShortcutsDialog = true },
+                                    modifier = Modifier.settingHighlight("item_appearance_sidebar_shortcuts", highlightKey)
+                                )
+
+                                if (showSidebarShortcutsDialog) {
+                                    com.lostf1sh.pixelplayeross.presentation.components.ShortcutsConfigDialog(
+                                        enabledShortcuts = uiState.sidebarShortcuts,
+                                        onDismiss = { showSidebarShortcutsDialog = false },
+                                        onSave = { updated ->
+                                            settingsViewModel.setSidebarShortcuts(updated)
+                                            showSidebarShortcutsDialog = false
                                         }
                                     )
                                 }
@@ -928,66 +983,6 @@ fun SettingsCategoryScreen(
                                     trailingIcon = { Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                                     onClick = { navController.navigateSafely(Screen.NavBarCrRad.createRoute()) }
                                 )
-                                ThemeSelectorItem(
-                                    label = stringResource(R.string.setcat_banner_artwork_shape_label),
-                                    description = stringResource(R.string.setcat_banner_artwork_shape_desc),
-                                    options = mapOf(
-                                        com.lostf1sh.pixelplayeross.data.preferences.BannerArtworkShape.EXPRESSIVE.storageKey to stringResource(R.string.setcat_banner_shape_expressive),
-                                        com.lostf1sh.pixelplayeross.data.preferences.BannerArtworkShape.ROUNDED_SQUARES.storageKey to stringResource(R.string.setcat_banner_shape_rounded_squares)
-                                    ),
-                                    selectedKey = uiState.bannerArtworkShape.storageKey,
-                                    onSelectionChanged = { key ->
-                                        settingsViewModel.setBannerArtworkShape(
-                                            com.lostf1sh.pixelplayeross.data.preferences.BannerArtworkShape.fromStorageKey(key)
-                                        )
-                                    },
-                                    leadingIcon = { Icon(Icons.Outlined.Style, null, tint = MaterialTheme.colorScheme.secondary) },
-                                    modifier = Modifier.settingHighlight("item_appearance_banner_artwork_shape", highlightKey)
-                                )
-                                ThemeSelectorItem(
-                                    label = stringResource(R.string.setcat_app_icon_label),
-                                    description = stringResource(R.string.setcat_app_icon_desc),
-                                    options = mapOf(
-                                        com.lostf1sh.pixelplayeross.data.preferences.AppIconVariant.GREEN.storageKey to stringResource(R.string.setcat_app_icon_green),
-                                        com.lostf1sh.pixelplayeross.data.preferences.AppIconVariant.SOFT_MINT.storageKey to stringResource(R.string.setcat_app_icon_soft_mint)
-                                    ),
-                                    selectedKey = uiState.appIconVariant.storageKey,
-                                    onSelectionChanged = { key ->
-                                        settingsViewModel.setAppIconVariant(
-                                            com.lostf1sh.pixelplayeross.data.preferences.AppIconVariant.fromStorageKey(key)
-                                        )
-                                    },
-                                    leadingIcon = { Icon(Icons.Outlined.Style, null, tint = MaterialTheme.colorScheme.secondary) },
-                                    modifier = Modifier.settingHighlight("item_appearance_app_icon", highlightKey)
-                                )
-                            }
-
-                            SettingsSubsection(title = stringResource(R.string.setcat_lyrics_screen)) {
-                                SwitchSettingItem(
-                                    title = stringResource(R.string.setcat_immersive_lyrics_title),
-                                    subtitle = stringResource(R.string.setcat_immersive_lyrics_subtitle),
-                                    checked = uiState.immersiveLyricsEnabled,
-                                    onCheckedChange = { settingsViewModel.setImmersiveLyricsEnabled(it) },
-                                    leadingIcon = { Icon(painterResource(R.drawable.rounded_lyrics_24), null, tint = MaterialTheme.colorScheme.secondary) },
-                                    modifier = Modifier.settingHighlight("item_appearance_immersive_lyrics", highlightKey)
-                                )
-
-                                if (uiState.immersiveLyricsEnabled) {
-                                    ThemeSelectorItem(
-                                        label = stringResource(R.string.setcat_auto_hide_delay_label),
-                                        description = stringResource(R.string.setcat_auto_hide_delay_desc),
-                                        options = mapOf(
-                                            "3000" to stringResource(R.string.setcat_lyrics_delay_3s),
-                                            "4000" to stringResource(R.string.setcat_lyrics_delay_4s),
-                                            "5000" to stringResource(R.string.setcat_lyrics_delay_5s),
-                                            "6000" to stringResource(R.string.setcat_lyrics_delay_6s)
-                                        ),
-                                        selectedKey = uiState.immersiveLyricsTimeout.toString(),
-                                        onSelectionChanged = { settingsViewModel.setImmersiveLyricsTimeout(it.toLong()) },
-                                        leadingIcon = { Icon(Icons.Rounded.Timer, null, tint = MaterialTheme.colorScheme.secondary) },
-                                        modifier = Modifier.settingHighlight("item_appearance_lyrics_auto_hide_delay", highlightKey)
-                                    )
-                                }
                             }
 
                             SettingsSubsection(
@@ -997,12 +992,17 @@ fun SettingsCategoryScreen(
                                 ThemeSelectorItem(
                                     label = stringResource(R.string.setcat_default_tab_label),
                                     description = stringResource(R.string.setcat_default_tab_desc),
-                                    options = mapOf(
-                                        LaunchTab.HOME to stringResource(R.string.tab_home),
-                                        LaunchTab.SEARCH to stringResource(R.string.search),
-                                        LaunchTab.LIBRARY to stringResource(R.string.tab_library),
+                                    options = linkedMapOf(
+                                        LaunchTab.HOME to stringResource(AppTabId.HOME.labelRes),
+                                        LaunchTab.SONGS to stringResource(AppTabId.SONGS.labelRes),
+                                        LaunchTab.PLAYLISTS to stringResource(AppTabId.PLAYLISTS.labelRes),
+                                        LaunchTab.FOLDERS to stringResource(AppTabId.FOLDERS.labelRes),
+                                        LaunchTab.ALBUMS to stringResource(AppTabId.ALBUMS.labelRes),
+                                        LaunchTab.ARTISTS to stringResource(AppTabId.ARTISTS.labelRes),
+                                        LaunchTab.GENRES to stringResource(AppTabId.GENRES.labelRes),
+                                        LaunchTab.QUEUE to stringResource(AppTabId.QUEUE.labelRes)
                                     ),
-                                    selectedKey = uiState.launchTab,
+                                    selectedKey = LaunchTab.normalize(uiState.launchTab),
                                     onSelectionChanged = { settingsViewModel.setLaunchTab(it) },
                                     leadingIcon = { Icon(painterResource(R.drawable.tab_24), null, tint = MaterialTheme.colorScheme.secondary) },
                                     modifier = Modifier.settingHighlight("item_appearance_default_tab", highlightKey)
@@ -1019,12 +1019,11 @@ fun SettingsCategoryScreen(
                         }
                         SettingsCategory.PLAYBACK -> {
                             SettingsSubsection(title = stringResource(R.string.setcat_background_playback)) {
-                                ThemeSelectorItem(
-                                    label = stringResource(R.string.setcat_keep_playing_label),
-                                    description = stringResource(R.string.setcat_keep_playing_desc),
-                                    options = mapOf("true" to stringResource(R.string.label_on), "false" to stringResource(R.string.label_off)),
-                                    selectedKey = if (uiState.keepPlayingInBackground) "true" else "false",
-                                    onSelectionChanged = { settingsViewModel.setKeepPlayingInBackground(it.toBoolean()) },
+                                SwitchSettingItem(
+                                    title = stringResource(R.string.setcat_keep_playing_label),
+                                    subtitle = stringResource(R.string.setcat_keep_playing_desc),
+                                    checked = uiState.keepPlayingInBackground,
+                                    onCheckedChange = { settingsViewModel.setKeepPlayingInBackground(it) },
                                     leadingIcon = { Icon(Icons.Rounded.MusicNote, null, tint = MaterialTheme.colorScheme.secondary) },
                                     modifier = Modifier.settingHighlight("item_playback_keep_playing", highlightKey)
                                 )
@@ -1107,12 +1106,11 @@ fun SettingsCategoryScreen(
                             }
 
                             SettingsSubsection(title = stringResource(R.string.setcat_queue_transitions)) {
-                                ThemeSelectorItem(
-                                    label = stringResource(R.string.setcat_crossfade_label),
-                                    description = stringResource(R.string.setcat_crossfade_desc),
-                                    options = mapOf("true" to stringResource(R.string.label_enabled), "false" to stringResource(R.string.label_disabled)),
-                                    selectedKey = if (uiState.isCrossfadeEnabled) "true" else "false",
-                                    onSelectionChanged = { settingsViewModel.setCrossfadeEnabled(it.toBoolean()) },
+                                SwitchSettingItem(
+                                    title = stringResource(R.string.setcat_crossfade_label),
+                                    subtitle = stringResource(R.string.setcat_crossfade_desc),
+                                    checked = uiState.isCrossfadeEnabled,
+                                    onCheckedChange = { settingsViewModel.setCrossfadeEnabled(it) },
                                     leadingIcon = { Icon(painterResource(R.drawable.rounded_align_justify_space_even_24), null, tint = MaterialTheme.colorScheme.secondary) },
                                     modifier = Modifier.settingHighlight("item_playback_crossfade", highlightKey)
                                 )
@@ -1391,6 +1389,14 @@ fun SettingsCategoryScreen(
                                     trailingIcon = { Icon(Icons.Rounded.ChevronRight, stringResource(R.string.cd_open), tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                                     onClick = { navController.navigateSafely(Screen.Experimental.createRoute()) }
                                 )
+                                SwitchSettingItem(
+                                    title = stringResource(R.string.setcat_classic_playlist_icon_title),
+                                    subtitle = stringResource(R.string.setcat_classic_playlist_icon_subtitle),
+                                    checked = uiState.classicPlaylistTabIcon,
+                                    onCheckedChange = { settingsViewModel.setClassicPlaylistTabIcon(it) },
+                                    leadingIcon = { Icon(painterResource(R.drawable.rounded_queue_music_24), null, tint = MaterialTheme.colorScheme.secondary) },
+                                    modifier = Modifier.settingHighlight("item_developer_classic_playlist_icon", highlightKey)
+                                )
                                 SettingsItem(
                                     title = stringResource(R.string.setcat_test_setup_title),
                                     subtitle = stringResource(R.string.setcat_test_setup_subtitle),
@@ -1449,23 +1455,8 @@ fun SettingsCategoryScreen(
                                 )
                             }
                         }
-                        SettingsCategory.ABOUT -> {
-                            SettingsSubsection(
-                                title = stringResource(R.string.setcat_application),
-                                addBottomSpace = false
-                            ) {
-                                SettingsItem(
-                                    title = stringResource(R.string.setcat_about_pixelplayer_title),
-                                    subtitle = stringResource(R.string.setcat_about_pixelplayer_subtitle),
-                                    leadingIcon = { Icon(Icons.Outlined.Info, null, tint = MaterialTheme.colorScheme.secondary) },
-                                    trailingIcon = { Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
-                                    modifier = Modifier.settingHighlight("item_about_app", highlightKey),
-                                    onClick = { navController.navigateSafely("about") }
-                                )
-                            }
-                        }
-                        SettingsCategory.EQUALIZER -> {
-                        }
+                        SettingsCategory.ABOUT,
+                        SettingsCategory.EQUALIZER,
                         SettingsCategory.DEVICE_CAPABILITIES -> {
                         }
 
@@ -1478,31 +1469,33 @@ fun SettingsCategoryScreen(
             }
         }
 
-        CollapsibleCommonTopBar(
-            collapseFraction = collapseFraction,
-            headerHeight = currentTopBarHeightDp,
-            onBackClick = onBackClick,
-            title = categoryTitle,
-            maxLines = titleMaxLines
-        )
+        if (!embeddedInTwoPane) {
+            CollapsibleCommonTopBar(
+                collapseFraction = collapseFraction,
+                headerHeight = currentTopBarHeightDp,
+                onBackClick = onBackClick,
+                title = categoryTitle,
+                maxLines = titleMaxLines
+            )
 
-        var isTransitioning by remember { mutableStateOf(true) }
-        LaunchedEffect(Unit) {
-            kotlinx.coroutines.delay(com.lostf1sh.pixelplayeross.presentation.navigation.TRANSITION_DURATION.toLong())
-            isTransitioning = false
-        }
-        
-        if (isTransitioning) {
-            Box(modifier = Modifier
-                .fillMaxSize()
-                .pointerInput(Unit) {
-                   awaitPointerEventScope {
-                        while (true) {
-                            awaitPointerEvent()
+            var isTransitioning by remember { mutableStateOf(true) }
+            LaunchedEffect(Unit) {
+                kotlinx.coroutines.delay(com.lostf1sh.pixelplayeross.presentation.navigation.TRANSITION_DURATION.toLong())
+                isTransitioning = false
+            }
+            
+            if (isTransitioning) {
+                Box(modifier = Modifier
+                    .fillMaxSize()
+                    .pointerInput(Unit) {
+                       awaitPointerEventScope {
+                            while (true) {
+                                awaitPointerEvent()
+                            }
                         }
                     }
-                }
-            )
+                )
+            }
         }
     }
 

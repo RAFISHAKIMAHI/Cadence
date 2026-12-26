@@ -863,11 +863,7 @@ fun AppNavigation(
     }
 }
 
-private fun String.toRoute(): String = when (this) {
-    LaunchTab.SEARCH -> Screen.Search.route
-    LaunchTab.LIBRARY -> Screen.Library.route
-    else -> Screen.Home.route
-}
+private fun String.toRoute(): String = LaunchTab.toAppTabId(this).route
 
 private enum class MainRootDirection {
     FORWARD,

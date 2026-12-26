@@ -459,53 +459,17 @@ fun ArtistDetailScreen(
                         label = "artistScrollbarInset"
                     )
 
-                    // Artwork behind the list so the hero can ride up over its lower part.
-                    if (UseSharedCollapsibleTopBarProbe) {
-                        ArtistHeaderBackdrop(
-                            artistName = artist.name,
-                            effectiveImageUrl = uiState.effectiveImageUrl,
-                            collapseFraction = collapseFraction,
-                            headerHeight = currentTopBarHeightDp,
-                            headerImageRequestSize = headerImageRequestSize
-                        )
-                    }
+                    val isWideAdaptive = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsWideAdaptiveLayout()
+                    val isCompactHeight = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsCompactHeightLandscape()
 
-                    LazyColumn(
-                        state = lazyListState,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .offset { IntOffset(0, listOffsetPx()) },
-                        contentPadding = PaddingValues(
-                            top = listTopPadding,
-                            start = 16.dp,
-                            // Fixed, so the hero never shifts; only album cards make room for
-                            // the scrollbar (scrollbarInset).
-                            end = 16.dp,
-                            bottom = listBottomPadding +
-                                if (isSelectionMode) DetailSongSelectionControlsHeight else 0.dp
-                        )
-                    ) {
-                        item(key = "artist_hero", contentType = "artist_hero") {
-                            MediaDetailHero(
-                                title = artist.name,
-                                // Song count and total length live in the summary above the list.
-                                metaLine = albumCountLabel.takeIf { albumCount > 0 },
-                                onShuffle = onHeroShuffle,
-                                onPlay = onHeroPlay,
-                                playState = heroPlayState,
-                                menuActions = artistMenuActions,
-                                enabled = songs.isNotEmpty(),
-                                modifier = Modifier.padding(bottom = 8.dp),
-                                dock = heroDock
-                            )
-                        }
+                    val artistAlbumSectionsContent: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
                         if (songs.isNotEmpty()) {
                             item(key = "artist_songs_summary", contentType = "detail_songs_summary") {
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(start = 8.dp, bottom = 12.dp)
-                                        .padding(end = scrollbarInset),
+                                        .padding(end = if (isWideAdaptive) 0.dp else scrollbarInset),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     DetailSongsSummary(
@@ -529,13 +493,14 @@ fun ArtistDetailScreen(
                             val isLastSection = index == visibleSections.lastIndex
                             val isExpanded = isSectionExpanded(sectionKey)
                             val sectionSongs = displayedSongs(section)
+                            val itemEndInset = if (isWideAdaptive) 0.dp else scrollbarInset
 
                             item(
                                 key = "${sectionKey}_header",
                                 contentType = "artist_section_header"
                             ) {
                                 CollapsibleAlbumSectionHeader(
-                                    modifier = Modifier.padding(end = scrollbarInset),
+                                    modifier = Modifier.padding(end = itemEndInset),
                                     section = section,
                                     isExpanded = isExpanded,
                                     isFirstSection = isFirstSection,
@@ -570,7 +535,7 @@ fun ArtistDetailScreen(
                                                 fadeOutSpec = tween(durationMillis = 120),
                                                 placementSpec = tween(durationMillis = 180)
                                             )
-                                            .padding(end = scrollbarInset)
+                                            .padding(end = itemEndInset)
                                             .fillMaxWidth()
                                             .height(10.dp)
                                             .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.5f))
@@ -589,7 +554,7 @@ fun ArtistDetailScreen(
                                                 fadeOutSpec = tween(durationMillis = 120),
                                                 placementSpec = tween(durationMillis = 200)
                                             )
-                                            .padding(end = scrollbarInset),
+                                            .padding(end = itemEndInset),
                                         song = song,
                                         songIndex = songIndex,
                                         songCount = section.songs.size,
@@ -624,68 +589,179 @@ fun ArtistDetailScreen(
                         }
                     }
 
-                    if (showScrollBar) {
-                        ExpressiveScrollBar(
-                            listState = lazyListState,
+                    if (isWideAdaptive) {
+                        val leftFraction = com.lostf1sh.pixelplayeross.presentation.utils.DETAIL_SPLIT_LEFT_FRACTION
+                        val splitArtworkHeight = if (isCompactHeight) 148.dp else 232.dp
+                        Row(
                             modifier = Modifier
-                                .align(Alignment.CenterEnd)
-                                .padding(
-                                    top = minTopBarHeight + DetailHeroPinnedActionsHeight + 4.dp,
-                                    bottom = listBottomPadding +
-                                        if (isSelectionMode) DetailSongSelectionControlsHeight else 0.dp
-                                )
-                        )
-                    }
-
-                    if (UseSharedCollapsibleTopBarProbe) {
-                        SharedArtistTopBarProbe(
-                            artist = artist,
-                            songsCount = songs.size,
-                            collapseFraction = collapseFraction,
-                            titleAlpha = heroDock.barTitleAlpha,
-                            subtitleAlpha = heroDock.barSubtitleAlpha,
-                            containerAlpha = maxOf(barContainerAlpha, heroDock.barContainerAlpha),
-                            headerHeight = currentTopBarHeightDp,
-                            hasCustomImage = !artist.customImageUri.isNullOrBlank(),
-                            onBackPressed = onBack,
-                            onChangeImage = { imagePickerLauncher.launch("image/*") },
-                            onClearCustomImage = { viewModel.clearCustomImage() }
-                        )
-                    } else {
-                        CustomCollapsingTopBar(
-                            artist = artist,
-                            effectiveImageUrl = uiState.effectiveImageUrl,
-                            hasCustomImage = !artist.customImageUri.isNullOrBlank(),
-                            songsCount = songs.size,
-                            collapseFraction = collapseFraction,
-                            headerHeight = currentTopBarHeightDp,
-                            headerImageRequestSize = headerImageRequestSize,
-                            onBackPressed = onBack,
-                            onPlayClick = {
-                                if (songs.isNotEmpty()) {
-                                    playerViewModel.playSongsShuffled(
-                                        songs,
-                                        artist.name,
-                                        startAtZero = true
-                                    )
+                                .fillMaxSize()
+                                .background(MaterialTheme.colorScheme.surface)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .weight(leftFraction)
+                                    .fillMaxSize()
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(bottom = listBottomPadding)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(splitArtworkHeight)
+                                    ) {
+                                        ArtistHeaderBackdrop(
+                                            artistName = artist.name,
+                                            effectiveImageUrl = uiState.effectiveImageUrl,
+                                            collapseFraction = 0f,
+                                            headerHeight = splitArtworkHeight,
+                                            headerImageRequestSize = headerImageRequestSize
+                                        )
+                                    }
+                                    Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                                        MediaDetailHero(
+                                            title = artist.name,
+                                            metaLine = albumCountLabel.takeIf { albumCount > 0 },
+                                            onShuffle = onHeroShuffle,
+                                            onPlay = onHeroPlay,
+                                            playState = heroPlayState,
+                                            menuActions = artistMenuActions,
+                                            enabled = songs.isNotEmpty(),
+                                            dock = null
+                                        )
+                                    }
                                 }
-                            },
-                            onChangeImage = { imagePickerLauncher.launch("image/*") },
-                            onClearCustomImage = { viewModel.clearCustomImage() }
+
+                                com.lostf1sh.pixelplayeross.presentation.components.OtoDetailBackButton(
+                                    onClick = onBack,
+                                    modifier = Modifier.align(Alignment.TopStart)
+                                )
+                            }
+
+                            LazyColumn(
+                                state = lazyListState,
+                                modifier = Modifier
+                                    .weight(1f - leftFraction)
+                                    .fillMaxSize(),
+                                contentPadding = PaddingValues(
+                                    top = statusBarHeight + 12.dp,
+                                    start = 16.dp,
+                                    end = 16.dp,
+                                    bottom = systemNavBarInset + 16.dp +
+                                        if (isSelectionMode) DetailSongSelectionControlsHeight else 0.dp
+                                ),
+                                content = artistAlbumSectionsContent
+                            )
+                        }
+                    } else {
+                        // Artwork behind the list so the hero can ride up over its lower part.
+                        if (UseSharedCollapsibleTopBarProbe) {
+                            ArtistHeaderBackdrop(
+                                artistName = artist.name,
+                                effectiveImageUrl = uiState.effectiveImageUrl,
+                                collapseFraction = collapseFraction,
+                                headerHeight = currentTopBarHeightDp,
+                                headerImageRequestSize = headerImageRequestSize
+                            )
+                        }
+
+                        LazyColumn(
+                            state = lazyListState,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .offset { IntOffset(0, listOffsetPx()) },
+                            contentPadding = PaddingValues(
+                                top = listTopPadding,
+                                start = 16.dp,
+                                // Fixed, so the hero never shifts; only album cards make room for
+                                // the scrollbar (scrollbarInset).
+                                end = 16.dp,
+                                bottom = listBottomPadding +
+                                    if (isSelectionMode) DetailSongSelectionControlsHeight else 0.dp
+                            )
+                        ) {
+                            item(key = "artist_hero", contentType = "artist_hero") {
+                                MediaDetailHero(
+                                    title = artist.name,
+                                    // Song count and total length live in the summary above the list.
+                                    metaLine = albumCountLabel.takeIf { albumCount > 0 },
+                                    onShuffle = onHeroShuffle,
+                                    onPlay = onHeroPlay,
+                                    playState = heroPlayState,
+                                    menuActions = artistMenuActions,
+                                    enabled = songs.isNotEmpty(),
+                                    modifier = Modifier.padding(bottom = 8.dp),
+                                    dock = heroDock
+                                )
+                            }
+                            artistAlbumSectionsContent()
+                        }
+
+                        if (showScrollBar) {
+                            ExpressiveScrollBar(
+                                listState = lazyListState,
+                                modifier = Modifier
+                                    .align(Alignment.CenterEnd)
+                                    .padding(
+                                        top = minTopBarHeight + DetailHeroPinnedActionsHeight + 4.dp,
+                                        bottom = listBottomPadding +
+                                            if (isSelectionMode) DetailSongSelectionControlsHeight else 0.dp
+                                    )
+                            )
+                        }
+
+                        if (UseSharedCollapsibleTopBarProbe) {
+                            SharedArtistTopBarProbe(
+                                artist = artist,
+                                songsCount = songs.size,
+                                collapseFraction = collapseFraction,
+                                titleAlpha = heroDock.barTitleAlpha,
+                                subtitleAlpha = heroDock.barSubtitleAlpha,
+                                containerAlpha = maxOf(barContainerAlpha, heroDock.barContainerAlpha),
+                                headerHeight = currentTopBarHeightDp,
+                                hasCustomImage = !artist.customImageUri.isNullOrBlank(),
+                                onBackPressed = onBack,
+                                onChangeImage = { imagePickerLauncher.launch("image/*") },
+                                onClearCustomImage = { viewModel.clearCustomImage() }
+                            )
+                        } else {
+                            CustomCollapsingTopBar(
+                                artist = artist,
+                                effectiveImageUrl = uiState.effectiveImageUrl,
+                                hasCustomImage = !artist.customImageUri.isNullOrBlank(),
+                                songsCount = songs.size,
+                                collapseFraction = collapseFraction,
+                                headerHeight = currentTopBarHeightDp,
+                                headerImageRequestSize = headerImageRequestSize,
+                                onBackPressed = onBack,
+                                onPlayClick = {
+                                    if (songs.isNotEmpty()) {
+                                        playerViewModel.playSongsShuffled(
+                                            songs,
+                                            artist.name,
+                                            startAtZero = true
+                                        )
+                                    }
+                                },
+                                onChangeImage = { imagePickerLauncher.launch("image/*") },
+                                onClearCustomImage = { viewModel.clearCustomImage() }
+                            )
+                        }
+
+                        DetailHeroFloatingLayer(
+                            title = artist.name,
+                            dock = heroDock,
+                            listState = lazyListState,
+                            onShuffle = onHeroShuffle,
+                            onPlay = onHeroPlay,
+                            menuActions = artistMenuActions,
+                            playState = heroPlayState,
+                            enabled = songs.isNotEmpty(),
+                            metaLine = albumCountLabel.takeIf { albumCount > 0 }
                         )
                     }
-
-                    DetailHeroFloatingLayer(
-                        title = artist.name,
-                        dock = heroDock,
-                        listState = lazyListState,
-                        onShuffle = onHeroShuffle,
-                        onPlay = onHeroPlay,
-                        menuActions = artistMenuActions,
-                        playState = heroPlayState,
-                        enabled = songs.isNotEmpty(),
-                        metaLine = albumCountLabel.takeIf { albumCount > 0 }
-                    )
                     DetailSongSelectionControls(
                         selection = selection,
                         visibleSongs = { visibleSongs.value },

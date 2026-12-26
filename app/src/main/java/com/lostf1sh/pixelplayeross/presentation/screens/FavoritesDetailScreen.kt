@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -95,6 +96,7 @@ fun FavoritesDetailScreen(
     val favoriteSongIds by playerViewModel.favoriteSongIds.collectAsStateWithLifecycle()
     val playerUiState by playerViewModel.playerUiState.collectAsStateWithLifecycle()
     val bannerArtworkShape by playerViewModel.bannerArtworkShape.collectAsStateWithLifecycle()
+    val bannerAnimationEnabled by playerViewModel.bannerAnimationEnabled.collectAsStateWithLifecycle()
     val currentSongId by remember {
         playerViewModel.stablePlayerState.map { it.currentSong?.id }.distinctUntilChanged()
     }.collectAsStateWithLifecycle(initialValue = null)
@@ -134,6 +136,24 @@ fun FavoritesDetailScreen(
     var showSongInfoSheet by remember { mutableStateOf(false) }
     var showSongPlaylistSheet by remember { mutableStateOf(false) }
 
+    val isWideAdaptive = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsWideAdaptiveLayout()
+    val statusBarInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val onPlayAllFavorites: () -> Unit = {
+        if (favoriteSongs.isNotEmpty()) {
+            playerViewModel.playSongs(favoriteSongs, favoriteSongs.first(), favoritesTitle)
+            if (isShuffleEnabled) playerViewModel.toggleShuffle()
+        }
+    }
+    val onShuffleFavorites: () -> Unit = {
+        if (favoriteSongs.isNotEmpty()) {
+            playerViewModel.playSongsShuffled(
+                songsToPlay = favoriteSongs,
+                queueName = favoritesTitle,
+                startAtZero = true
+            )
+        }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -142,6 +162,84 @@ fun FavoritesDetailScreen(
         if (!isLoaded) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 ContainedLoadingIndicator()
+            }
+        } else if (isWideAdaptive) {
+            com.lostf1sh.pixelplayeross.presentation.components.OtoDetailSplitPaneLayout(
+                title = favoritesTitle,
+                songs = favoriteSongs,
+                bannerArtworkShape = bannerArtworkShape,
+                bannerAnimationEnabled = bannerAnimationEnabled,
+                actionsEnabled = favoriteSongs.isNotEmpty(),
+                onBackClick = { navController.popBackStack() },
+                onPlayAll = onPlayAllFavorites,
+                onShuffle = onShuffleFavorites,
+                onMoreOptions = { showOptionsSheet = true },
+                bottomPlayerInset = MiniPlayerHeight + systemNavBarInset + 16.dp
+            ) { rightModifier ->
+                if (favoriteSongs.isEmpty()) {
+                    Box(
+                        modifier = rightModifier.padding(24.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(
+                                imageVector = Icons.Rounded.FavoriteBorder,
+                                contentDescription = null,
+                                modifier = Modifier.size(48.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                text = stringResource(R.string.favorites_empty_title),
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = stringResource(R.string.favorites_empty_subtitle),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                } else {
+                    LazyColumn(
+                        state = lazyListState,
+                        modifier = rightModifier,
+                        contentPadding = PaddingValues(
+                            top = statusBarInset + 12.dp,
+                            bottom = systemNavBarInset + 16.dp
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        itemsIndexed(
+                            items = favoriteSongs,
+                            key = { _, song -> song.id },
+                            contentType = { _, _ -> "song" }
+                        ) { index, song ->
+                            EnhancedSongListItem(
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                                song = song,
+                                customShape = getSegmentedItemShape(index, favoriteSongs.size),
+                                isCurrentSong = currentSongId == song.id,
+                                isPlaying = currentSongId == song.id && isPlaying,
+                                onClick = {
+                                    playerViewModel.showAndPlaySong(
+                                        song,
+                                        favoriteSongs,
+                                        favoritesTitle,
+                                        isVoluntaryPlay = false
+                                    )
+                                },
+                                onSwipeToQueue = swipeToQueue?.let { { it(song) } },
+                                onMoreOptionsClick = {
+                                    playerViewModel.selectSongForInfo(song)
+                                    showSongInfoSheet = true
+                                }
+                            )
+                        }
+                    }
+                }
             }
         } else {
             LazyColumn(
@@ -155,28 +253,16 @@ fun FavoritesDetailScreen(
                         title = favoritesTitle,
                         songs = favoriteSongs,
                         scrollState = lazyListState,
-                        bannerArtworkShape = bannerArtworkShape
+                        bannerArtworkShape = bannerArtworkShape,
+                        bannerAnimationEnabled = bannerAnimationEnabled
                     )
                 }
 
                 item(key = "favorites_action_row", contentType = "action_row") {
                     OtoDetailActionRow(
                         enabled = favoriteSongs.isNotEmpty(),
-                        onPlayAll = {
-                            if (favoriteSongs.isNotEmpty()) {
-                                playerViewModel.playSongs(favoriteSongs, favoriteSongs.first(), favoritesTitle)
-                                if (isShuffleEnabled) playerViewModel.toggleShuffle()
-                            }
-                        },
-                        onShuffle = {
-                            if (favoriteSongs.isNotEmpty()) {
-                                playerViewModel.playSongsShuffled(
-                                    songsToPlay = favoriteSongs,
-                                    queueName = favoritesTitle,
-                                    startAtZero = true
-                                )
-                            }
-                        },
+                        onPlayAll = onPlayAllFavorites,
+                        onShuffle = onShuffleFavorites,
                         onMoreOptions = { showOptionsSheet = true },
                         moreOptionsEnabled = true
                     )
@@ -243,27 +329,29 @@ fun FavoritesDetailScreen(
             }
         }
 
-        // Bottom subtle fade for mini-player readability
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .align(Alignment.BottomCenter)
-                .height(80.dp)
-                .background(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            Color.Transparent,
-                            MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
-                            MaterialTheme.colorScheme.surface
+        if (!isWideAdaptive) {
+            // Bottom subtle fade for mini-player readability
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .align(Alignment.BottomCenter)
+                    .height(80.dp)
+                    .background(
+                        brush = Brush.verticalGradient(
+                            colors = listOf(
+                                Color.Transparent,
+                                MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
+                                MaterialTheme.colorScheme.surface
+                            )
                         )
                     )
-                )
-        )
+            )
 
-        OtoDetailBackButton(
-            onClick = { navController.popBackStack() },
-            modifier = Modifier.align(Alignment.TopStart)
-        )
+            OtoDetailBackButton(
+                onClick = { navController.popBackStack() },
+                modifier = Modifier.align(Alignment.TopStart)
+            )
+        }
     }
 
     if (showOptionsSheet) {
