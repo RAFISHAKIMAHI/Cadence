@@ -58,10 +58,12 @@ internal fun rememberSheetInteractionState(
     onDraggingChange: (Boolean) -> Unit,
     onDraggingPlayerAreaChange: (Boolean) -> Unit,
     onCollapsedDismissStarted: () -> Unit,
-    onCollapsedDismissCommitted: () -> Unit
+    onCollapsedDismissCommitted: () -> Unit,
+    isUnifiedSplitLeft: Boolean = false
 ): SheetInteractionState {
     val useSmoothCornersState = rememberUpdatedState(useSmoothCorners)
     val isDraggingState = rememberUpdatedState(isDragging)
+    val unifiedSplitLeftState = rememberUpdatedState(isUnifiedSplitLeft)
     val playerShadowShape = remember(
         overallSheetTopCornerRadiusProvider,
         playerContentActualBottomRadiusProvider,
@@ -74,7 +76,9 @@ internal fun rememberSheetInteractionState(
                 useSmoothCornersState.value &&
                     !isDraggingState.value &&
                     !playerContentExpansionFraction.isRunning
-            }
+            },
+            isUnifiedSplitLeftProvider = { unifiedSplitLeftState.value },
+            expansionFractionProvider = { playerContentExpansionFraction.value }
         )
     }
 
@@ -139,13 +143,29 @@ internal fun rememberSheetInteractionState(
 private class PlayerSheetDynamicShape(
     private val topRadiusProvider: () -> Dp,
     private val bottomRadiusProvider: () -> Dp,
-    private val useSmoothShapeProvider: () -> Boolean
+    private val useSmoothShapeProvider: () -> Boolean,
+    private val isUnifiedSplitLeftProvider: () -> Boolean = { false },
+    private val expansionFractionProvider: () -> Float = { 0f }
 ) : Shape {
     override fun createOutline(
         size: Size,
         layoutDirection: LayoutDirection,
         density: Density
     ): Outline {
+        if (isUnifiedSplitLeftProvider()) {
+            val fraction = expansionFractionProvider().coerceIn(0f, 1f)
+            val outerLeftDp = (32f * (1f - fraction)).dp
+            val outerLeftPx = with(density) { outerLeftDp.toPx() }
+            return Outline.Rounded(
+                RoundRect(
+                    rect = Rect(0f, 0f, size.width, size.height),
+                    topLeft = CornerRadius(outerLeftPx, outerLeftPx),
+                    topRight = CornerRadius.Zero,
+                    bottomRight = CornerRadius.Zero,
+                    bottomLeft = CornerRadius(outerLeftPx, outerLeftPx)
+                )
+            )
+        }
         val topRadius = topRadiusProvider().nonNegative()
         val bottomRadius = bottomRadiusProvider().nonNegative()
         if (topRadius <= 1.dp || bottomRadius <= 1.dp || !useSmoothShapeProvider()) {
