@@ -49,96 +49,12 @@ internal fun ScreenSurface(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
-    val lifecycleOwner = LocalLifecycleOwner.current
-
-    // Seed from the entry's current state; the observer below keeps it in sync afterwards.
-    var isResumed by remember {
-        mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
-    }
-
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                isResumed = true
-            } else if (event == Lifecycle.Event.ON_PAUSE) {
-                isResumed = false
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-
-    val visibleEntries by navController.visibleEntries.collectAsStateWithLifecycle()
-    val myEntry = lifecycleOwner as? androidx.navigation.NavBackStackEntry
-
-    val currentBackStackEntry by navController.currentBackStackEntryAsState()
-    val myRoute = myEntry?.destination?.route
-    val isMainRootScreen = isMainRootRoute(myRoute)
-    val hasVisibleNonMainRootScreen = visibleEntries.any { entry ->
-        entry.destination.route?.let { route -> !isMainRootRoute(route) } == true
-    }
-    val shouldRunDepthEffects = !isMainRootScreen || hasVisibleNonMainRootScreen
-
-    // The screen behind the top one, during a forward push, a committed pop or an in-progress
-    // predictive back gesture, is always previousBackStackEntry. visibleEntries can't tell us
-    // this: when a predictive back gesture starts, NavHost prepares and composes the previous
-    // entry directly without re-emitting visibleEntries, and after a cancelled gesture the entry
-    // lingers in NavHost's transition set, so the dim only showed on every other gesture.
-    // previousBackStackEntry is a plain property; reading currentBackStackEntry makes Compose
-    // re-read it whenever the back stack changes.
-    val previousEntryId = navController.previousBackStackEntry?.id.also { _ -> currentBackStackEntry }
-    val shouldDim = myEntry != null && previousEntryId == myEntry.id
-
-    val targetRadius = if (shouldRunDepthEffects && !isResumed) 28f else 0f
-    val cornerRadiusState = animateFloatAsState(
-        targetValue = targetRadius,
-        animationSpec = tween(durationMillis = 250, easing = FastOutSlowInEasing),
-        label = "cornerRadius"
-    )
-
-    val targetDim = if (shouldRunDepthEffects && shouldDim) 0.35f else 0f
-    val dimAlphaState = animateFloatAsState(
-        targetValue = targetDim,
-        animationSpec = tween(durationMillis = 250, easing = FastOutSlowInEasing),
-        label = "dimAlpha"
-    )
-
-    val shapeCache = remember {
-        object {
-            var lastDpInt: Int = -1
-            var shape: RoundedCornerShape = RoundedCornerShape(0.dp)
-            fun get(radiusDp: Float): RoundedCornerShape {
-                val dpInt = radiusDp.toInt().coerceAtLeast(0)
-                if (dpInt != lastDpInt) {
-                    lastDpInt = dpInt
-                    shape = RoundedCornerShape(dpInt.dp)
-                }
-                return shape
-            }
-        }
-    }
-
+    // Keep the screen surface as a single solid background layer without per-frame corner
+    // clipping or lifecycle-driven dim overlays that fight NavHost's slide + fade transitions.
     Box(
         modifier = modifier
             .fillMaxSize()
-            .graphicsLayer {
-                compositingStrategy = CompositingStrategy.Auto
-                val r = cornerRadiusState.value
-                if (shouldRunDepthEffects && r > 0.5f) {
-                    this.shape = shapeCache.get(r)
-                    this.clip = true
-                } else {
-                    this.clip = false
-                }
-            }
             .background(MaterialTheme.colorScheme.background)
-            .drawWithContent {
-                drawContent()
-                val alpha = dimAlphaState.value
-                if (alpha > 0.005f) {
-                    drawRect(color = Color.Black, alpha = alpha)
-                }
-            }
     ) {
         content()
     }

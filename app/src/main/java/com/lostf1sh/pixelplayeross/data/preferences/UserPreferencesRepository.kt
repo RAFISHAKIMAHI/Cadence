@@ -1890,7 +1890,7 @@ constructor(
 
     val animatedLyricsBlurEnabledFlow: Flow<Boolean> = dataStore.data
         .map { preferences ->
-            preferences[PreferencesKeys.ANIMATED_LYRICS_BLUR_ENABLED] ?: true
+            preferences[PreferencesKeys.ANIMATED_LYRICS_BLUR_ENABLED] ?: false
         }
 
     suspend fun setAnimatedLyricsBlurEnabled(enabled: Boolean) {

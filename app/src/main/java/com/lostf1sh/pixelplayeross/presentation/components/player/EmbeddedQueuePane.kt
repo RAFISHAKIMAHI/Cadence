@@ -35,6 +35,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ClearAll
 import androidx.compose.material.icons.filled.LibraryAdd
 import androidx.compose.material.icons.rounded.DragIndicator
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material3.AlertDialog
@@ -420,26 +421,95 @@ fun EmbeddedQueuePane(
         Column(
             modifier = Modifier.fillMaxSize()
         ) {
-            QueueHeader(
-                queueSourceName = currentQueueSourceName,
-                queueCount = displaySongCount,
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp)
-                    .padding(top = 20.dp, bottom = 12.dp),
-                onLocateCurrentSong = {
-                    if (currentSongDisplayIndex in 0 until displaySongCount) {
-                        queueCoroutineScope.launch {
-                            if (abs(currentSongDisplayIndex - listState.firstVisibleItemIndex) > 20) {
-                                listState.scrollToItem(currentSongDisplayIndex)
-                            } else {
-                                listState.animateScrollToItem(currentSongDisplayIndex)
+                    .padding(horizontal = 16.dp)
+                    .padding(top = 14.dp, bottom = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 8.dp)
+                        .clickable {
+                            if (currentSongDisplayIndex in 0 until displaySongCount) {
+                                queueCoroutineScope.launch {
+                                    if (abs(currentSongDisplayIndex - listState.firstVisibleItemIndex) > 20) {
+                                        listState.scrollToItem(currentSongDisplayIndex)
+                                    } else {
+                                        listState.animateScrollToItem(currentSongDisplayIndex)
+                                    }
+                                }
                             }
                         }
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "Next up",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = if (displaySongCount == 1) "1 track" else "$displaySongCount tracks",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
+                        )
                     }
-                },
-                onClose = onClose
-            )
+                    if (currentQueueSourceName.isNotBlank()) {
+                        Text(
+                            text = currentQueueSourceName,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    IconButton(
+                        onClick = { isFabExpanded = !isFabExpanded },
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(androidx.compose.foundation.shape.CircleShape)
+                            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.MoreHoriz,
+                            contentDescription = stringResource(R.string.presentation_batch_e_cd_queue_actions),
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    if (onClose != null) {
+                        IconButton(
+                            onClick = onClose,
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(androidx.compose.foundation.shape.CircleShape)
+                                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = stringResource(R.string.cd_close),
+                                tint = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                }
+            }
 
             if (displaySongCount == 0) {
                 Box(
@@ -473,7 +543,7 @@ fun EmbeddedQueuePane(
                             start = 8.dp,
                             end = 8.dp,
                             top = 10.dp,
-                            bottom = 96.dp
+                            bottom = 14.dp
                         )
                     ) {
                         items(
@@ -590,7 +660,7 @@ fun EmbeddedQueuePane(
                         visible = queueUndoBarState.isVisible,
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
-                            .padding(bottom = 90.dp)
+                            .padding(bottom = 16.dp)
                             .zIndex(50f),
                         enter = fadeIn() + slideInVertically(initialOffsetY = { it }),
                         exit = fadeOut() + slideOutVertically(targetOffsetY = { it })
@@ -630,54 +700,6 @@ fun EmbeddedQueuePane(
                                     )
                                 }
                             }
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(bottom = 12.dp)
-                            .height(70.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        QueueControlsToolbar(
-                            isShuffleOn = isShuffleOn,
-                            repeatMode = repeatMode,
-                            isTimerActive = isTimerActiveDerived,
-                            isSpeedModified = isSpeedModifiedDerived,
-                            onToggleShuffle = onToggleShuffle,
-                            onToggleRepeat = onToggleRepeat,
-                            onTimerClick = { showTimerOptions = true },
-                            onSpeedClick = { showSpeedSheet = true },
-                            modifier = Modifier.weight(1f, fill = false)
-                        )
-
-                        Spacer(modifier = Modifier.width(4.dp))
-
-                        MediumFloatingActionButton(
-                            modifier = Modifier
-                                .fillMaxHeight()
-                                .aspectRatio(1f),
-                            onClick = { isFabExpanded = !isFabExpanded },
-                            shape = AbsoluteSmoothCornerShape(
-                                cornerRadiusTR = 50.dp,
-                                smoothnessAsPercentTR = 60,
-                                cornerRadiusTL = 8.dp,
-                                smoothnessAsPercentTL = 60,
-                                cornerRadiusBR = 50.dp,
-                                smoothnessAsPercentBR = 60,
-                                cornerRadiusBL = 8.dp,
-                                smoothnessAsPercentBL = 60
-                            ),
-                            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                            elevation = FloatingActionButtonDefaults.elevation(0.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.MoreHoriz,
-                                contentDescription = stringResource(R.string.presentation_batch_e_cd_queue_actions),
-                            )
                         }
                     }
 
@@ -725,7 +747,7 @@ fun EmbeddedQueuePane(
                             Column(
                                 modifier = Modifier
                                     .wrapContentWidth(Alignment.CenterHorizontally)
-                                    .padding(bottom = 12.dp + 70.dp + 16.dp),
+                                    .padding(bottom = 16.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {

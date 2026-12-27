@@ -117,11 +117,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bluetooth
-import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Speaker
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import com.lostf1sh.pixelplayeross.presentation.viewmodel.AudioBookmarksViewModel
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.runtime.derivedStateOf
@@ -261,9 +259,7 @@ fun FullPlayerContent(
     var showSongInfoBottomSheet by rememberSaveable { mutableStateOf(false) }
     var showLyricsSheet by rememberSaveable { mutableStateOf(false) }
     var showArtistPicker by rememberSaveable { mutableStateOf(false) }
-    var showSaveBookmarkDialog by rememberSaveable { mutableStateOf(false) }
     var showAudioOutputSheet by rememberSaveable { mutableStateOf(false) }
-    val bookmarksViewModel: AudioBookmarksViewModel = hiltViewModel()
     
     val lyricsSearchUiState by playerViewModel.lyricsSearchUiState.collectAsStateWithLifecycle()
 
@@ -391,30 +387,6 @@ fun FullPlayerContent(
                 onImport = {
                     filePickerLauncher.launch(com.lostf1sh.pixelplayeross.utils.LyricsImportSecurity.pickerMimeTypes())
                 }
-            )
-        }
-    }
-
-    if (showSaveBookmarkDialog) {
-        val bookmarkProgressMs = remember(showSaveBookmarkDialog) { currentPositionProvider() }
-        val lyricBookmarkTitle = resolveLyricBookmarkTitle(
-            lyrics = lyricsProvider(),
-            timestampMs = bookmarkProgressMs,
-            lyricsSyncOffsetMs = lyricsSyncOffset
-        )
-        MaterialTheme(
-            colorScheme = LocalMaterialTheme.current,
-            typography = MaterialTheme.typography,
-            shapes = MaterialTheme.shapes
-        ) {
-            AddBookmarkDialog(
-                currentProgressMs = bookmarkProgressMs,
-                lyricTitle = lyricBookmarkTitle,
-                onSave = { title ->
-                    bookmarksViewModel.addBookmark(song, title, bookmarkProgressMs)
-                    showSaveBookmarkDialog = false
-                },
-                onDismiss = { showSaveBookmarkDialog = false }
             )
         }
     }
@@ -662,7 +634,7 @@ fun FullPlayerContent(
             currentSheetState = currentSheetState,
             placeholderColor = placeholderColor,
             placeholderOnColor = placeholderOnColor,
-            isLandscape = isCompactHeight,
+            isLandscape = isCompactLandscape,
             onLyricsClick = onLyricsClick,
             playerOnBaseColor = playerOnBaseColor,
             playerViewModel = playerViewModel,
@@ -671,7 +643,8 @@ fun FullPlayerContent(
             chipContentColor = playerAccentColor,
             onQueueClick = onSongMetadataQueueClick,
             onArtistClick = onSongMetadataArtistClick,
-            isPlayingProvider = isPlayingProvider
+            isPlayingProvider = isPlayingProvider,
+            isLyricsActive = isFoldableTwoPane && foldableRightPane == FoldableRightPane.LYRICS
         )
     }
 
@@ -833,20 +806,6 @@ fun FullPlayerContent(
                                 modifier = Modifier
                                     .size(42.dp)
                                     .clip(CircleShape)
-                                    .background(playerOnAccentColor.copy(alpha = 0.7f))
-                                    .clickable { showSaveBookmarkDialog = true },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Bookmark,
-                                    contentDescription = stringResource(R.string.audio_bookmarks_cd_add),
-                                    tint = playerAccentColor
-                                )
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .size(42.dp)
-                                    .clip(CircleShape)
                                     .background(
                                         if (isFoldableTwoPane && foldableRightPane == FoldableRightPane.QUEUE) {
                                             playerAccentColor.copy(alpha = 0.9f)
@@ -902,99 +861,6 @@ fun FullPlayerContent(
                 val navBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
                 val rowTopPadding = maxOf(statusTopInset, if (isCompactLandscape) 8.dp else 16.dp)
                 val rowBottomPadding = maxOf(navBottomInset, if (isCompactLandscape) 8.dp else 16.dp)
-                val actionButtonSize = if (isCompactLandscape) 38.dp else 44.dp
-                val actionIconSize = if (isCompactLandscape) 19.dp else 21.dp
-                val bluetoothOutputName = bluetoothName?.takeIf { isBluetoothEnabled }
-
-                val collapseActionButton: @Composable () -> Unit = {
-                    Box(
-                        modifier = Modifier
-                            .size(actionButtonSize)
-                            .clip(CircleShape)
-                            .background(playerOnAccentColor.copy(alpha = 0.7f))
-                            .clickable(onClick = onCollapse),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.rounded_keyboard_arrow_down_24),
-                            contentDescription = stringResource(R.string.presentation_batch_g_player_cd_collapse),
-                            tint = playerAccentColor,
-                            modifier = Modifier.size(actionIconSize + 2.dp)
-                        )
-                    }
-                }
-                val audioOutputActionButton: @Composable () -> Unit = {
-                    Box(
-                        modifier = Modifier
-                            .size(actionButtonSize)
-                            .clip(CircleShape)
-                            .background(playerOnAccentColor.copy(alpha = 0.7f))
-                            .clickable { showAudioOutputSheet = true },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = if (bluetoothOutputName != null) {
-                                Icons.Rounded.Bluetooth
-                            } else {
-                                Icons.Rounded.Speaker
-                            },
-                            contentDescription = bluetoothOutputName
-                                ?: stringResource(R.string.player_audio_output_title),
-                            tint = playerAccentColor,
-                            modifier = Modifier.size(actionIconSize)
-                        )
-                    }
-                }
-                val bookmarkActionButton: @Composable () -> Unit = {
-                    Box(
-                        modifier = Modifier
-                            .size(actionButtonSize)
-                            .clip(CircleShape)
-                            .background(playerOnAccentColor.copy(alpha = 0.7f))
-                            .clickable { showSaveBookmarkDialog = true },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Bookmark,
-                            contentDescription = stringResource(R.string.audio_bookmarks_cd_add),
-                            tint = playerAccentColor,
-                            modifier = Modifier.size(actionIconSize)
-                        )
-                    }
-                }
-                val queueActionButton: @Composable () -> Unit = {
-                    Box(
-                        modifier = Modifier
-                            .size(actionButtonSize)
-                            .clip(CircleShape)
-                            .background(
-                                if (foldableRightPane == FoldableRightPane.QUEUE) {
-                                    playerAccentColor.copy(alpha = 0.9f)
-                                } else {
-                                    playerOnAccentColor.copy(alpha = 0.7f)
-                                }
-                            )
-                            .clickable {
-                                foldableRightPane = if (foldableRightPane == FoldableRightPane.QUEUE) {
-                                    null
-                                } else {
-                                    FoldableRightPane.QUEUE
-                                }
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.rounded_queue_music_24),
-                            contentDescription = stringResource(R.string.presentation_batch_g_player_cd_queue),
-                            tint = if (foldableRightPane == FoldableRightPane.QUEUE) {
-                                playerOnAccentColor
-                            } else {
-                                playerAccentColor
-                            },
-                            modifier = Modifier.size(actionIconSize)
-                        )
-                    }
-                }
 
                 val mediaOverlayContent: @Composable (Modifier) -> Unit = { paneModifier ->
                     AnimatedContent(
@@ -1099,58 +965,46 @@ fun FullPlayerContent(
                     }
                 }
 
+                // Swipe up anywhere on the player in landscape or tablet to open the Queue
+                val swipeUpToQueueModifier = Modifier.pointerInput(foldableRightPane) {
+                    var totalDragY = 0f
+                    var triggered = false
+                    detectVerticalDragGestures(
+                        onDragStart = {
+                            totalDragY = 0f
+                            triggered = false
+                        },
+                        onVerticalDrag = { _, dragAmount ->
+                            if (triggered) return@detectVerticalDragGestures
+                            totalDragY += dragAmount
+                            if (totalDragY < -56f && foldableRightPane != FoldableRightPane.QUEUE) {
+                                triggered = true
+                                foldableRightPane = FoldableRightPane.QUEUE
+                            }
+                        }
+                    )
+                }
+
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
+                        .then(swipeUpToQueueModifier)
                         .padding(
-                            start = if (isCompactLandscape) 14.dp else 28.dp,
+                            start = if (isCompactLandscape) 16.dp else 28.dp,
                             end = if (isCompactLandscape) 16.dp else 28.dp,
                             top = if (isCompactLandscape) rowTopPadding else paddingValues.calculateTopPadding(),
                             bottom = rowBottomPadding
                         ),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Left 50%: Phone landscape keeps the 4 action icons in a vertical rail to the
-                    // left of full-size artwork; Tablet restores the TopAppBar so the left pane is pure artwork.
-                    if (isCompactLandscape) {
-                        Row(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Column(
-                                modifier = Modifier.fillMaxHeight(0.84f),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                collapseActionButton()
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    audioOutputActionButton()
-                                    bookmarkActionButton()
-                                    queueActionButton()
-                                }
-                            }
-
-                            mediaOverlayContent(
-                                Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight()
-                            )
-                        }
-                    } else {
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            mediaOverlayContent(Modifier.fillMaxSize())
-                        }
+                    // Left 50%: Pure centered album art (or embedded Lyrics / Queue overlay)
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        mediaOverlayContent(Modifier.fillMaxSize())
                     }
 
                     // Subtle vertical separator between the 50/50 halves
@@ -1162,7 +1016,7 @@ fun FullPlayerContent(
                             .background(playerOnBaseColor.copy(alpha = 0.09f))
                     )
 
-                    // Right 50%: Pure track info, progress, transport & toggle bar at full 1:1 size
+                    // Right 50%: Pure track info, progress, transport & toggle bar
                     Column(
                         modifier = Modifier
                             .weight(1f)
@@ -1184,7 +1038,11 @@ fun FullPlayerContent(
                             verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
                             Box(Modifier.align(Alignment.Start)) {
-                                portraitSongMetadataSection()
+                                if (isCompactLandscape) {
+                                    landscapeSongMetadataSection()
+                                } else {
+                                    portraitSongMetadataSection()
+                                }
                             }
                             playerProgressSection()
                         }

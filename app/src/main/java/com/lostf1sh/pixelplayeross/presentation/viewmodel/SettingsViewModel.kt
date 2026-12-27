@@ -120,7 +120,7 @@ data class SettingsUiState(
     val immersiveLyricsEnabled: Boolean = false,
     val immersiveLyricsTimeout: Long = 4000L,
     val useAnimatedLyrics: Boolean = false,
-    val animatedLyricsBlurEnabled: Boolean = true,
+    val animatedLyricsBlurEnabled: Boolean = false,
     val animatedLyricsBlurStrength: Float = 1.5f,
     val lyricsFontSizeSp: Float = DEFAULT_LYRICS_FONT_SIZE_SP,
     val lyricsWordHighlightStyle: LyricsWordHighlightStyle = LyricsWordHighlightStyle.DEFAULT,

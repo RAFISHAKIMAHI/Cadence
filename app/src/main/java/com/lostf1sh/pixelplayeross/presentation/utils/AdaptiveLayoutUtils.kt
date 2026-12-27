@@ -36,9 +36,7 @@ fun rememberLiveWindowDimensionsDp(): Pair<Float, Float> {
 @Composable
 fun rememberIsWideAdaptiveLayout(): Boolean {
     val (widthDp, heightDp) = rememberLiveWindowDimensionsDp()
-    val isTabletOrUnfolded = widthDp >= 600f
-    val isLandscapePhone = widthDp > heightDp && widthDp >= 480f
-    return isTabletOrUnfolded || isLandscapePhone
+    return widthDp > heightDp && widthDp >= 480f
 }
 
 /**
@@ -49,6 +47,17 @@ fun rememberIsWideAdaptiveLayout(): Boolean {
 fun rememberIsCompactHeightLandscape(): Boolean {
     val (widthDp, heightDp) = rememberLiveWindowDimensionsDp()
     return widthDp > heightDp && heightDp < 520f
+}
+
+/**
+ * True on tablets / unfolded foldables held in portrait orientation (live width >= 600dp and
+ * height >= width). Uses top-right 3-bar menu button + bottom-left mini-player + bottom-right
+ * tab dock side-by-side (no side rail).
+ */
+@Composable
+fun rememberIsTabletPortrait(): Boolean {
+    val (widthDp, heightDp) = rememberLiveWindowDimensionsDp()
+    return widthDp >= 600f && heightDp >= widthDp
 }
 
 /**
@@ -92,8 +101,7 @@ fun isTopRightMiniPlayerRoute(route: String?): Boolean {
         route == Screen.Genres.route ||
         route == Screen.Queue.route ||
         route == Screen.Library.route ||
-        route == Screen.Settings.route ||
-        route == Screen.AudioBookmarks.route
+        route == Screen.Settings.route
 }
 
 /** Fraction of screen width used by the left pane on Split Detail screens. */
