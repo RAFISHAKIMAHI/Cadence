@@ -928,16 +928,14 @@ object SettingsRegistry {
                 keywordsStatic = listOf("experimental", "labs", "tweaks", "beta", "animated lyrics", "album art resolution", "quality")
             ),
             SettingSpec(
-                id = "developer_tablet_three_column_songs",
-                itemKey = "item_developer_tablet_three_column_songs",
-                titleRes = R.string.setcat_tablet_three_column_songs_title,
-                subtitleRes = R.string.setcat_tablet_three_column_songs_subtitle,
-                category = SettingsCategory.DEVELOPER,
-                subscreenRoute = Screen.SettingsCategory.createRoute("developer"),
-                type = SettingType.SWITCH,
-                keywordsStatic = listOf("tablet", "songs", "columns", "three", "3", "grid", "layout"),
-                getValue = { it.tabletThreeColumnSongs },
-                onToggle = { viewModel, checked -> viewModel.setTabletThreeColumnSongs(checked) }
+                id = "appearance_songs_grid_columns",
+                itemKey = "item_appearance_songs_grid_columns",
+                titleRes = R.string.setcat_songs_grid_columns_title,
+                subtitleRes = R.string.setcat_songs_grid_columns_subtitle_tablet,
+                category = SettingsCategory.APPEARANCE,
+                subscreenRoute = Screen.SettingsCategory.createRoute("appearance"),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("songs", "columns", "grid", "layout", "tablet", "landscape", "2", "3", "4", "5", "6")
             ),
             SettingSpec(
                 id = "developer_daily_mix",

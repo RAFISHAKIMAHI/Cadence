@@ -158,19 +158,24 @@ fun EnhancedSongListItem(
     )
 
     val highlightProgress by transition.animateFloat(
-        transitionSpec = { tween(durationMillis = 160, easing = androidx.compose.animation.core.FastOutSlowInEasing) },
+        transitionSpec = { tween(durationMillis = 280, easing = androidx.compose.animation.core.FastOutSlowInEasing) },
         label = "highlightProgress"
     ) { state ->
         if (state.isHighlighted) 1f else 0f
     }
     val selectionVisualProgress by transition.animateFloat(
-        transitionSpec = { tween(durationMillis = 140, easing = androidx.compose.animation.core.FastOutSlowInEasing) },
+        transitionSpec = { tween(durationMillis = 220, easing = androidx.compose.animation.core.FastOutSlowInEasing) },
         label = "selectionVisualProgress"
     ) { state ->
         if (state.isSelected) 1f else 0f
     }
     val selectionScaleProgress by transition.animateFloat(
-        transitionSpec = { tween(durationMillis = 140, easing = androidx.compose.animation.core.FastOutSlowInEasing) },
+        transitionSpec = {
+            spring(
+                dampingRatio = Spring.DampingRatioMediumBouncy,
+                stiffness = Spring.StiffnessMediumLow
+            )
+        },
         label = "selectionScaleProgress"
     ) { state ->
         if (state.isSelected) 1f else 0f

@@ -46,30 +46,48 @@ private val RecentlyPlayedRangeChipHorizontalPadding = 16.dp
 private val RecentlyPlayedRangeChipIconSpacing = 8.dp
 private val RecentlyPlayedRangeChipBorderWidth = 2.dp
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun RecentlyPlayedRangeSelector(
     selected: StatsTimeRange,
     onRangeSelected: (StatsTimeRange) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    wrapInRows: Boolean = false
 ) {
     val motionScheme = MaterialTheme.motionScheme
 
-    LazyRow(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        contentPadding = PaddingValues(horizontal = 16.dp)
-    ) {
-        items(StatsTimeRange.entries, key = { it.name }) { range ->
-            RecentlyPlayedRangeChip(
-                label = range.displayName,
-                selected = selected == range,
-                onClick = { onRangeSelected(range) },
-                modifier = Modifier.animateItem(
-                    fadeInSpec = null,
-                    fadeOutSpec = null,
-                    placementSpec = motionScheme.fastSpatialSpec()
+    if (wrapInRows) {
+        androidx.compose.foundation.layout.FlowRow(
+            modifier = modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            StatsTimeRange.entries.forEach { range ->
+                RecentlyPlayedRangeChip(
+                    label = range.displayName,
+                    selected = selected == range,
+                    onClick = { onRangeSelected(range) }
                 )
-            )
+            }
+        }
+    } else {
+        LazyRow(
+            modifier = modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp)
+        ) {
+            items(StatsTimeRange.entries, key = { it.name }) { range ->
+                RecentlyPlayedRangeChip(
+                    label = range.displayName,
+                    selected = selected == range,
+                    onClick = { onRangeSelected(range) },
+                    modifier = Modifier.animateItem(
+                        fadeInSpec = null,
+                        fadeOutSpec = null,
+                        placementSpec = motionScheme.fastSpatialSpec()
+                    )
+                )
+            }
         }
     }
 }

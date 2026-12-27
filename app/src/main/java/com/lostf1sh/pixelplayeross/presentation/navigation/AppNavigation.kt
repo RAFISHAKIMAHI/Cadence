@@ -870,8 +870,8 @@ private enum class MainRootDirection {
     BACKWARD
 }
 
-private const val BOTTOM_NAV_FADE_IN_MS = 100
-private const val BOTTOM_NAV_FADE_OUT_MS = 70
+private const val BOTTOM_NAV_FADE_IN_MS = 210
+private const val BOTTOM_NAV_FADE_OUT_MS = 140
 
 private val BottomNavEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 
@@ -880,6 +880,9 @@ private val MAIN_ROOT_FADE_IN_SPEC =
 
 private val MAIN_ROOT_FADE_OUT_SPEC =
     tween<Float>(durationMillis = BOTTOM_NAV_FADE_OUT_MS, easing = BottomNavEasing)
+
+private val MAIN_ROOT_SCALE_IN_SPEC =
+    androidx.compose.animation.core.spring<Float>(dampingRatio = 0.80f, stiffness = 360f)
 
 private fun mainRootDirection(
     fromRoute: String?,
@@ -896,7 +899,8 @@ private fun mainRootEnterTransition(
     toRoute: String?,
     fallback: EnterTransition
 ): EnterTransition = if (mainRootDirection(fromRoute, toRoute) != null) {
-    fadeIn(animationSpec = MAIN_ROOT_FADE_IN_SPEC)
+    fadeIn(animationSpec = MAIN_ROOT_FADE_IN_SPEC) +
+        androidx.compose.animation.scaleIn(initialScale = 0.975f, animationSpec = MAIN_ROOT_SCALE_IN_SPEC)
 } else {
     fallback
 }

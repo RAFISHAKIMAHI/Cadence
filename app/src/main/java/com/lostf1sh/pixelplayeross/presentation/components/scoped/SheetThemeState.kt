@@ -139,13 +139,16 @@ internal fun rememberSheetThemeState(
         } else if (miniAppearProgress.value < 1f) {
             miniAppearProgress.animateTo(
                 targetValue = 1f,
-                animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing)
+                animationSpec = androidx.compose.animation.core.spring(
+                    dampingRatio = 0.80f,
+                    stiffness = 340f
+                )
             )
         }
     }
 
-    val miniReadyAlpha = miniAppearProgress.value
-    val miniAppearScale = lerp(0.985f, 1f, miniAppearProgress.value)
+    val miniReadyAlpha = miniAppearProgress.value.coerceIn(0f, 1f)
+    val miniAppearScale = lerp(0.95f, 1f, miniAppearProgress.value)
     val playerAreaBackground = miniPlayerScheme.primaryContainer
 
     return SheetThemeState(
@@ -175,7 +178,7 @@ private fun rememberBatchAnimatedColorScheme(target: ColorScheme): ColorScheme {
         progress.snapTo(0f)
         progress.animateTo(
             targetValue = 1f,
-            animationSpec = tween(durationMillis = 140, easing = FastOutSlowInEasing)
+            animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing)
         )
     }
 

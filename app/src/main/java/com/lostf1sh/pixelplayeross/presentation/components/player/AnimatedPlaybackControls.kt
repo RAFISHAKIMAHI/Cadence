@@ -171,7 +171,7 @@ fun AnimatedPlaybackControls(
 
             val playCorner by animateDpAsState(
                 targetValue = if (!playPauseVisualState) playPauseCornerPlaying else playPauseCornerPaused,
-                animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+                animationSpec = androidx.compose.material3.MaterialTheme.motionScheme.defaultSpatialSpec(),
                 label = "playCorner"
             )
             Box(

@@ -32,6 +32,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -255,17 +256,16 @@ fun RecentlyPlayedScreen(
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(horizontal = 14.dp, vertical = if (isCompactLandscape) 10.dp else 14.dp),
-                            verticalArrangement = Arrangement.SpaceBetween
+                                .verticalScroll(androidx.compose.foundation.rememberScrollState())
+                                .padding(horizontal = 14.dp, vertical = if (isCompactLandscape) 12.dp else 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(if (isCompactLandscape) 10.dp else 14.dp)
                         ) {
                             val coverSongs = remember(recentlyPlayedSongs) {
                                 recentlyPlayedSongs.map { it.song }.distinctBy { it.albumArtUriString ?: it.id }.take(4)
                             }
                             if (!isCompactLandscape && coverSongs.isNotEmpty()) {
                                 Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .weight(1f, fill = false),
+                                    modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
@@ -281,23 +281,26 @@ fun RecentlyPlayedScreen(
                                         )
                                     }
                                 }
-                                Spacer(modifier = Modifier.height(10.dp))
                             }
 
-                            Column(verticalArrangement = Arrangement.spacedBy(if (isCompactLandscape) 6.dp else 10.dp)) {
-                                Text(
-                                    text = "${recentlyPlayedSongs.size} tracks · ${selectedRange.displayName}",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                                )
-                                RecentlyPlayedRangeSelector(
-                                    selected = selectedRange,
-                                    onRangeSelected = { selectedRange = it },
-                                    modifier = Modifier.fillMaxWidth()
-                                )
+                            val trackCountLabel = if (recentlyPlayedSongs.size == 1) {
+                                "1 track · ${selectedRange.displayName}"
+                            } else {
+                                "${recentlyPlayedSongs.size} tracks · ${selectedRange.displayName}"
                             }
+                            Text(
+                                text = trackCountLabel,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                            )
+                            RecentlyPlayedRangeSelector(
+                                selected = selectedRange,
+                                onRangeSelected = { selectedRange = it },
+                                wrapInRows = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
                         }
                     }
 

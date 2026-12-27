@@ -1935,12 +1935,19 @@ fun QueuePlaylistSongItem(
 ) {
     val colors = MaterialTheme.colorScheme
 
-    val itemShape = remember(isCurrentSong) {
-        if (isCurrentSong) RoundedCornerShape(60.dp) else RoundedCornerShape(22.dp)
-    }
-    val albumShape = remember(isCurrentSong) {
-        if (isCurrentSong) RoundedCornerShape(60.dp) else RoundedCornerShape(8.dp)
-    }
+    val cornerRadius by animateDpAsState(
+        targetValue = if (isCurrentSong) 60.dp else 22.dp,
+        animationSpec = spring(dampingRatio = 0.80f, stiffness = 360f),
+        label = "cornerRadiusAnimation"
+    )
+    val itemShape = remember(cornerRadius) { RoundedCornerShape(cornerRadius) }
+
+    val albumCornerRadius by animateDpAsState(
+        targetValue = if (isCurrentSong) 60.dp else 8.dp,
+        animationSpec = spring(dampingRatio = 0.80f, stiffness = 360f),
+        label = "albumCornerRadiusAnimation"
+    )
+    val albumShape = remember(albumCornerRadius) { RoundedCornerShape(albumCornerRadius) }
     val elevation = if (isDragging) 4.dp else 0.dp
 
     val backgroundColor = if (selectionChecked == true) colors.secondaryContainer else colors.surfaceContainerLowest

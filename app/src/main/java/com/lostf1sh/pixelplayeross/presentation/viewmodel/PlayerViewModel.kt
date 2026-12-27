@@ -484,12 +484,20 @@ class PlayerViewModel @Inject constructor(
                 initialValue = true
             )
 
-    val tabletThreeColumnSongs: StateFlow<Boolean> =
-        userPreferencesRepository.tabletThreeColumnSongsFlow
+    val tabletSongsGridColumns: StateFlow<Int> =
+        userPreferencesRepository.tabletSongsGridColumnsFlow
             .stateIn(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(5000),
-                initialValue = false
+                initialValue = 3
+            )
+
+    val phoneLandscapeSongsGridColumns: StateFlow<Int> =
+        userPreferencesRepository.phoneLandscapeSongsGridColumnsFlow
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = 2
             )
 
     val pinnedHomePlaylistIds: StateFlow<ImmutableList<String>> =

@@ -793,6 +793,38 @@ fun SettingsCategoryScreen(
                                     leadingIcon = { Icon(painterResource(R.drawable.rounded_rounded_corner_24), null, tint = MaterialTheme.colorScheme.secondary) },
                                     modifier = Modifier.settingHighlight("item_appearance_smooth_corners", highlightKey)
                                 )
+                                val (appearanceWinW, appearanceWinH) =
+                                    com.lostf1sh.pixelplayeross.presentation.utils.rememberLiveWindowDimensionsDp()
+                                val isTabletDevice = minOf(appearanceWinW, appearanceWinH) >= 520f &&
+                                    maxOf(appearanceWinW, appearanceWinH) >= 600f
+                                val currentSongsColumns = if (isTabletDevice) {
+                                    uiState.tabletSongsGridColumns
+                                } else {
+                                    uiState.phoneLandscapeSongsGridColumns
+                                }
+                                ThemeSelectorItem(
+                                    label = stringResource(R.string.setcat_songs_grid_columns_title),
+                                    description = stringResource(
+                                        if (isTabletDevice) {
+                                            R.string.setcat_songs_grid_columns_subtitle_tablet
+                                        } else {
+                                            R.string.setcat_songs_grid_columns_subtitle_phone
+                                        }
+                                    ),
+                                    options = listOf(2, 3, 4, 5, 6).associate { it.toString() to it.toString() },
+                                    selectedKey = currentSongsColumns.toString(),
+                                    onSelectionChanged = { key ->
+                                        key.toIntOrNull()?.let { cols ->
+                                            if (isTabletDevice) {
+                                                settingsViewModel.setTabletSongsGridColumns(cols)
+                                            } else {
+                                                settingsViewModel.setPhoneLandscapeSongsGridColumns(cols)
+                                            }
+                                        }
+                                    },
+                                    leadingIcon = { Icon(Icons.Rounded.GridView, null, tint = MaterialTheme.colorScheme.secondary) },
+                                    modifier = Modifier.settingHighlight("item_appearance_songs_grid_columns", highlightKey)
+                                )
                                 ThemeSelectorItem(
                                     label = stringResource(R.string.setcat_app_icon_label),
                                     description = stringResource(R.string.setcat_app_icon_desc),
@@ -1388,14 +1420,6 @@ fun SettingsCategoryScreen(
                                     leadingIcon = { Icon(Icons.Rounded.Science, null, tint = MaterialTheme.colorScheme.secondary) },
                                     trailingIcon = { Icon(Icons.Rounded.ChevronRight, stringResource(R.string.cd_open), tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                                     onClick = { navController.navigateSafely(Screen.Experimental.createRoute()) }
-                                )
-                                SwitchSettingItem(
-                                    title = stringResource(R.string.setcat_tablet_three_column_songs_title),
-                                    subtitle = stringResource(R.string.setcat_tablet_three_column_songs_subtitle),
-                                    checked = uiState.tabletThreeColumnSongs,
-                                    onCheckedChange = { settingsViewModel.setTabletThreeColumnSongs(it) },
-                                    leadingIcon = { Icon(Icons.Rounded.GridView, null, tint = MaterialTheme.colorScheme.secondary) },
-                                    modifier = Modifier.settingHighlight("item_developer_tablet_three_column_songs", highlightKey)
                                 )
                                 SettingsItem(
                                     title = stringResource(R.string.setcat_test_setup_title),

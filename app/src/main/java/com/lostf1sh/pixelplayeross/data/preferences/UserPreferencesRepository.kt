@@ -178,8 +178,10 @@ constructor(
                 stringPreferencesKey("app_icon_variant")
         val BANNER_ANIMATION_ENABLED =
                 booleanPreferencesKey("banner_animation_enabled")
-        val TABLET_THREE_COLUMN_SONGS =
-                booleanPreferencesKey("tablet_three_column_songs")
+        val TABLET_SONGS_GRID_COLUMNS =
+                intPreferencesKey("tablet_songs_grid_columns")
+        val PHONE_LANDSCAPE_SONGS_GRID_COLUMNS =
+                intPreferencesKey("phone_landscape_songs_grid_columns")
         val PINNED_HOME_PLAYLIST_IDS =
                 stringPreferencesKey("pinned_home_playlist_ids")
         val IS_CROSSFADE_ENABLED = booleanPreferencesKey("is_crossfade_enabled")
@@ -1681,14 +1683,25 @@ constructor(
         }
     }
 
-    val tabletThreeColumnSongsFlow: Flow<Boolean> =
+    val tabletSongsGridColumnsFlow: Flow<Int> =
             dataStore.data.map { preferences ->
-                preferences[PreferencesKeys.TABLET_THREE_COLUMN_SONGS] ?: false
+                (preferences[PreferencesKeys.TABLET_SONGS_GRID_COLUMNS] ?: 3).coerceIn(2, 6)
             }.distinctUntilChanged()
 
-    suspend fun setTabletThreeColumnSongs(enabled: Boolean) {
+    suspend fun setTabletSongsGridColumns(columns: Int) {
         dataStore.edit { preferences ->
-            preferences[PreferencesKeys.TABLET_THREE_COLUMN_SONGS] = enabled
+            preferences[PreferencesKeys.TABLET_SONGS_GRID_COLUMNS] = columns.coerceIn(2, 6)
+        }
+    }
+
+    val phoneLandscapeSongsGridColumnsFlow: Flow<Int> =
+            dataStore.data.map { preferences ->
+                (preferences[PreferencesKeys.PHONE_LANDSCAPE_SONGS_GRID_COLUMNS] ?: 2).coerceIn(2, 6)
+            }.distinctUntilChanged()
+
+    suspend fun setPhoneLandscapeSongsGridColumns(columns: Int) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.PHONE_LANDSCAPE_SONGS_GRID_COLUMNS] = columns.coerceIn(2, 6)
         }
     }
 

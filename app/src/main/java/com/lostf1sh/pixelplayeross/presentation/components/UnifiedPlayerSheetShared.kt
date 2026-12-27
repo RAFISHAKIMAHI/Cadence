@@ -57,7 +57,7 @@ import com.lostf1sh.pixelplayeross.ui.theme.RoundedSans
 internal val LocalMaterialTheme = staticCompositionLocalOf<ColorScheme> { error("No ColorScheme provided") }
 
 val MiniPlayerHeight = 64.dp
-const val ANIMATION_DURATION_MS = 210
+const val ANIMATION_DURATION_MS = 280
 val MiniPlayerBottomSpacer = 8.dp
 
 @Composable
@@ -100,7 +100,7 @@ internal fun MiniPlayerContentInternal(
                     model = albumArtModel,
                     contentDescription = stringResource(R.string.cd_album_art_for_title, song.title),
                     shape = CircleShape,
-                    crossfadeDurationMillis = 0,
+                    crossfadeDurationMillis = 100,
                     targetSize = Size(150, 150),
                     modifier = Modifier.size(44.dp)
                 )
@@ -194,10 +194,7 @@ internal fun MiniPlayerContentInternal(
 
                 val playPauseCorner by animateDpAsState(
                     targetValue = if (isPlaying) 10.dp else 18.dp,
-                    animationSpec = androidx.compose.animation.core.tween(
-                        durationMillis = 140,
-                        easing = androidx.compose.animation.core.FastOutSlowInEasing
-                    ),
+                    animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
                     label = "MiniPlayerPlayPauseCorner"
                 )
                 Box(

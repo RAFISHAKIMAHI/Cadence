@@ -859,9 +859,9 @@ class MainActivity : ComponentActivity() {
         }
         val navBarVisibilityProgressState = animateFloatAsState(
             targetValue = if (shouldHideNavigationBar) 0f else 1f,
-            animationSpec = tween(
-                durationMillis = 180,
-                easing = FastOutSlowInEasing
+            animationSpec = spring(
+                dampingRatio = 0.85f,
+                stiffness = 340f
             ),
             label = "NavBarVisibilityProgress"
         )
@@ -899,8 +899,8 @@ class MainActivity : ComponentActivity() {
                     drawerState.animateTo(
                         targetValue = DrawerValue.Open,
                         anim = spring(
-                            dampingRatio = Spring.DampingRatioNoBouncy,
-                            stiffness = Spring.StiffnessMedium
+                            dampingRatio = 0.84f,
+                            stiffness = 320f
                         )
                     )
                 }
@@ -935,8 +935,8 @@ class MainActivity : ComponentActivity() {
                         drawerState.animateTo(
                             targetValue = DrawerValue.Closed,
                             anim = spring(
-                                dampingRatio = Spring.DampingRatioNoBouncy,
-                                stiffness = Spring.StiffnessMedium
+                                dampingRatio = 0.86f,
+                                stiffness = 340f
                             )
                         )
                     }
@@ -950,8 +950,8 @@ class MainActivity : ComponentActivity() {
                         drawerState.animateTo(
                             targetValue = DrawerValue.Closed,
                             anim = spring(
-                                dampingRatio = Spring.DampingRatioNoBouncy,
-                                stiffness = Spring.StiffnessMedium
+                                dampingRatio = 0.86f,
+                                stiffness = 340f
                             )
                         )
                     }
@@ -967,7 +967,7 @@ class MainActivity : ComponentActivity() {
             val railVisible = useNavigationRail && !shouldHideNavigationBar
             val animatedRailContentCornerRadiusState = animateDpAsState(
                 targetValue = if (railVisible) navBarCornerRadius.dp else 0.dp,
-                animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing),
+                animationSpec = spring(dampingRatio = 0.84f, stiffness = 340f),
                 label = "ScaffoldCornerRadiusForRail"
             )
             val railShapeCache = remember {
@@ -1068,11 +1068,11 @@ class MainActivity : ComponentActivity() {
                         AnimatedVisibility(
                             visible = !shouldHideNavigationBar,
                             enter = expandHorizontally(
-                                animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing)
-                            ) + fadeIn(animationSpec = tween(120)),
+                                animationSpec = spring(dampingRatio = 0.84f, stiffness = 340f)
+                            ) + fadeIn(animationSpec = tween(200)),
                             exit = shrinkHorizontally(
-                                animationSpec = tween(durationMillis = 140, easing = FastOutSlowInEasing)
-                            ) + fadeOut(animationSpec = tween(100))
+                                animationSpec = spring(dampingRatio = 0.88f, stiffness = 360f)
+                            ) + fadeOut(animationSpec = tween(160))
                         ) {
                             val onSearchIconDoubleTap = remember(playerViewModel) {
                                 { playerViewModel.onSearchNavIconDoubleTapped() }
@@ -1190,8 +1190,8 @@ class MainActivity : ComponentActivity() {
                 }
                 androidx.compose.animation.AnimatedVisibility(
                     visible = isExpandedOrExpanding,
-                    enter = fadeIn(animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing)),
-                    exit = fadeOut(animationSpec = tween(durationMillis = 140, easing = FastOutSlowInEasing)),
+                    enter = fadeIn(animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing)),
+                    exit = fadeOut(animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing)),
                     modifier = Modifier.fillMaxSize()
                 ) {
                     Box(
@@ -1270,13 +1270,13 @@ class MainActivity : ComponentActivity() {
 
                         val animatedNavBarCornerRadius = animateDpAsState(
                             targetValue = navBarCornerRadius.dp,
-                            animationSpec = tween(180, easing = FastOutSlowInEasing),
+                            animationSpec = spring(dampingRatio = 0.84f, stiffness = 340f),
                             label = "NavBarCornerRadius"
                         )
 
                         val animatedDefaultTopCornerRadius = animateDpAsState(
                             targetValue = if (showPlayerContentArea && !isMiniPlayerDismissing) 10.dp else navBarCornerRadius.dp,
-                            animationSpec = tween(180, easing = FastOutSlowInEasing),
+                            animationSpec = spring(dampingRatio = 0.84f, stiffness = 340f),
                             label = "NavBarDefaultTopCornerRadius"
                         )
 
