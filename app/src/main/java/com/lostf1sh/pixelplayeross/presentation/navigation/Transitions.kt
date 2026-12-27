@@ -12,46 +12,34 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.ui.unit.IntOffset
 
 private val OtoStandardEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
-private val OtoAccelerateEasing = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
 
-const val TRANSITION_DURATION = 250
+const val TRANSITION_DURATION = 280
+private const val POP_TRANSITION_DURATION = 260
 
 fun enterTransition() = slideInHorizontally(
     animationSpec = tween(TRANSITION_DURATION, easing = OtoStandardEasing),
-    initialOffsetX = { (it * 0.10f).toInt() }
-) + scaleIn(
-    initialScale = 0.965f,
-    animationSpec = tween(TRANSITION_DURATION, easing = OtoStandardEasing)
+    initialOffsetX = { (it * 0.14f).toInt() }
 ) + fadeIn(
-    animationSpec = tween(210, easing = OtoStandardEasing)
+    animationSpec = tween(TRANSITION_DURATION, easing = OtoStandardEasing)
 )
 
 fun exitTransition() = slideOutHorizontally(
-    animationSpec = tween(220, easing = OtoStandardEasing),
-    targetOffsetX = { -(it * 0.04f).toInt() }
-) + scaleOut(
-    targetScale = 0.98f,
-    animationSpec = tween(220, easing = OtoStandardEasing)
+    animationSpec = tween(TRANSITION_DURATION, easing = OtoStandardEasing),
+    targetOffsetX = { -(it * 0.06f).toInt() }
 ) + fadeOut(
-    animationSpec = tween(160, easing = OtoAccelerateEasing)
+    animationSpec = tween(TRANSITION_DURATION, easing = OtoStandardEasing)
 )
 
 fun popEnterTransition() = slideInHorizontally(
-    animationSpec = tween(240, easing = OtoStandardEasing),
+    animationSpec = tween(POP_TRANSITION_DURATION, easing = OtoStandardEasing),
     initialOffsetX = { -(it * 0.06f).toInt() }
-) + scaleIn(
-    initialScale = 0.975f,
-    animationSpec = tween(240, easing = OtoStandardEasing)
 ) + fadeIn(
-    animationSpec = tween(200, easing = OtoStandardEasing)
+    animationSpec = tween(POP_TRANSITION_DURATION, easing = OtoStandardEasing)
 )
 
 fun popExitTransition() = slideOutHorizontally(
-    animationSpec = tween(220, easing = OtoAccelerateEasing),
-    targetOffsetX = { (it * 0.10f).toInt() }
-) + scaleOut(
-    targetScale = 0.965f,
-    animationSpec = tween(220, easing = OtoAccelerateEasing)
+    animationSpec = tween(POP_TRANSITION_DURATION, easing = OtoStandardEasing),
+    targetOffsetX = { (it * 0.14f).toInt() }
 ) + fadeOut(
-    animationSpec = tween(170, easing = OtoAccelerateEasing)
+    animationSpec = tween(POP_TRANSITION_DURATION, easing = OtoStandardEasing)
 )

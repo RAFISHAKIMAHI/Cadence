@@ -279,9 +279,9 @@ fun EmbeddedLyricsPane(
     val playbackSpeed by playbackSpeedFlow.collectAsStateWithLifecycle(initialValue = 1f)
 
     val animatedLyricsBlurEnabledFlow = remember(context) {
-        context.dataStore.data.map { it[booleanPreferencesKey("animated_lyrics_blur_enabled")] ?: true }
+        context.dataStore.data.map { it[booleanPreferencesKey("animated_lyrics_blur_enabled")] ?: false }
     }
-    val animatedLyricsBlurEnabled by animatedLyricsBlurEnabledFlow.collectAsStateWithLifecycle(initialValue = true)
+    val animatedLyricsBlurEnabled by animatedLyricsBlurEnabledFlow.collectAsStateWithLifecycle(initialValue = false)
 
     val animatedLyricsBlurStrengthFlow = remember(context) {
         context.dataStore.data.map { it[floatPreferencesKey("animated_lyrics_blur_strength")] ?: 2.5f }

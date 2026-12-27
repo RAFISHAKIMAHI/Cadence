@@ -23,7 +23,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BarChart
-import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Home
@@ -77,7 +76,6 @@ sealed class DrawerDestination(val route: String) {
     object Home : DrawerDestination("home")
     object Stats : DrawerDestination("stats")
     object Equalizer : DrawerDestination("equalizer")
-    object Bookmarks : DrawerDestination("audio_bookmarks")
     object Settings : DrawerDestination("settings")
 }
 
@@ -249,7 +247,6 @@ private fun shortcutLabel(key: String): String = when (key) {
     SidebarShortcutKeys.HOME -> stringResource(R.string.tab_home)
     SidebarShortcutKeys.STATS -> stringResource(R.string.presentation_batch_g_stats_title)
     SidebarShortcutKeys.EQUALIZER -> stringResource(R.string.settings_category_equalizer_title)
-    SidebarShortcutKeys.AUDIO_BOOKMARKS -> stringResource(R.string.audio_bookmarks_title)
     else -> key
 }
 
@@ -317,15 +314,6 @@ private fun DrawerContent(
                     label = shortcutLabel(SidebarShortcutKeys.EQUALIZER),
                     selected = selectedRoute == DrawerDestination.Equalizer.route,
                     onClick = { onDestinationSelected(DrawerDestination.Equalizer) }
-                )
-            }
-
-            if (SidebarShortcutKeys.AUDIO_BOOKMARKS in enabledShortcuts) {
-                DrawerItem(
-                    icon = rememberVectorPainter(Icons.Rounded.Bookmark),
-                    label = shortcutLabel(SidebarShortcutKeys.AUDIO_BOOKMARKS),
-                    selected = selectedRoute == DrawerDestination.Bookmarks.route,
-                    onClick = { onDestinationSelected(DrawerDestination.Bookmarks) }
                 )
             }
         }

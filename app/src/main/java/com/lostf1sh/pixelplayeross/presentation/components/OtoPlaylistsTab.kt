@@ -157,6 +157,23 @@ fun OtoPlaylistsTab(
     val previewSongsById = remember(previewSongsList) {
         previewSongsList.associateBy { it.id }
     }
+    val preloadContext = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(previewSongsList) {
+        val imageLoader = coil.Coil.imageLoader(preloadContext)
+        previewSongsList
+            .mapNotNull { it.albumArtUriString?.takeIf(String::isNotBlank) }
+            .distinct()
+            .take(64)
+            .forEach { uri ->
+                val request = coil.request.ImageRequest.Builder(preloadContext)
+                    .data(uri)
+                    .size(256)
+                    .memoryCachePolicy(coil.request.CachePolicy.ENABLED)
+                    .diskCachePolicy(coil.request.CachePolicy.ENABLED)
+                    .build()
+                imageLoader.enqueue(request)
+            }
+    }
 
     val playPlaylist: (Playlist, Boolean) -> Unit = remember(playerViewModel, scope) {
         { playlist, shuffled ->

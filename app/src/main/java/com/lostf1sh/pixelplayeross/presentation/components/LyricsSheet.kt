@@ -368,9 +368,9 @@ fun LyricsSheet(
     val playbackSpeed by playbackSpeedFlow.collectAsStateWithLifecycle(initialValue = 1f)
 
     val animatedLyricsBlurEnabledFlow = remember(context) {
-        context.dataStore.data.map { it[booleanPreferencesKey("animated_lyrics_blur_enabled")] ?: true }
+        context.dataStore.data.map { it[booleanPreferencesKey("animated_lyrics_blur_enabled")] ?: false }
     }
-    val animatedLyricsBlurEnabled by animatedLyricsBlurEnabledFlow.collectAsStateWithLifecycle(initialValue = true)
+    val animatedLyricsBlurEnabled by animatedLyricsBlurEnabledFlow.collectAsStateWithLifecycle(initialValue = false)
 
     val animatedLyricsBlurStrengthFlow = remember(context) {
         context.dataStore.data.map { it[androidx.datastore.preferences.core.floatPreferencesKey("animated_lyrics_blur_strength")] ?: 2.5f }
@@ -1289,7 +1289,7 @@ fun SyncedLyricsList(
     highlightOffsetDp: Dp,
     autoscrollAnimationSpec: AnimationSpec<Float>,
     useAnimatedLyrics: Boolean = false,
-    animatedLyricsBlurEnabled: Boolean = true,
+    animatedLyricsBlurEnabled: Boolean = false,
     animatedLyricsBlurStrength: Float = 2.5f,
     immersiveMode: Boolean = false,
     lyricsAlignment: String = "left",
@@ -1522,7 +1522,7 @@ fun LyricLineRow(
     positionProvider: () -> Long,
     distanceFromCurrent: Int = 100,
     useAnimatedLyrics: Boolean = false,
-    animatedLyricsBlurEnabled: Boolean = true,
+    animatedLyricsBlurEnabled: Boolean = false,
     animatedLyricsBlurStrength: Float = 2.5f,
     immersiveMode: Boolean = false,
     lyricsAlignment: String = "left",

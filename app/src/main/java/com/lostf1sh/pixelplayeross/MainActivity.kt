@@ -59,6 +59,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -758,6 +759,7 @@ class MainActivity : ComponentActivity() {
         val currentRoute = navBackStackEntry?.destination?.route
         var isSearchBarActive by rememberSaveable { mutableStateOf(false) }
         val useNavigationRail = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsWideAdaptiveLayout()
+        val isTabletPortrait = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsTabletPortrait()
         val adaptiveRailWidth = com.lostf1sh.pixelplayeross.presentation.utils.rememberAdaptiveRailWidth()
 
         val routesWithHiddenNavigationBar = remember {
@@ -789,8 +791,6 @@ class MainActivity : ComponentActivity() {
                 Screen.EasterEgg.route,
                 Screen.WordDelimiterConfig.route,
                 Screen.ExcludedDirectories.route,
-                Screen.AudioBookmarks.route,
-                Screen.AudioBookmarkFolder.route,
                 Screen.Search.route,
                 Screen.Favorites.route,
                 Screen.RediscoverMix.route,
@@ -960,7 +960,6 @@ class MainActivity : ComponentActivity() {
                         DrawerDestination.Home -> navController.navigateToTopLevelSafely(Screen.Home.route)
                         DrawerDestination.Stats -> navController.navigateSafely(Screen.Stats.route)
                         DrawerDestination.Equalizer -> navController.navigateSafely(Screen.Equalizer.route)
-                        DrawerDestination.Bookmarks -> navController.navigateSafely(Screen.AudioBookmarks.route)
                         DrawerDestination.Settings -> navController.navigateSafely(Screen.Settings.route)
                     }
                 }
@@ -1040,19 +1039,25 @@ class MainActivity : ComponentActivity() {
                     com.lostf1sh.pixelplayeross.presentation.utils.isSplitDetailRoute(currentRoute)
                 val isTopRightDocked = useNavigationRail &&
                     com.lostf1sh.pixelplayeross.presentation.utils.isTopRightMiniPlayerRoute(currentRoute)
+                val isTabletPortraitSplitDock = isTabletPortrait && shouldRenderNavigationBar
+                val tabletPortraitNavWidth = (containerWidth * 0.44f).coerceIn(260.dp, 360.dp)
 
                 val bottomMargin = miniPlayerBottomMargin
                 val spacerPx = remember(density) { with(density) { MiniPlayerBottomSpacer.toPx() } }
                 val bottomMarginPx = remember(bottomMargin, density) { with(density) { bottomMargin.toPx() } }
+                val tabletDockBottomPx = remember(bottomBarPadding, density) {
+                    with(density) { bottomBarPadding.toPx() }
+                }
                 val topDockedYPx = remember(systemStatusBarInset, density) {
                     with(density) {
                         (systemStatusBarInset + com.lostf1sh.pixelplayeross.presentation.utils.ADAPTIVE_TOP_BAR_TOP_OFFSET).toPx()
                     }
                 }
-                val sheetCollapsedTargetY = if (isTopRightDocked && showPlayerContentInitially && !shouldHideMiniPlayer) {
-                    topDockedYPx
-                } else {
-                    calculatePlayerSheetCollapsedTargetY(
+                val sheetCollapsedTargetY = when {
+                    isTopRightDocked && showPlayerContentInitially && !shouldHideMiniPlayer -> topDockedYPx
+                    isTabletPortraitSplitDock && showPlayerContentInitially && !shouldHideMiniPlayer ->
+                        screenHeightPx - totalSheetHeightWhenContentCollapsedPx - tabletDockBottomPx
+                    else -> calculatePlayerSheetCollapsedTargetY(
                         containerHeightPx = screenHeightPx,
                         collapsedContentHeightPx = totalSheetHeightWhenContentCollapsedPx,
                         bottomMarginPx = bottomMarginPx,
@@ -1233,6 +1238,9 @@ class MainActivity : ComponentActivity() {
                             miniPlayerPaddingEnd = centeredPadding
                         }
                     }
+                } else if (isTabletPortraitSplitDock) {
+                    miniPlayerPaddingStart = 16.dp
+                    miniPlayerPaddingEnd = tabletPortraitNavWidth + 28.dp
                 } else {
                     miniPlayerPaddingStart = horizontalPadding
                     miniPlayerPaddingEnd = horizontalPadding
@@ -1305,8 +1313,14 @@ class MainActivity : ComponentActivity() {
 
                             Surface(
                                 modifier = Modifier
-                                    .align(Alignment.BottomCenter)
-                                    .fillMaxWidth()
+                                    .align(if (isTabletPortraitSplitDock) Alignment.BottomEnd else Alignment.BottomCenter)
+                                    .then(
+                                        if (isTabletPortraitSplitDock) {
+                                            Modifier.width(tabletPortraitNavWidth)
+                                        } else {
+                                            Modifier.fillMaxWidth()
+                                        }
+                                    )
                                     .padding(bottom = bottomBarPadding)
                                     .onSizeChanged { componentHeightPx = it.height }
                                     .graphicsLayer {
@@ -1320,8 +1334,11 @@ class MainActivity : ComponentActivity() {
                                         translationY = (componentHeightPx + shadowOverflowPx + bottomBarPaddingPx) * hideFraction
                                         alpha = 1f
                                     }
-                                    .height(navBarHeight)
-                                    .padding(horizontal = horizontalPadding)
+                                    .height(if (isTabletPortraitSplitDock) MiniPlayerHeight else navBarHeight)
+                                    .padding(
+                                        start = if (isTabletPortraitSplitDock) 0.dp else horizontalPadding,
+                                        end = if (isTabletPortraitSplitDock) 16.dp else horizontalPadding
+                                    )
                                     .graphicsLayer {
                                         val fraction = playerViewModel.playerContentExpansionFraction.value
                                         val topDp = when {
