@@ -758,8 +758,9 @@ class MainActivity : ComponentActivity() {
         val navBackStackEntry by navController.currentBackStackEntryAsState()
         val currentRoute = navBackStackEntry?.destination?.route
         var isSearchBarActive by rememberSaveable { mutableStateOf(false) }
-        val useNavigationRail = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsWideAdaptiveLayout()
+        val isWideAdaptive = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsWideAdaptiveLayout()
         val isTabletPortrait = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsTabletPortrait()
+        val useNavigationRail = isWideAdaptive && !isTabletPortrait
         val adaptiveRailWidth = com.lostf1sh.pixelplayeross.presentation.utils.rememberAdaptiveRailWidth()
 
         val routesWithHiddenNavigationBar = remember {
@@ -1240,7 +1241,7 @@ class MainActivity : ComponentActivity() {
                     }
                 } else if (isTabletPortraitSplitDock) {
                     miniPlayerPaddingStart = 16.dp
-                    miniPlayerPaddingEnd = tabletPortraitNavWidth + 28.dp
+                    miniPlayerPaddingEnd = tabletPortraitNavWidth + 16.dp
                 } else {
                     miniPlayerPaddingStart = horizontalPadding
                     miniPlayerPaddingEnd = horizontalPadding
@@ -1257,7 +1258,8 @@ class MainActivity : ComponentActivity() {
                     containerWidth = containerWidth,
                     navController = navController,
                     isNavBarHidden = isNavBarEffectivelyHidden,
-                    isTopDocked = isTopRightDocked
+                    isTopDocked = isTopRightDocked,
+                    isUnifiedSplitLeft = isTabletPortraitSplitDock
                 )
 
                 // Phones draw the bottom bar here, above the player sheet. The sheet's container
@@ -1316,7 +1318,7 @@ class MainActivity : ComponentActivity() {
                                     .align(if (isTabletPortraitSplitDock) Alignment.BottomEnd else Alignment.BottomCenter)
                                     .then(
                                         if (isTabletPortraitSplitDock) {
-                                            Modifier.width(tabletPortraitNavWidth)
+                                            Modifier.width(tabletPortraitNavWidth + 16.dp)
                                         } else {
                                             Modifier.fillMaxWidth()
                                         }
@@ -1340,24 +1342,35 @@ class MainActivity : ComponentActivity() {
                                         end = if (isTabletPortraitSplitDock) 16.dp else horizontalPadding
                                     )
                                     .graphicsLayer {
-                                        val fraction = playerViewModel.playerContentExpansionFraction.value
-                                        val topDp = when {
-                                            navBarStyle == NavBarStyle.DEFAULT -> animatedDefaultTopCornerRadius.value
-                                            navBarStyle == NavBarStyle.FULL_WIDTH -> lerp(navBarCornerRadius.dp, 26.dp, fraction)
-                                            showPlayerContentArea -> if (fraction < 0.2f) {
-                                                lerp(navBarCornerRadius.dp, 26.dp, (fraction / 0.2f).coerceIn(0f, 1f))
-                                            } else {
-                                                26.dp
+                                        if (isTabletPortraitSplitDock) {
+                                            shape = RoundedCornerShape(
+                                                topStart = 0.dp,
+                                                bottomStart = 0.dp,
+                                                topEnd = 32.dp,
+                                                bottomEnd = 32.dp
+                                            )
+                                            clip = true
+                                            shadowElevation = navBarElevationPx
+                                        } else {
+                                            val fraction = playerViewModel.playerContentExpansionFraction.value
+                                            val topDp = when {
+                                                navBarStyle == NavBarStyle.DEFAULT -> animatedDefaultTopCornerRadius.value
+                                                navBarStyle == NavBarStyle.FULL_WIDTH -> lerp(navBarCornerRadius.dp, 26.dp, fraction)
+                                                showPlayerContentArea -> if (fraction < 0.2f) {
+                                                    lerp(navBarCornerRadius.dp, 26.dp, (fraction / 0.2f).coerceIn(0f, 1f))
+                                                } else {
+                                                    26.dp
+                                                }
+                                                else -> navBarCornerRadius.dp
                                             }
-                                            else -> navBarCornerRadius.dp
+                                            val bottomDp = when (navBarStyle) {
+                                                NavBarStyle.FULL_WIDTH -> 0.dp
+                                                else -> animatedNavBarCornerRadius.value
+                                            }
+                                            shape = navBarShapeCache.get(this, topDp.toPx(), bottomDp.toPx(), useSmoothCorners)
+                                            clip = true
+                                            shadowElevation = navBarElevationPx
                                         }
-                                        val bottomDp = when (navBarStyle) {
-                                            NavBarStyle.FULL_WIDTH -> 0.dp
-                                            else -> animatedNavBarCornerRadius.value
-                                        }
-                                        shape = navBarShapeCache.get(this, topDp.toPx(), bottomDp.toPx(), useSmoothCorners)
-                                        clip = true
-                                        shadowElevation = navBarElevationPx
                                     },
                                 color = NavigationBarDefaults.containerColor
                             ) {

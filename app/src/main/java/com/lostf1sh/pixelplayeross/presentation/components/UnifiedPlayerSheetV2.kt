@@ -126,6 +126,7 @@ fun UnifiedPlayerSheetV2(
     hideMiniPlayer: Boolean = false,
     isNavBarHidden: Boolean = false,
     isTopDocked: Boolean = false,
+    isUnifiedSplitLeft: Boolean = false,
     containerWidth: Dp = Dp.Unspecified
 ) {
     val context = LocalContext.current
@@ -584,6 +585,7 @@ fun UnifiedPlayerSheetV2(
         collapsedDismissOffsetY = collapsedDismissOffsetY,
         collapsedDismissEnabled = miniPlayerSwipeToSkip && !isTopDocked,
         collapsedDismissTravelPx = collapsedDismissTravelPx,
+        isUnifiedSplitLeft = isUnifiedSplitLeft,
         onAnimateSheet = { targetExpanded, animationSpec, initialVelocity ->
             if (animationSpec == null) {
                 animatePlayerSheet(targetExpanded = targetExpanded)

@@ -36,7 +36,9 @@ fun rememberLiveWindowDimensionsDp(): Pair<Float, Float> {
 @Composable
 fun rememberIsWideAdaptiveLayout(): Boolean {
     val (widthDp, heightDp) = rememberLiveWindowDimensionsDp()
-    return widthDp > heightDp && widthDp >= 480f
+    val isTabletOrUnfolded = widthDp >= 600f
+    val isLandscapePhone = widthDp > heightDp && widthDp >= 480f
+    return isTabletOrUnfolded || isLandscapePhone
 }
 
 /**
