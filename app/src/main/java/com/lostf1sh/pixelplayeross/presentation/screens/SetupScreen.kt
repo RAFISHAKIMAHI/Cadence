@@ -640,14 +640,7 @@ private fun isPermissionGateSatisfied(
 }
 
 private fun allRequiredPermissionsGrantedNow(context: Context): Boolean {
-    val mediaGranted = hasMediaPermissionNow(context)
-    val notificationsGranted =
-        Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-            ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.POST_NOTIFICATIONS
-            ) == PackageManager.PERMISSION_GRANTED
-    return mediaGranted && notificationsGranted
+    return hasMediaPermissionNow(context)
 }
 
 private fun hasMediaPermissionNow(context: Context): Boolean {
@@ -840,18 +833,19 @@ fun MediaPermissionPage(
     uiState: SetupUiState,
     onPermissionStateUpdated: () -> Unit
 ) {
-    val permissions = when {
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ->
+    val context = LocalContext.current
+    val permissions = remember {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             listOf(Manifest.permission.READ_MEDIA_AUDIO)
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.R ->
+        } else {
             listOf(Manifest.permission.READ_EXTERNAL_STORAGE)
-        else ->
-            listOf(
-                Manifest.permission.READ_EXTERNAL_STORAGE,
-                Manifest.permission.WRITE_EXTERNAL_STORAGE
-            )
+        }
     }
-    val permissionState = rememberMultiplePermissionsState(permissions = permissions)
+    var hasRequestedPermission by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    val permissionState = rememberMultiplePermissionsState(
+        permissions = permissions,
+        onPermissionsResult = { onPermissionStateUpdated() }
+    )
     val mediaIcons = persistentListOf(
         R.drawable.rounded_music_note_24,
         R.drawable.rounded_album_24,
@@ -861,6 +855,7 @@ fun MediaPermissionPage(
     )
 
     val isGranted = uiState.mediaPermissionGranted || permissionState.allPermissionsGranted
+    val permanentlyDenied = hasRequestedPermission && !isGranted && !permissionState.shouldShowRationale
 
     LaunchedEffect(permissionState.allPermissionsGranted) {
         onPermissionStateUpdated()
@@ -870,12 +865,27 @@ fun MediaPermissionPage(
         title = stringResource(R.string.setup_permission_media_title),
         granted = isGranted,
         description = stringResource(R.string.setup_permission_media_description),
-        buttonText = if (isGranted) stringResource(R.string.setup_permission_granted) else stringResource(R.string.setup_grant_media_permission),
+        buttonText = when {
+            isGranted -> stringResource(R.string.setup_permission_granted)
+            permanentlyDenied -> "Open App Settings"
+            else -> stringResource(R.string.setup_grant_media_permission)
+        },
         buttonEnabled = !isGranted,
         icons = mediaIcons,
         onGrantClicked = {
             if (!isGranted) {
-                permissionState.launchMultiplePermissionRequest()
+                if (permanentlyDenied) {
+                    val intent = Intent(
+                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.fromParts("package", context.packageName, null)
+                    ).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    runCatching { context.startActivity(intent) }
+                } else {
+                    hasRequestedPermission = true
+                    permissionState.launchMultiplePermissionRequest()
+                }
             }
         }
     )
