@@ -395,7 +395,8 @@ class MainActivity : ComponentActivity() {
                 isPlaying = isCurrentlyPlaying,
                 currentSongScheme = currentSongScheme,
                 lastValidSongId = lastValidNowPlayingSongId,
-                lastValidScheme = lastValidNowPlayingScheme
+                lastValidScheme = lastValidNowPlayingScheme,
+                hasAlbumArt = !currentArtworkUri.isNullOrBlank()
             )
             val isSetupComplete by mainViewModel.isSetupComplete.collectAsStateWithLifecycle()
             

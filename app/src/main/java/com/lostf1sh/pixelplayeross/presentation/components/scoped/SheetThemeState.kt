@@ -139,9 +139,9 @@ internal fun rememberSheetThemeState(
         } else if (miniAppearProgress.value < 1f) {
             miniAppearProgress.animateTo(
                 targetValue = 1f,
-                animationSpec = androidx.compose.animation.core.spring(
-                    dampingRatio = 0.80f,
-                    stiffness = 340f
+                animationSpec = tween(
+                    durationMillis = 220,
+                    easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)
                 )
             )
         }
@@ -178,7 +178,7 @@ private fun rememberBatchAnimatedColorScheme(target: ColorScheme): ColorScheme {
         progress.snapTo(0f)
         progress.animateTo(
             targetValue = 1f,
-            animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing)
+            animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing)
         )
     }
 

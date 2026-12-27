@@ -92,14 +92,14 @@ internal fun ScreenSurface(
     val targetRadius = if (shouldRunDepthEffects && !isResumed) 28f else 0f
     val cornerRadiusState = animateFloatAsState(
         targetValue = targetRadius,
-        animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = 250, easing = FastOutSlowInEasing),
         label = "cornerRadius"
     )
 
     val targetDim = if (shouldRunDepthEffects && shouldDim) 0.35f else 0f
     val dimAlphaState = animateFloatAsState(
         targetValue = targetDim,
-        animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = 250, easing = FastOutSlowInEasing),
         label = "dimAlpha"
     )
 

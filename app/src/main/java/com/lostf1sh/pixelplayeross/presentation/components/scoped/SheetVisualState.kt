@@ -211,10 +211,10 @@ internal fun rememberSheetVisualState(
     // between landscape/tablet dock positions (bottom-center, bottom-left, top-right).
     val animatedCollapsedStartPx = remember { Animatable(targetCollapsedStartPx) }
     val animatedCollapsedEndPx = remember { Animatable(targetCollapsedEndPx) }
-    val dockGlideSpring = remember {
-        androidx.compose.animation.core.spring<Float>(
-            dampingRatio = 0.78f,
-            stiffness = 320f
+    val dockGlideSpec = remember {
+        androidx.compose.animation.core.tween<Float>(
+            durationMillis = 280,
+            easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)
         )
     }
     androidx.compose.runtime.LaunchedEffect(targetCollapsedStartPx, targetCollapsedEndPx) {
@@ -225,10 +225,10 @@ internal fun rememberSheetVisualState(
         if (isCollapsed && (animatedCollapsedStartPx.value != 0f || animatedCollapsedEndPx.value != 0f)) {
             coroutineScope {
                 launch {
-                    animatedCollapsedStartPx.animateTo(targetCollapsedStartPx, animationSpec = dockGlideSpring)
+                    animatedCollapsedStartPx.animateTo(targetCollapsedStartPx, animationSpec = dockGlideSpec)
                 }
                 launch {
-                    animatedCollapsedEndPx.animateTo(targetCollapsedEndPx, animationSpec = dockGlideSpring)
+                    animatedCollapsedEndPx.animateTo(targetCollapsedEndPx, animationSpec = dockGlideSpec)
                 }
             }
         } else {

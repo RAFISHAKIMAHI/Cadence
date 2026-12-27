@@ -38,18 +38,10 @@ internal class SheetMotionController(
             return
         }
 
-        val spatialYSpec = if (animationSpec === defaultAnimationSpec) {
-            androidx.compose.animation.core.spring<Float>(
-                dampingRatio = 0.82f,
-                stiffness = 340f
-            )
-        } else {
-            animationSpec
-        }
-        val fractionSpec = if (animationSpec === defaultAnimationSpec) {
-            androidx.compose.animation.core.spring<Float>(
-                dampingRatio = 0.92f,
-                stiffness = 360f
+        val unifiedSpec = if (animationSpec === defaultAnimationSpec) {
+            androidx.compose.animation.core.tween<Float>(
+                durationMillis = 300,
+                easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)
             )
         } else {
             animationSpec
@@ -61,14 +53,14 @@ internal class SheetMotionController(
                     translationY.animateTo(
                         targetValue = targetY,
                         initialVelocity = initialVelocity,
-                        animationSpec = spatialYSpec
+                        animationSpec = unifiedSpec
                     )
                 }
                 launch {
                     expansionFraction.animateTo(
                         targetValue = targetFraction,
                         initialVelocity = initialVelocity / velocityScale,
-                        animationSpec = fractionSpec
+                        animationSpec = unifiedSpec
                     )
                 }
             }
@@ -102,9 +94,9 @@ internal class SheetMotionController(
             if (expansionFraction.value <= 0.01f && translationY.value > 0f) {
                 translationY.animateTo(
                     targetValue = adjustedY,
-                    animationSpec = androidx.compose.animation.core.spring(
-                        dampingRatio = 0.78f,
-                        stiffness = 320f
+                    animationSpec = androidx.compose.animation.core.tween(
+                        durationMillis = 280,
+                        easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)
                     )
                 )
             } else {

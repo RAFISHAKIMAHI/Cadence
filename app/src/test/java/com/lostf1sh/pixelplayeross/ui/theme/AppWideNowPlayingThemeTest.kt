@@ -54,14 +54,30 @@ class AppWideNowPlayingThemeTest {
     }
 
     @Test
-    fun `stale palette from another song is not reused`() {
+    fun `previous palette is held while new song with album art extracts colors`() {
         val resolved = resolveAppWideNowPlayingColorSchemePair(
             enabled = true,
             currentSongId = "song-2",
-            isPlaying = false,
+            isPlaying = true,
             currentSongScheme = null,
             lastValidSongId = "song-1",
-            lastValidScheme = lastScheme
+            lastValidScheme = lastScheme,
+            hasAlbumArt = true
+        )
+
+        assertThat(resolved).isSameInstanceAs(lastScheme)
+    }
+
+    @Test
+    fun `song without album art falls back to default theme`() {
+        val resolved = resolveAppWideNowPlayingColorSchemePair(
+            enabled = true,
+            currentSongId = "song-2",
+            isPlaying = true,
+            currentSongScheme = null,
+            lastValidSongId = "song-1",
+            lastValidScheme = lastScheme,
+            hasAlbumArt = false
         )
 
         assertThat(resolved).isNull()
