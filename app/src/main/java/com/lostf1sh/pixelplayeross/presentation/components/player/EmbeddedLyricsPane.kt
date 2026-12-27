@@ -381,15 +381,15 @@ fun EmbeddedLyricsPane(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                        .padding(horizontal = 4.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     // Left: Expand to full-screen lyrics sheet
                     IconButton(
                         onClick = onExpand,
                         modifier = Modifier
-                            .size(40.dp)
+                            .size(36.dp)
                             .clip(CircleShape)
                             .background(buttonContainer)
                     ) {
@@ -397,76 +397,81 @@ fun EmbeddedLyricsPane(
                             imageVector = Icons.Rounded.OpenInFull,
                             contentDescription = null,
                             tint = contentColor,
-                            modifier = Modifier.size(19.dp)
+                            modifier = Modifier.size(18.dp)
                         )
                     }
 
                     // Center: Mode switcher (Synced vs Static) - Material 3 Expressive connected toggle buttons
-                    if (hasSyncedLyrics && hasPlainLyrics) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            ToggleButton(
-                                checked = showSyncedLyrics,
-                                onCheckedChange = { showSyncedLyrics = true },
-                                modifier = Modifier
-                                    .height(36.dp)
-                                    .semantics { role = Role.RadioButton },
-                                shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
-                                colors = ToggleButtonDefaults.colors(
-                                    containerColor = buttonContainer,
-                                    contentColor = contentColor.copy(alpha = 0.8f),
-                                    checkedContainerColor = sheetColors.accent,
-                                    checkedContentColor = sheetColors.accentContent
-                                ),
-                                elevation = null,
-                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp)
+                    Box(
+                        modifier = Modifier.weight(1f),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (hasSyncedLyrics && hasPlainLyrics) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(
-                                    text = stringResource(R.string.presentation_batch_g_lyrics_mode_synced),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = if (showSyncedLyrics) FontWeight.Bold else FontWeight.Medium,
-                                    maxLines = 1
-                                )
-                            }
+                                ToggleButton(
+                                    checked = showSyncedLyrics,
+                                    onCheckedChange = { showSyncedLyrics = true },
+                                    modifier = Modifier
+                                        .height(34.dp)
+                                        .semantics { role = Role.RadioButton },
+                                    shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
+                                    colors = ToggleButtonDefaults.colors(
+                                        containerColor = buttonContainer,
+                                        contentColor = contentColor.copy(alpha = 0.8f),
+                                        checkedContainerColor = sheetColors.accent,
+                                        checkedContentColor = sheetColors.accentContent
+                                    ),
+                                    elevation = null,
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp)
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.presentation_batch_g_lyrics_mode_synced),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = if (showSyncedLyrics) FontWeight.Bold else FontWeight.Medium,
+                                        maxLines = 1
+                                    )
+                                }
 
-                            ToggleButton(
-                                checked = !showSyncedLyrics,
-                                onCheckedChange = { showSyncedLyrics = false },
-                                modifier = Modifier
-                                    .height(36.dp)
-                                    .semantics { role = Role.RadioButton },
-                                shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
-                                colors = ToggleButtonDefaults.colors(
-                                    containerColor = buttonContainer,
-                                    contentColor = contentColor.copy(alpha = 0.8f),
-                                    checkedContainerColor = sheetColors.accent,
-                                    checkedContentColor = sheetColors.accentContent
-                                ),
-                                elevation = null,
-                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp)
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.presentation_batch_g_lyrics_mode_static),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = if (!showSyncedLyrics) FontWeight.Bold else FontWeight.Medium,
-                                    maxLines = 1
-                                )
+                                ToggleButton(
+                                    checked = !showSyncedLyrics,
+                                    onCheckedChange = { showSyncedLyrics = false },
+                                    modifier = Modifier
+                                        .height(34.dp)
+                                        .semantics { role = Role.RadioButton },
+                                    shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
+                                    colors = ToggleButtonDefaults.colors(
+                                        containerColor = buttonContainer,
+                                        contentColor = contentColor.copy(alpha = 0.8f),
+                                        checkedContainerColor = sheetColors.accent,
+                                        checkedContentColor = sheetColors.accentContent
+                                    ),
+                                    elevation = null,
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp)
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.presentation_batch_g_lyrics_mode_static),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = if (!showSyncedLyrics) FontWeight.Bold else FontWeight.Medium,
+                                        maxLines = 1
+                                    )
+                                }
                             }
+                        } else {
+                            Text(
+                                text = stringResource(R.string.lyrics),
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                color = contentColor
+                            )
                         }
-                    } else {
-                        Text(
-                            text = stringResource(R.string.lyrics),
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = contentColor
-                        )
                     }
 
                     // Right: Actions (More options / Close button)
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         if (hasAnyLyrics) {
                             IconButton(
@@ -474,7 +479,7 @@ fun EmbeddedLyricsPane(
                                     if (onMoreClick != null) onMoreClick() else showMoreSheet = true
                                 },
                                 modifier = Modifier
-                                    .size(40.dp)
+                                    .size(36.dp)
                                     .clip(CircleShape)
                                     .background(buttonContainer)
                             ) {
@@ -482,7 +487,7 @@ fun EmbeddedLyricsPane(
                                     imageVector = Icons.Rounded.MoreVert,
                                     contentDescription = stringResource(R.string.presentation_batch_g_lyrics_cd_options),
                                     tint = contentColor,
-                                    modifier = Modifier.size(19.dp)
+                                    modifier = Modifier.size(18.dp)
                                 )
                             }
                         }
@@ -490,7 +495,7 @@ fun EmbeddedLyricsPane(
                         IconButton(
                             onClick = onClose,
                             modifier = Modifier
-                                .size(40.dp)
+                                .size(36.dp)
                                 .clip(CircleShape)
                                 .background(buttonContainer)
                         ) {
@@ -498,7 +503,7 @@ fun EmbeddedLyricsPane(
                                 imageVector = Icons.Rounded.Close,
                                 contentDescription = stringResource(R.string.cd_close),
                                 tint = contentColor,
-                                modifier = Modifier.size(19.dp)
+                                modifier = Modifier.size(18.dp)
                             )
                         }
                     }

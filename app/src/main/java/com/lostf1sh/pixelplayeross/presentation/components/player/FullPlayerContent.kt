@@ -1434,7 +1434,7 @@ private fun FullPlayerControlsSection(
         val scale = if (compactMode) {
             (maxWidth / 340.dp).coerceIn(0.72f, 0.90f)
         } else {
-            (maxWidth / 340.dp).coerceIn(0.78f, 1.15f)
+            (maxWidth / 340.dp).coerceIn(0.78f, 1.48f)
         }
         val controlsRowWidth = 316.dp * scale
         val transportHeight = 80.dp * scale

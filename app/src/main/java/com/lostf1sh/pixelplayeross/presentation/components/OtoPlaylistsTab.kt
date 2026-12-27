@@ -189,7 +189,7 @@ fun OtoPlaylistsTab(
     val isWideAdaptive = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsWideAdaptiveLayout()
     val pullToRefreshState = rememberPullToRefreshState()
     val contentBottomPadding = if (isWideAdaptive) bottomBarHeight + 24.dp else bottomBarHeight + MiniPlayerHeight + 92.dp
-    val fabBottomPadding = if (isWideAdaptive) bottomBarHeight + 18.dp else bottomBarHeight + MiniPlayerHeight + 18.dp
+    val fabBottomPadding = if (isWideAdaptive) bottomBarHeight + 30.dp else bottomBarHeight + MiniPlayerHeight + 30.dp
 
     if (isWideAdaptive) {
         var selectedPlaylistId by remember { mutableStateOf<String?>(null) }
@@ -656,7 +656,7 @@ fun OtoPlaylistsTab(
         if (!isSelectionMode) {
             FloatingActionButton(
                 onClick = onCreatePlaylistClick,
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(20.dp),
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 elevation = FloatingActionButtonDefaults.elevation(
@@ -666,11 +666,12 @@ fun OtoPlaylistsTab(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(end = 18.dp, bottom = fabBottomPadding)
+                    .size(64.dp)
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Add,
                     contentDescription = stringResource(R.string.cd_create_new_playlist),
-                    modifier = Modifier.size(26.dp)
+                    modifier = Modifier.size(30.dp)
                 )
             }
         }

@@ -11,56 +11,47 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.ui.unit.IntOffset
 
-private val EmphasizedDecelerateEasing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
-private val EmphasizedAccelerateEasing = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
+private val OtoStandardEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+private val OtoAccelerateEasing = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
 
-private val ExpressiveSlideSpring = spring<IntOffset>(
-    dampingRatio = 0.80f,
-    stiffness = 340f
-)
-private val ExpressiveScaleSpring = spring<Float>(
-    dampingRatio = 0.82f,
-    stiffness = 360f
-)
-
-const val TRANSITION_DURATION = 280
+const val TRANSITION_DURATION = 250
 
 fun enterTransition() = slideInHorizontally(
-    animationSpec = ExpressiveSlideSpring,
-    initialOffsetX = { (it * 0.12f).toInt() }
+    animationSpec = tween(TRANSITION_DURATION, easing = OtoStandardEasing),
+    initialOffsetX = { (it * 0.10f).toInt() }
 ) + scaleIn(
-    initialScale = 0.96f,
-    animationSpec = ExpressiveScaleSpring
+    initialScale = 0.965f,
+    animationSpec = tween(TRANSITION_DURATION, easing = OtoStandardEasing)
 ) + fadeIn(
-    animationSpec = tween(220, easing = EmphasizedDecelerateEasing)
+    animationSpec = tween(210, easing = OtoStandardEasing)
 )
 
 fun exitTransition() = slideOutHorizontally(
-    animationSpec = tween(260, easing = EmphasizedDecelerateEasing),
-    targetOffsetX = { -(it * 0.05f).toInt() }
+    animationSpec = tween(220, easing = OtoStandardEasing),
+    targetOffsetX = { -(it * 0.04f).toInt() }
 ) + scaleOut(
-    targetScale = 0.975f,
-    animationSpec = tween(260, easing = EmphasizedDecelerateEasing)
+    targetScale = 0.98f,
+    animationSpec = tween(220, easing = OtoStandardEasing)
 ) + fadeOut(
-    animationSpec = tween(160, easing = EmphasizedAccelerateEasing)
+    animationSpec = tween(160, easing = OtoAccelerateEasing)
 )
 
 fun popEnterTransition() = slideInHorizontally(
-    animationSpec = ExpressiveSlideSpring,
+    animationSpec = tween(240, easing = OtoStandardEasing),
     initialOffsetX = { -(it * 0.06f).toInt() }
 ) + scaleIn(
-    initialScale = 0.97f,
-    animationSpec = ExpressiveScaleSpring
+    initialScale = 0.975f,
+    animationSpec = tween(240, easing = OtoStandardEasing)
 ) + fadeIn(
-    animationSpec = tween(210, easing = EmphasizedDecelerateEasing)
+    animationSpec = tween(200, easing = OtoStandardEasing)
 )
 
 fun popExitTransition() = slideOutHorizontally(
-    animationSpec = tween(240, easing = EmphasizedAccelerateEasing),
-    targetOffsetX = { (it * 0.12f).toInt() }
+    animationSpec = tween(220, easing = OtoAccelerateEasing),
+    targetOffsetX = { (it * 0.10f).toInt() }
 ) + scaleOut(
-    targetScale = 0.96f,
-    animationSpec = tween(240, easing = EmphasizedAccelerateEasing)
+    targetScale = 0.965f,
+    animationSpec = tween(220, easing = OtoAccelerateEasing)
 ) + fadeOut(
-    animationSpec = tween(170, easing = EmphasizedAccelerateEasing)
+    animationSpec = tween(170, easing = OtoAccelerateEasing)
 )
