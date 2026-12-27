@@ -140,7 +140,7 @@ fun AlbumCarouselSection(
                 } else {
                     pagerState.animateScrollToPage(
                         effectiveTargetIndex,
-                        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing)
+                        animationSpec = spring(dampingRatio = 0.78f, stiffness = 340f)
                     )
                 }
             } finally {

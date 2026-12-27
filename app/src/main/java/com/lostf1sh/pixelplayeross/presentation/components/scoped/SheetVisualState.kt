@@ -13,6 +13,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import com.lostf1sh.pixelplayeross.data.preferences.NavBarStyle
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerSheetState
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 
 private const val PREDICTIVE_BACK_SWIPE_EDGE_LEFT = 0
 private const val PREDICTIVE_BACK_SWIPE_EDGE_RIGHT = 1
@@ -196,43 +198,75 @@ internal fun rememberSheetVisualState(
 
     val actualCollapsedStateHorizontalPaddingStart =
         if (!isNavBarHidden && navBarStyle == NavBarStyle.FULL_WIDTH) 14.dp else collapsedStateHorizontalPaddingStart
-    val collapsedStateHorizontalPaddingStartPx = remember(actualCollapsedStateHorizontalPaddingStart, density) {
+    val targetCollapsedStartPx = remember(actualCollapsedStateHorizontalPaddingStart, density) {
         with(density) { actualCollapsedStateHorizontalPaddingStart.toPx() }
     }
     val actualCollapsedStateHorizontalPaddingEnd =
         if (!isNavBarHidden && navBarStyle == NavBarStyle.FULL_WIDTH) 14.dp else collapsedStateHorizontalPaddingEnd
-    val collapsedStateHorizontalPaddingEndPx = remember(actualCollapsedStateHorizontalPaddingEnd, density) {
+    val targetCollapsedEndPx = remember(actualCollapsedStateHorizontalPaddingEnd, density) {
         with(density) { actualCollapsedStateHorizontalPaddingEnd.toPx() }
+    }
+
+    // Smoothly glide and morph the mini-player pill width/horizontal position when switching
+    // between landscape/tablet dock positions (bottom-center, bottom-left, top-right).
+    val animatedCollapsedStartPx = remember { Animatable(targetCollapsedStartPx) }
+    val animatedCollapsedEndPx = remember { Animatable(targetCollapsedEndPx) }
+    val dockGlideSpring = remember {
+        androidx.compose.animation.core.spring<Float>(
+            dampingRatio = 0.78f,
+            stiffness = 320f
+        )
+    }
+    androidx.compose.runtime.LaunchedEffect(targetCollapsedStartPx, targetCollapsedEndPx) {
+        val startDelta = kotlin.math.abs(animatedCollapsedStartPx.value - targetCollapsedStartPx)
+        val endDelta = kotlin.math.abs(animatedCollapsedEndPx.value - targetCollapsedEndPx)
+        if (startDelta < 0.5f && endDelta < 0.5f) return@LaunchedEffect
+        val isCollapsed = playerContentExpansionFraction.value <= 0.01f
+        if (isCollapsed && (animatedCollapsedStartPx.value != 0f || animatedCollapsedEndPx.value != 0f)) {
+            coroutineScope {
+                launch {
+                    animatedCollapsedStartPx.animateTo(targetCollapsedStartPx, animationSpec = dockGlideSpring)
+                }
+                launch {
+                    animatedCollapsedEndPx.animateTo(targetCollapsedEndPx, animationSpec = dockGlideSpring)
+                }
+            }
+        } else {
+            animatedCollapsedStartPx.snapTo(targetCollapsedStartPx)
+            animatedCollapsedEndPx.snapTo(targetCollapsedEndPx)
+        }
     }
 
     val currentHorizontalPaddingStartPxProvider: () -> Float = remember(
         showPlayerContentArea,
-        collapsedStateHorizontalPaddingStartPx,
+        animatedCollapsedStartPx,
         playerContentExpansionFraction,
         predictiveBackCollapseProgress
     ) {
         {
+            val startPx = animatedCollapsedStartPx.value
             if (showPlayerContentArea) {
-                val effectiveFraction = playerContentExpansionFraction.value * (1f - predictiveBackCollapseProgress)
-                androidx.compose.ui.util.lerp(collapsedStateHorizontalPaddingStartPx, 0f, effectiveFraction)
+                val effectiveFraction = (playerContentExpansionFraction.value * (1f - predictiveBackCollapseProgress)).coerceIn(0f, 1f)
+                androidx.compose.ui.util.lerp(startPx, 0f, effectiveFraction)
             } else {
-                collapsedStateHorizontalPaddingStartPx
+                startPx
             }
         }
     }
 
     val currentHorizontalPaddingEndPxProvider: () -> Float = remember(
         showPlayerContentArea,
-        collapsedStateHorizontalPaddingEndPx,
+        animatedCollapsedEndPx,
         playerContentExpansionFraction,
         predictiveBackCollapseProgress
     ) {
         {
+            val endPx = animatedCollapsedEndPx.value
             if (showPlayerContentArea) {
-                val effectiveFraction = playerContentExpansionFraction.value * (1f - predictiveBackCollapseProgress)
-                androidx.compose.ui.util.lerp(collapsedStateHorizontalPaddingEndPx, 0f, effectiveFraction)
+                val effectiveFraction = (playerContentExpansionFraction.value * (1f - predictiveBackCollapseProgress)).coerceIn(0f, 1f)
+                androidx.compose.ui.util.lerp(endPx, 0f, effectiveFraction)
             } else {
-                collapsedStateHorizontalPaddingEndPx
+                endPx
             }
         }
     }

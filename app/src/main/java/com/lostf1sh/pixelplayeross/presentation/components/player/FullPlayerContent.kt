@@ -731,7 +731,7 @@ fun FullPlayerContent(
         },
         topBar = {
             AnimatedVisibility(
-                visible = !isFoldableTwoPane,
+                visible = !isCompactLandscape,
                 enter = fadeIn(animationSpec = tween(350, easing = FastOutSlowInEasing)) +
                         slideInVertically(
                             initialOffsetY = { -it / 2 },
@@ -1105,13 +1105,13 @@ fun FullPlayerContent(
                         .padding(
                             start = if (isCompactLandscape) 14.dp else 28.dp,
                             end = if (isCompactLandscape) 16.dp else 28.dp,
-                            top = rowTopPadding,
+                            top = if (isCompactLandscape) rowTopPadding else paddingValues.calculateTopPadding(),
                             bottom = rowBottomPadding
                         ),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Left 50%: Phone landscape puts the 4 action icons in a vertical rail to the
-                    // left of full-size artwork; Tablet puts them in a horizontal row below artwork.
+                    // Left 50%: Phone landscape keeps the 4 action icons in a vertical rail to the
+                    // left of full-size artwork; Tablet restores the TopAppBar so the left pane is pure artwork.
                     if (isCompactLandscape) {
                         Row(
                             modifier = Modifier
@@ -1143,36 +1143,13 @@ fun FullPlayerContent(
                             )
                         }
                     } else {
-                        Column(
+                        Box(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight(),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
+                            contentAlignment = Alignment.Center
                         ) {
-                            mediaOverlayContent(
-                                Modifier
-                                    .weight(1f)
-                                    .fillMaxWidth()
-                            )
-                            Spacer(modifier = Modifier.height(14.dp))
-                            Row(
-                                modifier = Modifier
-                                    .widthIn(max = 420.dp)
-                                    .fillMaxWidth(0.86f),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                collapseActionButton()
-                                Row(
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    audioOutputActionButton()
-                                    bookmarkActionButton()
-                                    queueActionButton()
-                                }
-                            }
+                            mediaOverlayContent(Modifier.fillMaxSize())
                         }
                     }
 
@@ -1444,79 +1421,95 @@ private fun FullPlayerControlsSection(
     compactMode: Boolean = false
 ) {
     val stableControlAnimationSpec = remember {
-        tween<Float>(durationMillis = 240, easing = FastOutSlowInEasing)
+        spring<Float>(dampingRatio = 0.72f, stiffness = 400f)
     }
     val shouldDelay = loadingTweaks.delayAll || loadingTweaks.delayControls
-    val totalBoundsHeight = if (compactMode) 118.dp else 182.dp
 
-    DelayedContent(
-        shouldDelay = shouldDelay,
-        showPlaceholders = loadingTweaks.showPlaceholders,
-        applyPlaceholderDelayOnClose = loadingTweaks.applyPlaceholdersOnClose,
-        switchOnDragRelease = loadingTweaks.switchOnDragRelease,
-        isSheetDragGestureActive = isSheetDragGestureActive,
-        sharedBoundsModifier = Modifier.fillMaxWidth().height(totalBoundsHeight),
-        expansionFractionProvider = expansionFractionProvider,
-        isExpandedOverride = currentSheetState == PlayerSheetState.EXPANDED,
-        normalStartThreshold = 0.42f,
-        delayAppearThreshold = loadingTweaks.contentAppearThresholdPercent / 100f,
-        delayCloseThreshold = 1f - (loadingTweaks.contentCloseThresholdPercent / 100f),
-        placeholder = {
-            if (loadingTweaks.transparentPlaceholders) {
-                Box(Modifier.fillMaxWidth().height(totalBoundsHeight))
-            } else {
-                ControlsPlaceholder(placeholderColor, placeholderOnColor)
-            }
-        }
+    BoxWithConstraints(
+        modifier = Modifier.fillMaxWidth(),
+        contentAlignment = Alignment.Center
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally
+        // Strictly proportional scaling relative to the canonical 340.dp portrait layout:
+        // buttons NEVER stretch horizontally on wide tablets/landscape and NEVER squish on compact widths.
+        val scale = if (compactMode) {
+            (maxWidth / 340.dp).coerceIn(0.72f, 0.90f)
+        } else {
+            (maxWidth / 340.dp).coerceIn(0.78f, 1.15f)
+        }
+        val controlsRowWidth = 316.dp * scale
+        val transportHeight = 80.dp * scale
+        val transportVerticalPadding = 8.dp * scale
+        val playPauseIconSize = 36.dp * scale
+        val skipIconSize = 32.dp * scale
+        val spacerBetweenRows = 14.dp * scale
+        val toggleRowWidth = 288.dp * scale
+        val toggleRowHeight = 68.dp * scale
+        val bottomPad = 6.dp * scale
+        val totalBoundsHeight = transportHeight + (transportVerticalPadding * 2) + spacerBetweenRows + toggleRowHeight + bottomPad
+
+        DelayedContent(
+            shouldDelay = shouldDelay,
+            showPlaceholders = loadingTweaks.showPlaceholders,
+            applyPlaceholderDelayOnClose = loadingTweaks.applyPlaceholdersOnClose,
+            switchOnDragRelease = loadingTweaks.switchOnDragRelease,
+            isSheetDragGestureActive = isSheetDragGestureActive,
+            sharedBoundsModifier = Modifier.fillMaxWidth().height(totalBoundsHeight),
+            expansionFractionProvider = expansionFractionProvider,
+            isExpandedOverride = currentSheetState == PlayerSheetState.EXPANDED,
+            normalStartThreshold = 0.42f,
+            delayAppearThreshold = loadingTweaks.contentAppearThresholdPercent / 100f,
+            delayCloseThreshold = 1f - (loadingTweaks.contentCloseThresholdPercent / 100f),
+            placeholder = {
+                if (loadingTweaks.transparentPlaceholders) {
+                    Box(Modifier.fillMaxWidth().height(totalBoundsHeight))
+                } else {
+                    ControlsPlaceholder(placeholderColor, placeholderOnColor)
+                }
+            }
         ) {
-            AnimatedPlaybackControls(
-                modifier = Modifier
-                    .padding(
-                        horizontal = if (compactMode) 4.dp else 12.dp,
-                        vertical = if (compactMode) 2.dp else 8.dp
-                    ),
-                isPlayingProvider = isPlayingProvider,
-                onPrevious = onPrevious,
-                onPlayPause = onPlayPause,
-                onNext = onNext,
-                height = if (compactMode) 56.dp else 80.dp,
-                pressAnimationSpec = stableControlAnimationSpec,
-                releaseDelay = 220L,
-                colorOtherButtons = transportSkipColors.container,
-                colorPlayPause = transportPlayPauseColors.container,
-                tintPlayPauseIcon = transportPlayPauseColors.content,
-                tintOtherIcons = transportSkipColors.content,
-                colorPreviousButton = transportSkipColors.container,
-                colorNextButton = transportSkipColors.container,
-                tintPreviousIcon = transportSkipColors.content,
-                tintNextIcon = transportSkipColors.content
-            )
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                AnimatedPlaybackControls(
+                    modifier = Modifier
+                        .width(controlsRowWidth)
+                        .padding(vertical = transportVerticalPadding),
+                    isPlayingProvider = isPlayingProvider,
+                    onPrevious = onPrevious,
+                    onPlayPause = onPlayPause,
+                    onNext = onNext,
+                    height = transportHeight,
+                    playPauseIconSize = playPauseIconSize,
+                    iconSize = skipIconSize,
+                    pressAnimationSpec = stableControlAnimationSpec,
+                    releaseDelay = 220L,
+                    colorOtherButtons = transportSkipColors.container,
+                    colorPlayPause = transportPlayPauseColors.container,
+                    tintPlayPauseIcon = transportPlayPauseColors.content,
+                    tintOtherIcons = transportSkipColors.content,
+                    colorPreviousButton = transportSkipColors.container,
+                    colorNextButton = transportSkipColors.container,
+                    tintPreviousIcon = transportSkipColors.content,
+                    tintNextIcon = transportSkipColors.content
+                )
 
-            Spacer(modifier = Modifier.height(if (compactMode) 6.dp else 14.dp))
+                Spacer(modifier = Modifier.height(spacerBetweenRows))
 
-            BottomToggleRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(
-                        min = if (compactMode) 46.dp else 66.dp,
-                        max = if (compactMode) 52.dp else 86.dp
-                    )
-                    .padding(
-                        horizontal = if (compactMode) 12.dp else 26.dp,
-                        vertical = 0.dp
-                    )
-                    .padding(bottom = if (compactMode) 0.dp else 6.dp),
-                isShuffleEnabled = isShuffleEnabledProvider(),
-                isShuffleTransitionInProgress = shuffleTransitionInProgress,
-                repeatMode = repeatModeProvider(),
-                isFavoriteProvider = isFavoriteProvider,
-                onShuffleToggle = onShuffleToggle,
-                onRepeatToggle = onRepeatToggle,
-                onFavoriteToggle = onFavoriteToggle
-            )
+                BottomToggleRow(
+                    modifier = Modifier
+                        .width(toggleRowWidth)
+                        .height(toggleRowHeight)
+                        .padding(bottom = bottomPad),
+                    isShuffleEnabled = isShuffleEnabledProvider(),
+                    isShuffleTransitionInProgress = shuffleTransitionInProgress,
+                    repeatMode = repeatModeProvider(),
+                    isFavoriteProvider = isFavoriteProvider,
+                    onShuffleToggle = onShuffleToggle,
+                    onRepeatToggle = onRepeatToggle,
+                    onFavoriteToggle = onFavoriteToggle
+                )
+            }
         }
     }
 }

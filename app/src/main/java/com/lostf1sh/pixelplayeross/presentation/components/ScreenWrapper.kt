@@ -89,17 +89,17 @@ internal fun ScreenSurface(
     val previousEntryId = navController.previousBackStackEntry?.id.also { _ -> currentBackStackEntry }
     val shouldDim = myEntry != null && previousEntryId == myEntry.id
 
-    val targetRadius = if (shouldRunDepthEffects && !isResumed) 24f else 0f
+    val targetRadius = if (shouldRunDepthEffects && !isResumed) 28f else 0f
     val cornerRadiusState = animateFloatAsState(
         targetValue = targetRadius,
-        animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing),
         label = "cornerRadius"
     )
 
     val targetDim = if (shouldRunDepthEffects && shouldDim) 0.35f else 0f
     val dimAlphaState = animateFloatAsState(
         targetValue = targetDim,
-        animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing),
         label = "dimAlpha"
     )
 

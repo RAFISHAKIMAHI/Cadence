@@ -81,7 +81,8 @@ data class SettingsUiState(
     val bannerArtworkShape: com.lostf1sh.pixelplayeross.data.preferences.BannerArtworkShape =
         com.lostf1sh.pixelplayeross.data.preferences.BannerArtworkShape.DEFAULT,
     val bannerAnimationEnabled: Boolean = true,
-    val tabletThreeColumnSongs: Boolean = false,
+    val tabletSongsGridColumns: Int = 3,
+    val phoneLandscapeSongsGridColumns: Int = 2,
     val sidebarShortcuts: Set<String> = com.lostf1sh.pixelplayeross.data.preferences.SidebarShortcutKeys.DEFAULT,
     val appIconVariant: com.lostf1sh.pixelplayeross.data.preferences.AppIconVariant =
         com.lostf1sh.pixelplayeross.data.preferences.AppIconVariant.DEFAULT,
@@ -281,8 +282,14 @@ class SettingsViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
-            userPreferencesRepository.tabletThreeColumnSongsFlow.collect { enabled ->
-                _uiState.update { it.copy(tabletThreeColumnSongs = enabled) }
+            userPreferencesRepository.tabletSongsGridColumnsFlow.collect { cols ->
+                _uiState.update { it.copy(tabletSongsGridColumns = cols) }
+            }
+        }
+
+        viewModelScope.launch {
+            userPreferencesRepository.phoneLandscapeSongsGridColumnsFlow.collect { cols ->
+                _uiState.update { it.copy(phoneLandscapeSongsGridColumns = cols) }
             }
         }
 
@@ -728,9 +735,15 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun setTabletThreeColumnSongs(enabled: Boolean) {
+    fun setTabletSongsGridColumns(columns: Int) {
         viewModelScope.launch {
-            userPreferencesRepository.setTabletThreeColumnSongs(enabled)
+            userPreferencesRepository.setTabletSongsGridColumns(columns)
+        }
+    }
+
+    fun setPhoneLandscapeSongsGridColumns(columns: Int) {
+        viewModelScope.launch {
+            userPreferencesRepository.setPhoneLandscapeSongsGridColumns(columns)
         }
     }
 

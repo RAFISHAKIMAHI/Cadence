@@ -38,20 +38,37 @@ internal class SheetMotionController(
             return
         }
 
+        val spatialYSpec = if (animationSpec === defaultAnimationSpec) {
+            androidx.compose.animation.core.spring<Float>(
+                dampingRatio = 0.82f,
+                stiffness = 340f
+            )
+        } else {
+            animationSpec
+        }
+        val fractionSpec = if (animationSpec === defaultAnimationSpec) {
+            androidx.compose.animation.core.spring<Float>(
+                dampingRatio = 0.92f,
+                stiffness = 360f
+            )
+        } else {
+            animationSpec
+        }
+
         mutex.mutate {
             coroutineScope {
                 launch {
                     translationY.animateTo(
                         targetValue = targetY,
                         initialVelocity = initialVelocity,
-                        animationSpec = animationSpec
+                        animationSpec = spatialYSpec
                     )
                 }
                 launch {
                     expansionFraction.animateTo(
                         targetValue = targetFraction,
                         initialVelocity = initialVelocity / velocityScale,
-                        animationSpec = animationSpec
+                        animationSpec = fractionSpec
                     )
                 }
             }
@@ -82,12 +99,12 @@ internal class SheetMotionController(
         val delta = kotlin.math.abs(translationY.value - adjustedY)
         if (delta < 0.5f && !translationY.isRunning) return
         mutex.mutate {
-            if (expansionFraction.value <= 0.01f && translationY.value > 0f && delta in 1f..420f) {
+            if (expansionFraction.value <= 0.01f && translationY.value > 0f) {
                 translationY.animateTo(
                     targetValue = adjustedY,
-                    animationSpec = androidx.compose.animation.core.tween(
-                        durationMillis = 160,
-                        easing = androidx.compose.animation.core.FastOutSlowInEasing
+                    animationSpec = androidx.compose.animation.core.spring(
+                        dampingRatio = 0.78f,
+                        stiffness = 320f
                     )
                 )
             } else {

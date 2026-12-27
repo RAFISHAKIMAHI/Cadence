@@ -279,9 +279,10 @@ fun LibrarySongsTab(
                     Box(modifier = Modifier.fillMaxSize()) {
                         val isWideAdaptive = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsWideAdaptiveLayout()
                         val (liveWidthDp, liveHeightDp) = com.lostf1sh.pixelplayeross.presentation.utils.rememberLiveWindowDimensionsDp()
-                        val tabletThreeColumnSongs by playerViewModel.tabletThreeColumnSongs.collectAsStateWithLifecycle()
+                        val tabletSongsGridColumns by playerViewModel.tabletSongsGridColumns.collectAsStateWithLifecycle()
+                        val phoneLandscapeSongsGridColumns by playerViewModel.phoneLandscapeSongsGridColumns.collectAsStateWithLifecycle()
                         val isTabletDimensions = liveWidthDp >= 600f && liveHeightDp >= 520f
-                        val songGridColumns = if (tabletThreeColumnSongs && isTabletDimensions) 3 else 2
+                        val songGridColumns = (if (isTabletDimensions) tabletSongsGridColumns else phoneLandscapeSongsGridColumns).coerceIn(2, 6)
                         val activeListState = if (songs.itemCount > 0) listState else dummyListState
                         if (isWideAdaptive) {
                             val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
