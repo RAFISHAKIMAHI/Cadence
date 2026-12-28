@@ -268,6 +268,7 @@ fun PlaylistDetailScreen(
     var showPlaylistOptionsSheet by remember { mutableStateOf(false) }
     var showReorderHomePinsSheet by remember { mutableStateOf(false) }
     val pinnedHomePlaylistIds by playerViewModel.pinnedHomePlaylistIds.collectAsStateWithLifecycle()
+    val unpinnedHomePlaylistIds by playerViewModel.unpinnedHomePlaylistIds.collectAsStateWithLifecycle()
     var showEditPlaylistDialog by remember { mutableStateOf(false) }
     var showDeleteConfirmation by remember { mutableStateOf(false) }
 
@@ -729,10 +730,13 @@ fun PlaylistDetailScreen(
                         )
                     }
                 }
-                val isPinnedToHome = currentPlaylist?.id?.let { pinnedHomePlaylistIds.contains(it) } == true
+                val hasHomePlaylists = remember(pinnedHomePlaylistIds, unpinnedHomePlaylistIds, uiState.playlists) {
+                    uiState.playlists.any { !unpinnedHomePlaylistIds.contains(it.id) }
+                }
+                val isPinnedToHome = currentPlaylist?.id?.let { !unpinnedHomePlaylistIds.contains(it) } == true
                 val editableCount = if (isEditablePlaylist) 3 else 0
                 val pinHomeOptionsCount = if (!isFolderPlaylist) {
-                    1 + if (pinnedHomePlaylistIds.isNotEmpty()) 1 else 0
+                    1 + if (hasHomePlaylists) 1 else 0
                 } else 0
                 val nonFolderCount = if (!isFolderPlaylist) {
                     4 + if (cloudSongsInPlaylist.isNotEmpty()) 1 else 0
@@ -798,7 +802,7 @@ fun PlaylistDetailScreen(
                                 }
                             )
                         }
-                        if (pinnedHomePlaylistIds.isNotEmpty()) {
+                        if (hasHomePlaylists) {
                             PlaylistActionItem(
                                 icon = rememberVectorPainter(androidx.compose.material.icons.Icons.Rounded.SwapVert),
                                 label = "Reorder Home cards",
@@ -875,9 +879,15 @@ fun PlaylistDetailScreen(
     }
 
     if (showReorderHomePinsSheet) {
-        val orderedPinnedPlaylists = remember(pinnedHomePlaylistIds, uiState.playlists) {
+        val orderedPinnedPlaylists = remember(pinnedHomePlaylistIds, unpinnedHomePlaylistIds, uiState.playlists) {
             val byId = uiState.playlists.associateBy { it.id }
-            pinnedHomePlaylistIds.mapNotNull { byId[it] }
+            val explicitOrder = pinnedHomePlaylistIds
+                .filterNot { it in unpinnedHomePlaylistIds }
+                .mapNotNull { byId[it] }
+            val explicitIds = explicitOrder.mapTo(HashSet()) { it.id }
+            val remainingDefault = uiState.playlists
+                .filter { it.id !in explicitIds && it.id !in unpinnedHomePlaylistIds }
+            explicitOrder + remainingDefault
         }
         com.lostf1sh.pixelplayeross.presentation.components.ReorderPinnedHomePlaylistsSheet(
             pinnedPlaylists = orderedPinnedPlaylists,

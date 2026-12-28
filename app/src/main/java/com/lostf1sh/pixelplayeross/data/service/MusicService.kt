@@ -2519,12 +2519,13 @@ class MusicService : MediaSessionService() {
         val player = session.player
         val songId = player.currentMediaItem?.mediaId
         val isFavorite = isSongFavorite(songId)
-        val likeButton = CommandButton.Builder(
-            if (isFavorite) CommandButton.ICON_HEART_FILLED else CommandButton.ICON_HEART_UNFILLED
-        )
+        val likeButton = CommandButton.Builder(CommandButton.ICON_UNDEFINED)
+            .setCustomIconResId(
+                if (isFavorite) R.drawable.ic_notif_heart_filled else R.drawable.ic_notif_heart_outline
+            )
             .setDisplayName("Like")
             .setSessionCommand(SessionCommand(MusicNotificationProvider.CUSTOM_COMMAND_LIKE, Bundle.EMPTY))
-            .setSlots(CommandButton.SLOT_OVERFLOW)
+            .setSlots(CommandButton.SLOT_FORWARD_SECONDARY)
             .build()
 
         val shuffleOn = isManualShuffleEnabled
@@ -2533,34 +2534,29 @@ class MusicService : MediaSessionService() {
         } else {
             MusicNotificationProvider.CUSTOM_COMMAND_SHUFFLE_ON
         }
-        val shuffleButton = CommandButton.Builder(
-            if (shuffleOn) CommandButton.ICON_SHUFFLE_ON else CommandButton.ICON_SHUFFLE_OFF
-        )
+        val shuffleButton = CommandButton.Builder(CommandButton.ICON_UNDEFINED)
+            .setCustomIconResId(
+                if (shuffleOn) R.drawable.ic_notif_shuffle_on else R.drawable.ic_notif_shuffle_off
+            )
             .setDisplayName("Shuffle")
             .setSessionCommand(SessionCommand(shuffleCommandAction, Bundle.EMPTY))
-            .setSlots(CommandButton.SLOT_OVERFLOW)
+            .setSlots(CommandButton.SLOT_BACK_SECONDARY)
             .build()
 
-        val repeatButton = CommandButton.Builder(
-            when (player.repeatMode) {
-                Player.REPEAT_MODE_ONE -> CommandButton.ICON_REPEAT_ONE
-                Player.REPEAT_MODE_ALL -> CommandButton.ICON_REPEAT_ALL
-                else -> CommandButton.ICON_REPEAT_OFF
-            }
-        )
+        val repeatButton = CommandButton.Builder(CommandButton.ICON_UNDEFINED)
+            .setCustomIconResId(
+                when (player.repeatMode) {
+                    Player.REPEAT_MODE_ONE -> R.drawable.ic_notif_repeat_one
+                    Player.REPEAT_MODE_ALL -> R.drawable.ic_notif_repeat_all
+                    else -> R.drawable.ic_notif_repeat_off
+                }
+            )
             .setDisplayName("Repeat")
             .setSessionCommand(SessionCommand(MusicNotificationProvider.CUSTOM_COMMAND_CYCLE_REPEAT_MODE, Bundle.EMPTY))
             .setSlots(CommandButton.SLOT_OVERFLOW)
             .build()
 
-        val closeButton = CommandButton.Builder(CommandButton.ICON_UNDEFINED)
-            .setCustomIconResId(R.drawable.rounded_close_24)
-            .setDisplayName(getString(R.string.close_notification_player))
-            .setSessionCommand(SessionCommand(MusicNotificationProvider.CUSTOM_COMMAND_CLOSE_PLAYER, Bundle.EMPTY))
-            .setSlots(CommandButton.SLOT_OVERFLOW)
-            .build()
-
-        return listOf(likeButton, closeButton, shuffleButton, repeatButton)
+        return listOf(shuffleButton, likeButton, repeatButton)
     }
 
     /**

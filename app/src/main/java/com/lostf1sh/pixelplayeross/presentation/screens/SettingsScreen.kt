@@ -224,6 +224,7 @@ fun SettingsScreen(
     }
 
     val isWideAdaptive = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsWideAdaptiveLayout()
+    val hasNavigationRail = com.lostf1sh.pixelplayeross.presentation.utils.rememberUseNavigationRail()
     val isCompactHeight = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsCompactHeightLandscape()
     val navBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     var selectedWideCategoryId by rememberSaveable { mutableStateOf(SettingsCategory.APPEARANCE.id) }
@@ -241,8 +242,8 @@ fun SettingsScreen(
     ) {
         if (isWideAdaptive) {
             Column(modifier = Modifier.fillMaxSize()) {
-                // Top 50/50 row: Left 50% holds Back + full "Settings" title + Search button;
-                // Right 50% holds the docked top-right Mini-Player.
+                // Top 50/50 row on rail layouts: Left 50% holds Back + title + Search button;
+                // Right 50% holds the docked top-right Mini-Player. On tablet portrait, span full width.
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -255,8 +256,8 @@ fun SettingsScreen(
                 ) {
                     Row(
                         modifier = Modifier
-                            .fillMaxWidth(0.50f)
-                            .padding(start = 8.dp, end = 8.dp),
+                            .fillMaxWidth(if (hasNavigationRail) 0.50f else 1f)
+                            .padding(start = 8.dp, end = if (hasNavigationRail) 8.dp else 16.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {

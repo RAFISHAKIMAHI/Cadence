@@ -70,7 +70,7 @@ internal fun resolveMainScreenBottomGradientHeight(
     useNavigationRail: Boolean = false
 ): Dp =
     if (useNavigationRail) {
-        MiniPlayerHeight + MiniPlayerBottomSpacer + 24.dp
+        0.dp
     } else {
         resolveNavBarContentHeight(compactMode) + MainScreenBottomGradientExtraHeight
     }

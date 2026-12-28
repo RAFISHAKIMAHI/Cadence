@@ -1430,6 +1430,22 @@ fun SettingsCategoryScreen(
                                         settingsViewModel.resetSetupFlow()
                                     }
                                 )
+                                ThemeSelectorItem(
+                                    label = stringResource(R.string.setcat_home_top_bar_style_title),
+                                    description = stringResource(R.string.setcat_home_top_bar_style_subtitle),
+                                    options = mapOf(
+                                        com.lostf1sh.pixelplayeross.data.preferences.HomeTopBarStyle.TITLE to
+                                            stringResource(R.string.setcat_home_top_bar_style_title_option),
+                                        com.lostf1sh.pixelplayeross.data.preferences.HomeTopBarStyle.SEARCH_PILL to
+                                            stringResource(R.string.setcat_home_top_bar_style_search_pill_option)
+                                    ),
+                                    selectedKey = uiState.homeTopBarStyle,
+                                    onSelectionChanged = { style ->
+                                        settingsViewModel.setHomeTopBarStyle(style)
+                                    },
+                                    leadingIcon = { Icon(Icons.Rounded.GridView, null, tint = MaterialTheme.colorScheme.secondary) },
+                                    modifier = Modifier.settingHighlight("item_developer_home_top_bar_style", highlightKey)
+                                )
                             }
 
                             SettingsSubsection(title = stringResource(R.string.setcat_maintenance)) {

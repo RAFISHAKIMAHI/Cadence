@@ -154,15 +154,15 @@ private class PlayerSheetDynamicShape(
     ): Outline {
         if (isUnifiedSplitLeftProvider()) {
             val fraction = expansionFractionProvider().coerceIn(0f, 1f)
-            val outerLeftDp = (32f * (1f - fraction)).dp
-            val outerLeftPx = with(density) { outerLeftDp.toPx() }
+            val radiusDp = (32f * (1f - fraction)).dp
+            val radiusPx = with(density) { radiusDp.toPx() }
             return Outline.Rounded(
                 RoundRect(
                     rect = Rect(0f, 0f, size.width, size.height),
-                    topLeft = CornerRadius(outerLeftPx, outerLeftPx),
-                    topRight = CornerRadius.Zero,
-                    bottomRight = CornerRadius.Zero,
-                    bottomLeft = CornerRadius(outerLeftPx, outerLeftPx)
+                    topLeft = CornerRadius(radiusPx, radiusPx),
+                    topRight = CornerRadius(radiusPx, radiusPx),
+                    bottomRight = CornerRadius(radiusPx, radiusPx),
+                    bottomLeft = CornerRadius(radiusPx, radiusPx)
                 )
             )
         }

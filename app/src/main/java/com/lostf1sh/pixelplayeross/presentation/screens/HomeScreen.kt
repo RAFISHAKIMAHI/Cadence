@@ -158,14 +158,22 @@ fun HomeScreen(
     val otoUiState by homeOtoViewModel.uiState.collectAsStateWithLifecycle()
     val playlistUiState by playlistViewModel.uiState.collectAsStateWithLifecycle()
     val pinnedHomePlaylistIds by playerViewModel.pinnedHomePlaylistIds.collectAsStateWithLifecycle()
+    val unpinnedHomePlaylistIds by playerViewModel.unpinnedHomePlaylistIds.collectAsStateWithLifecycle()
+    val settingsUiState by settingsViewModel.uiState.collectAsStateWithLifecycle()
     val homeStatsOverviewState by statsViewModel.homeOverviewState.collectAsStateWithLifecycle()
     val recapHomeCard by recapEntryViewModel.homeCard.collectAsStateWithLifecycle()
     val homeLayoutConfig by settingsViewModel.homeLayoutConfig.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
 
-    val orderedPinnedPlaylists = remember(pinnedHomePlaylistIds, playlistUiState.playlists) {
+    val orderedPinnedPlaylists = remember(pinnedHomePlaylistIds, unpinnedHomePlaylistIds, playlistUiState.playlists) {
         val byId = playlistUiState.playlists.associateBy { it.id }
-        pinnedHomePlaylistIds.mapNotNull { byId[it] }
+        val explicitOrder = pinnedHomePlaylistIds
+            .filterNot { it in unpinnedHomePlaylistIds }
+            .mapNotNull { byId[it] }
+        val explicitIds = explicitOrder.mapTo(HashSet()) { it.id }
+        val remainingDefault = playlistUiState.playlists
+            .filter { it.id !in explicitIds && it.id !in unpinnedHomePlaylistIds }
+        explicitOrder + remainingDefault
     }
     val pinnedCoverSongIds = remember(orderedPinnedPlaylists) {
         orderedPinnedPlaylists.flatMap { it.songIds.take(4) }.distinct()
@@ -274,9 +282,11 @@ fun HomeScreen(
 
     val bottomPadding = if (currentSong != null) MiniPlayerHeight else 0.dp
     val navBarCompactMode by playerViewModel.navBarCompactMode.collectAsStateWithLifecycle()
-    val useNavigationRail = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsWideAdaptiveLayout()
-    val effectiveBottomPadding = if (useNavigationRail) 0.dp else bottomPadding
-    val bottomGradientHeight = resolveMainScreenBottomGradientHeight(navBarCompactMode, useNavigationRail)
+    val isWideAdaptive = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsWideAdaptiveLayout()
+    val hasNavigationRail = com.lostf1sh.pixelplayeross.presentation.utils.rememberUseNavigationRail()
+    val isCompactHeight = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsCompactHeightLandscape()
+    val effectiveBottomPadding = if (hasNavigationRail) 0.dp else bottomPadding
+    val bottomGradientHeight = resolveMainScreenBottomGradientHeight(navBarCompactMode, hasNavigationRail)
     val statusBarTopPadding = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
 
     var showAudioOutputSheet by remember { mutableStateOf(false) }
@@ -357,42 +367,20 @@ fun HomeScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        val wideTopHeaderHeight = if (useNavigationRail) {
-            statusBarTopPadding +
-                com.lostf1sh.pixelplayeross.presentation.utils.ADAPTIVE_TOP_BAR_TOP_OFFSET +
-                com.lostf1sh.pixelplayeross.presentation.utils.ADAPTIVE_TOP_BAR_HEIGHT + 10.dp
-        } else {
-            statusBarTopPadding + 10.dp
-        }
+        val pinnedTopHeaderHeight = statusBarTopPadding +
+            com.lostf1sh.pixelplayeross.presentation.utils.ADAPTIVE_TOP_BAR_TOP_OFFSET +
+            com.lostf1sh.pixelplayeross.presentation.utils.ADAPTIVE_TOP_BAR_HEIGHT + 10.dp
 
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                top = wideTopHeaderHeight,
+                top = pinnedTopHeaderHeight,
                 bottom = paddingValuesParent.calculateBottomPadding() +
-                    (if (useNavigationRail) 24.dp else 38.dp) + effectiveBottomPadding
+                    (if (hasNavigationRail) 24.dp else 38.dp) + effectiveBottomPadding
             ),
-            verticalArrangement = Arrangement.spacedBy(if (useNavigationRail) 18.dp else 22.dp)
+            verticalArrangement = Arrangement.spacedBy(if (isWideAdaptive) 18.dp else 22.dp)
         ) {
-            // 1. Portrait floating pill search bar (on wide adaptive, pinned in top-left 50% beside Mini-Player)
-            if (!useNavigationRail) {
-                item(
-                    key = "oto_search_bar",
-                    contentType = "oto_search_bar"
-                ) {
-                    OtoHomeSearchBar(
-                        onMenuClick = onOpenSidebar,
-                        onSearchClick = {
-                            navController.navigateSafely(Screen.Search.route)
-                        },
-                        onAudioOutputClick = {
-                            showAudioOutputSheet = true
-                        }
-                    )
-                }
-            }
-
             // Seasonal Recap card (December to mid-January, until dismissed)
             recapHomeCard?.let { entry ->
                 item(
@@ -420,7 +408,7 @@ fun HomeScreen(
                             onMostPlayedClick = { navController.navigateSafely(Screen.Stats.route) },
                             onMostPlayedLongClick = { navController.navigateSafely(Screen.Stats.route) },
                             onShuffleClick = { playerViewModel.shuffleAllSongs(queueName = yourMixQueueName) },
-                            compactChips = useNavigationRail
+                            compactChips = isWideAdaptive
                         )
                     }
                 }
@@ -474,7 +462,7 @@ fun HomeScreen(
                                     onShuffleClick = {
                                         playerViewModel.shuffleAllSongs(queueName = yourMixQueueName)
                                     },
-                                    compactChips = useNavigationRail
+                                    compactChips = isWideAdaptive
                                 )
                             }
                         }
@@ -499,7 +487,7 @@ fun HomeScreen(
                                         onPinnedPlaylistLongClick = { playlist ->
                                             pinnedPlaylistForActions = playlist
                                         },
-                                        cardWidth = if (useNavigationRail) 216.dp else 190.dp,
+                                        cardWidth = if (isWideAdaptive) 216.dp else 190.dp,
                                         onTimeOfDayMixClick = {
                                             if (dailyMixSongs.isNotEmpty()) {
                                                 navController.navigateSafely(Screen.DailyMixScreen.route)
@@ -615,36 +603,36 @@ fun HomeScreen(
             }
         }
 
-        if (useNavigationRail) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(
-                        statusBarTopPadding +
-                            com.lostf1sh.pixelplayeross.presentation.utils.ADAPTIVE_TOP_BAR_TOP_OFFSET +
-                            com.lostf1sh.pixelplayeross.presentation.utils.ADAPTIVE_TOP_BAR_HEIGHT + 4.dp
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(
+                    statusBarTopPadding +
+                        com.lostf1sh.pixelplayeross.presentation.utils.ADAPTIVE_TOP_BAR_TOP_OFFSET +
+                        com.lostf1sh.pixelplayeross.presentation.utils.ADAPTIVE_TOP_BAR_HEIGHT + 4.dp
+                )
+                .align(Alignment.TopCenter)
+                .background(
+                    Brush.verticalGradient(
+                        0.0f to MaterialTheme.colorScheme.background,
+                        0.82f to MaterialTheme.colorScheme.background.copy(alpha = 0.94f),
+                        1.0f to Color.Transparent
                     )
-                    .align(Alignment.TopCenter)
-                    .background(
-                        Brush.verticalGradient(
-                            0.0f to MaterialTheme.colorScheme.background,
-                            0.82f to MaterialTheme.colorScheme.background.copy(alpha = 0.94f),
-                            1.0f to Color.Transparent
-                        )
-                    )
-            )
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .fillMaxWidth(0.50f)
-                    .padding(
-                        top = statusBarTopPadding + com.lostf1sh.pixelplayeross.presentation.utils.ADAPTIVE_TOP_BAR_TOP_OFFSET,
-                        start = 16.dp,
-                        end = 8.dp
-                    )
-                    .height(com.lostf1sh.pixelplayeross.presentation.utils.ADAPTIVE_TOP_BAR_HEIGHT),
-                contentAlignment = Alignment.CenterStart
-            ) {
+                )
+        )
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .fillMaxWidth(if (hasNavigationRail) 0.50f else 1f)
+                .padding(
+                    top = statusBarTopPadding + com.lostf1sh.pixelplayeross.presentation.utils.ADAPTIVE_TOP_BAR_TOP_OFFSET,
+                    start = 16.dp,
+                    end = if (hasNavigationRail) 8.dp else 16.dp
+                )
+                .height(com.lostf1sh.pixelplayeross.presentation.utils.ADAPTIVE_TOP_BAR_HEIGHT),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            if (settingsUiState.homeTopBarStyle == com.lostf1sh.pixelplayeross.data.preferences.HomeTopBarStyle.SEARCH_PILL) {
                 OtoHomeSearchBar(
                     onMenuClick = onOpenSidebar,
                     onSearchClick = {
@@ -653,26 +641,23 @@ fun HomeScreen(
                     onAudioOutputClick = {
                         showAudioOutputSheet = true
                     },
-                    showMenuButton = false,
+                    showMenuButton = !hasNavigationRail,
                     horizontalPadding = 0.dp,
                     barHeight = 56.dp
                 )
+            } else {
+                com.lostf1sh.pixelplayeross.presentation.components.OtoHomeTitleHeader(
+                    onMenuClick = onOpenSidebar,
+                    onSearchClick = {
+                        navController.navigateSafely(Screen.Search.route)
+                    },
+                    onAudioOutputClick = {
+                        showAudioOutputSheet = true
+                    },
+                    showMenuButton = !hasNavigationRail,
+                    isCompactHeight = isCompactHeight
+                )
             }
-        } else if (statusBarTopPadding > 0.dp) {
-            // Subtle status bar gradient scrim so scrolled content glides smoothly underneath
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(statusBarTopPadding + 16.dp)
-                    .align(Alignment.TopCenter)
-                    .background(
-                        Brush.verticalGradient(
-                            0.0f to MaterialTheme.colorScheme.background.copy(alpha = 0.88f),
-                            0.65f to MaterialTheme.colorScheme.background.copy(alpha = 0.52f),
-                            1.0f to Color.Transparent
-                        )
-                    )
-            )
         }
 
         if (bottomGradientHeight > 0.dp) {

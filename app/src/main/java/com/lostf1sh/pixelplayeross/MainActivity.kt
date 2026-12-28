@@ -1243,6 +1243,66 @@ class MainActivity : ComponentActivity() {
                     miniPlayerPaddingEnd = horizontalPadding
                 }
 
+                // For tablet portrait unified bottom pill, draw the shared dock backing Surface
+                // behind both the rounded mini-player pill (left) and the dock tabs (right) so the
+                // player's rounded right corners nest flush inside the dock color with zero gap.
+                val navBarElevation = 3.dp
+                val navBarElevationPx = remember(navBarElevation, density) {
+                    with(density) { navBarElevation.toPx() }
+                }
+                val bottomBarPaddingPx = remember(bottomBarPadding, density) {
+                    with(density) { bottomBarPadding.toPx() }
+                }
+                val shadowOverflowPx = remember(navBarElevation, density) {
+                    with(density) { (navBarElevation * 8).toPx() }
+                }
+                val hasActiveSplitSong = showPlayerContentInitially && !shouldHideMiniPlayer
+                if (isTabletPortraitSplitDock && shouldRenderNavigationBar) {
+                    var backingHeightPx by remember { mutableStateOf(0) }
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .height(navBarOccupiedHeight)
+                            .clipToBounds()
+                    ) {
+                        Surface(
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .then(
+                                    if (hasActiveSplitSong) {
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp)
+                                    } else {
+                                        Modifier
+                                            .width(tabletPortraitNavWidth + 16.dp)
+                                            .padding(end = 16.dp)
+                                    }
+                                )
+                                .padding(bottom = bottomBarPadding)
+                                .onSizeChanged { backingHeightPx = it.height }
+                                .graphicsLayer {
+                                    val expansionHide = if (hasActiveSplitSong) {
+                                        playerViewModel.playerContentExpansionFraction.value.coerceIn(0f, 1f)
+                                    } else {
+                                        0f
+                                    }
+                                    val routeHide = (1f - navBarVisibilityProgressState.value).coerceIn(0f, 1f)
+                                    val hideFraction = maxOf(expansionHide, routeHide)
+                                    translationY = (backingHeightPx + shadowOverflowPx + bottomBarPaddingPx) * hideFraction
+                                }
+                                .height(MiniPlayerHeight)
+                                .graphicsLayer {
+                                    shape = RoundedCornerShape(32.dp)
+                                    clip = true
+                                    shadowElevation = navBarElevationPx
+                                },
+                            color = NavigationBarDefaults.containerColor
+                        ) {}
+                    }
+                }
+
                 UnifiedPlayerSheetV2(
                     playerViewModel = playerViewModel,
                     sheetCollapsedTargetY = sheetCollapsedTargetY,
@@ -1273,7 +1333,6 @@ class MainActivity : ComponentActivity() {
                                 .distinctUntilChanged()
                         }.collectAsStateWithLifecycle(initialValue = null)
                         val showPlayerContentArea = currentSongId != null
-                        val navBarElevation = 3.dp
 
                         val animatedNavBarCornerRadius = animateDpAsState(
                             targetValue = navBarCornerRadius.dp,
@@ -1288,15 +1347,6 @@ class MainActivity : ComponentActivity() {
                         )
 
                         var componentHeightPx by remember { mutableStateOf(0) }
-                        val shadowOverflowPx = remember(navBarElevation, density) {
-                            with(density) { (navBarElevation * 8).toPx() }
-                        }
-                        val bottomBarPaddingPx = remember(bottomBarPadding, density) {
-                            with(density) { bottomBarPadding.toPx() }
-                        }
-                        val navBarElevationPx = remember(navBarElevation, density) {
-                            with(density) { navBarElevation.toPx() }
-                        }
                         val navBarShapeCache = remember { NavBarShapeCache() }
 
                         Box(
@@ -1346,7 +1396,7 @@ class MainActivity : ComponentActivity() {
                                                 bottomEnd = 32.dp
                                             )
                                             clip = true
-                                            shadowElevation = navBarElevationPx
+                                            shadowElevation = 0f
                                         } else {
                                             val fraction = playerViewModel.playerContentExpansionFraction.value
                                             val topDp = when {
@@ -1368,7 +1418,7 @@ class MainActivity : ComponentActivity() {
                                             shadowElevation = navBarElevationPx
                                         }
                                     },
-                                color = NavigationBarDefaults.containerColor
+                                color = if (isTabletPortraitSplitDock) androidx.compose.ui.graphics.Color.Transparent else NavigationBarDefaults.containerColor
                             ) {
                                 PlayerInternalNavigationBar(
                                     navController = navController,
