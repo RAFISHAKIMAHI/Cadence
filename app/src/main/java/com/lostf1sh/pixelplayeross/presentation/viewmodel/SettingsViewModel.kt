@@ -83,6 +83,7 @@ data class SettingsUiState(
     val bannerAnimationEnabled: Boolean = true,
     val tabletSongsGridColumns: Int = 3,
     val phoneLandscapeSongsGridColumns: Int = 2,
+    val homeTopBarStyle: String = com.lostf1sh.pixelplayeross.data.preferences.HomeTopBarStyle.TITLE,
     val sidebarShortcuts: Set<String> = com.lostf1sh.pixelplayeross.data.preferences.SidebarShortcutKeys.DEFAULT,
     val appIconVariant: com.lostf1sh.pixelplayeross.data.preferences.AppIconVariant =
         com.lostf1sh.pixelplayeross.data.preferences.AppIconVariant.DEFAULT,
@@ -290,6 +291,12 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             userPreferencesRepository.phoneLandscapeSongsGridColumnsFlow.collect { cols ->
                 _uiState.update { it.copy(phoneLandscapeSongsGridColumns = cols) }
+            }
+        }
+
+        viewModelScope.launch {
+            userPreferencesRepository.homeTopBarStyleFlow.collect { style ->
+                _uiState.update { it.copy(homeTopBarStyle = style) }
             }
         }
 
@@ -1111,6 +1118,10 @@ class SettingsViewModel @Inject constructor(
 
     fun setNavBarCornerRadius(radius: Int) {
         viewModelScope.launch { userPreferencesRepository.setNavBarCornerRadius(radius) }
+    }
+
+    fun setHomeTopBarStyle(style: String) {
+        viewModelScope.launch { userPreferencesRepository.setHomeTopBarStyle(style) }
     }
     /**
      * Triggers a test crash to verify the crash handler is working correctly.

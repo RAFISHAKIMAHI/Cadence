@@ -339,11 +339,13 @@ fun FullPlayerContent(
 
     val isWideAdaptive =
         com.lostf1sh.pixelplayeross.presentation.utils.rememberIsWideAdaptiveLayout()
+    val isTabletPortrait =
+        com.lostf1sh.pixelplayeross.presentation.utils.rememberIsTabletPortrait()
     val isCompactHeight =
         com.lostf1sh.pixelplayeross.presentation.utils.rememberIsCompactHeightLandscape()
-    val isFoldableTwoPane = isWideAdaptive
-    val isCompactLandscape = isWideAdaptive && isCompactHeight
-    val useTwoPaneLayout = isWideAdaptive
+    val isFoldableTwoPane = isWideAdaptive && !isTabletPortrait
+    val isCompactLandscape = isFoldableTwoPane && isCompactHeight
+    val useTwoPaneLayout = isFoldableTwoPane
 
     val onLyricsClick = {
         if (isFoldableTwoPane) {
@@ -543,7 +545,7 @@ fun FullPlayerContent(
             placeholderColor = placeholderColor,
             placeholderOnColor = placeholderOnColor,
             albumArtQuality = albumArtQuality,
-            fitCarouselToHeight = isWideAdaptive,
+            fitCarouselToHeight = useTwoPaneLayout,
             requestedScrollIndex = pendingCarouselIndex,
             onSongSelected = onAlbumSongSelected,
             onAlbumClick = { albumSong ->
@@ -651,56 +653,60 @@ fun FullPlayerContent(
     Scaffold(
         containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets.safeDrawing,
-        modifier = Modifier.pointerInput(currentSheetState, queueGestureBottomExclusionPx) {
-            val queueDragActivationThresholdPx = 4.dp.toPx()
-            val quickFlickVelocityThreshold = -520f
+        modifier = if (!isFoldableTwoPane) {
+            Modifier.pointerInput(currentSheetState, queueGestureBottomExclusionPx) {
+                val queueDragActivationThresholdPx = 4.dp.toPx()
+                val quickFlickVelocityThreshold = -520f
 
-            awaitEachGesture {
-                val down = awaitFirstDown(requireUnconsumed = false)
-                val isFullyExpanded = currentSheetState == PlayerSheetState.EXPANDED && expansionFractionProvider() >= 0.99f
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    val isFullyExpanded = currentSheetState == PlayerSheetState.EXPANDED && expansionFractionProvider() >= 0.99f
 
-                if (!isFullyExpanded) {
-                    return@awaitEachGesture
-                }
-
-                val bottomGestureBoundaryY =
-                    (size.height.toFloat() - queueGestureBottomExclusionPx).coerceAtLeast(0f)
-                if (down.position.y >= bottomGestureBoundaryY) {
-                    return@awaitEachGesture
-                }
-
-                var dragConsumedByQueue = false
-                val velocityTracker = VelocityTracker()
-                var totalDrag = 0f
-                velocityTracker.addPosition(down.uptimeMillis, down.position)
-
-                drag(down.id) { change ->
-                    val dragAmount = change.positionChange().y
-                    totalDrag += dragAmount
-                    velocityTracker.addPosition(change.uptimeMillis, change.position)
-                    val isDraggingUp = totalDrag < -queueDragActivationThresholdPx
-
-                    if (!isFoldableTwoPane && isDraggingUp && !dragConsumedByQueue) {
-                        dragConsumedByQueue = true
-                        onQueueDragStart()
+                    if (!isFullyExpanded) {
+                        return@awaitEachGesture
                     }
 
+                    val bottomGestureBoundaryY =
+                        (size.height.toFloat() - queueGestureBottomExclusionPx).coerceAtLeast(0f)
+                    if (down.position.y >= bottomGestureBoundaryY) {
+                        return@awaitEachGesture
+                    }
+
+                    var dragConsumedByQueue = false
+                    val velocityTracker = VelocityTracker()
+                    var totalDrag = 0f
+                    velocityTracker.addPosition(down.uptimeMillis, down.position)
+
+                    drag(down.id) { change ->
+                        val dragAmount = change.positionChange().y
+                        totalDrag += dragAmount
+                        velocityTracker.addPosition(change.uptimeMillis, change.position)
+                        val isDraggingUp = totalDrag < -queueDragActivationThresholdPx
+
+                        if (isDraggingUp && !dragConsumedByQueue) {
+                            dragConsumedByQueue = true
+                            onQueueDragStart()
+                        }
+
+                        if (dragConsumedByQueue) {
+                            change.consume()
+                            onQueueDrag(dragAmount)
+                        }
+                    }
+
+                    val velocity = velocityTracker.calculateVelocity().y
                     if (dragConsumedByQueue) {
-                        change.consume()
-                        onQueueDrag(dragAmount)
+                        onQueueRelease(totalDrag, velocity)
+                    } else if (
+                        totalDrag < -(queueDragActivationThresholdPx * 2f) &&
+                        velocity < quickFlickVelocityThreshold
+                    ) {
+                        onQueueRelease(totalDrag, velocity)
                     }
-                }
-
-                val velocity = velocityTracker.calculateVelocity().y
-                if (dragConsumedByQueue) {
-                    onQueueRelease(totalDrag, velocity)
-                } else if (
-                    totalDrag < -(queueDragActivationThresholdPx * 2f) &&
-                    velocity < quickFlickVelocityThreshold
-                ) {
-                    onQueueRelease(totalDrag, velocity)
                 }
             }
+        } else {
+            Modifier
         },
         topBar = {
             AnimatedVisibility(
@@ -966,23 +972,30 @@ fun FullPlayerContent(
                 }
 
                 // Swipe up anywhere on the player in landscape or tablet to open the Queue
+                // without consuming downward drags (so swiping down still collapses the sheet).
                 val swipeUpToQueueModifier = Modifier.pointerInput(foldableRightPane) {
-                    var totalDragY = 0f
-                    var triggered = false
-                    detectVerticalDragGestures(
-                        onDragStart = {
-                            totalDragY = 0f
-                            triggered = false
-                        },
-                        onVerticalDrag = { _, dragAmount ->
-                            if (triggered) return@detectVerticalDragGestures
-                            totalDragY += dragAmount
-                            if (totalDragY < -56f && foldableRightPane != FoldableRightPane.QUEUE) {
+                    val thresholdPx = 40.dp.toPx()
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        var totalDragY = 0f
+                        var totalDragX = 0f
+                        var triggered = false
+                        drag(down.id) { change ->
+                            if (triggered) return@drag
+                            val delta = change.positionChange()
+                            totalDragX += delta.x
+                            totalDragY += delta.y
+                            if (
+                                totalDragY < -thresholdPx &&
+                                kotlin.math.abs(totalDragY) > kotlin.math.abs(totalDragX) &&
+                                foldableRightPane != FoldableRightPane.QUEUE
+                            ) {
                                 triggered = true
+                                change.consume()
                                 foldableRightPane = FoldableRightPane.QUEUE
                             }
                         }
-                    )
+                    }
                 }
 
                 Row(

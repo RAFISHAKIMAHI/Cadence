@@ -63,6 +63,14 @@ fun rememberIsTabletPortrait(): Boolean {
 }
 
 /**
+ * True when the left navigation rail is active (landscape phones and landscape tablets).
+ * False for portrait phones and portrait tablets where the bottom dock is shown.
+ */
+@Composable
+fun rememberUseNavigationRail(): Boolean =
+    rememberIsWideAdaptiveLayout() && !rememberIsTabletPortrait()
+
+/**
  * Width of the left navigation rail in adaptive landscape/tablet layouts.
  */
 @Composable

@@ -58,6 +58,14 @@ internal fun sanitizeNavBarCornerRadius(radius: Int): Int =
         radius.coerceIn(MIN_NAV_BAR_CORNER_RADIUS, MAX_NAV_BAR_CORNER_RADIUS)
 
 /**
+ * Developer-switchable Home tab header style.
+ */
+object HomeTopBarStyle {
+    const val TITLE = "title"
+    const val SEARCH_PILL = "search_pill"
+}
+
+/**
  * Album art quality settings for developer options.
  * Controls maximum resolution for album artwork in player view.
  * Thumbnails in lists always use low resolution for performance.
@@ -184,6 +192,10 @@ constructor(
                 intPreferencesKey("phone_landscape_songs_grid_columns")
         val PINNED_HOME_PLAYLIST_IDS =
                 stringPreferencesKey("pinned_home_playlist_ids")
+        val UNPINNED_HOME_PLAYLIST_IDS =
+                stringPreferencesKey("unpinned_home_playlist_ids")
+        val HOME_TOP_BAR_STYLE =
+                stringPreferencesKey("home_top_bar_style")
         val IS_CROSSFADE_ENABLED = booleanPreferencesKey("is_crossfade_enabled")
         val AUDIO_OUTPUT_MODE = stringPreferencesKey("audio_output_mode_v1")
         val SMART_CROSSFADE_ENABLED = booleanPreferencesKey("smart_crossfade_enabled")
@@ -1712,6 +1724,25 @@ constructor(
                 else raw.split(",").map { it.trim() }.filter { it.isNotEmpty() }.distinct()
             }.distinctUntilChanged()
 
+    val unpinnedHomePlaylistIdsFlow: Flow<Set<String>> =
+            dataStore.data.map { preferences ->
+                val raw = preferences[PreferencesKeys.UNPINNED_HOME_PLAYLIST_IDS].orEmpty()
+                if (raw.isBlank()) emptySet()
+                else raw.split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+            }.distinctUntilChanged()
+
+    val homeTopBarStyleFlow: Flow<String> =
+            dataStore.data.map { preferences ->
+                preferences[PreferencesKeys.HOME_TOP_BAR_STYLE] ?: HomeTopBarStyle.TITLE
+            }.distinctUntilChanged()
+
+    suspend fun setHomeTopBarStyle(style: String) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.HOME_TOP_BAR_STYLE] =
+                if (style == HomeTopBarStyle.SEARCH_PILL) HomeTopBarStyle.SEARCH_PILL else HomeTopBarStyle.TITLE
+        }
+    }
+
     suspend fun setPinnedHomePlaylistIds(ids: List<String>) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.PINNED_HOME_PLAYLIST_IDS] =
@@ -1722,34 +1753,53 @@ constructor(
     suspend fun togglePinPlaylistToHome(playlistId: String): Boolean {
         var isNowPinned = false
         dataStore.edit { preferences ->
-            val current = preferences[PreferencesKeys.PINNED_HOME_PLAYLIST_IDS]
+            val currentPinned = preferences[PreferencesKeys.PINNED_HOME_PLAYLIST_IDS]
                 .orEmpty()
                 .split(",")
                 .map { it.trim() }
                 .filter { it.isNotEmpty() }
                 .distinct()
                 .toMutableList()
-            if (current.contains(playlistId)) {
-                current.remove(playlistId)
-                isNowPinned = false
-            } else {
-                current.add(playlistId)
+            val currentUnpinned = preferences[PreferencesKeys.UNPINNED_HOME_PLAYLIST_IDS]
+                .orEmpty()
+                .split(",")
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .toMutableSet()
+            if (currentUnpinned.contains(playlistId)) {
+                currentUnpinned.remove(playlistId)
+                if (!currentPinned.contains(playlistId)) {
+                    currentPinned.add(playlistId)
+                }
                 isNowPinned = true
+            } else {
+                currentUnpinned.add(playlistId)
+                currentPinned.remove(playlistId)
+                isNowPinned = false
             }
-            preferences[PreferencesKeys.PINNED_HOME_PLAYLIST_IDS] = current.joinToString(",")
+            preferences[PreferencesKeys.PINNED_HOME_PLAYLIST_IDS] = currentPinned.joinToString(",")
+            preferences[PreferencesKeys.UNPINNED_HOME_PLAYLIST_IDS] = currentUnpinned.joinToString(",")
         }
         return isNowPinned
     }
 
     suspend fun unpinPlaylistFromHome(playlistId: String) {
         dataStore.edit { preferences ->
-            val current = preferences[PreferencesKeys.PINNED_HOME_PLAYLIST_IDS]
+            val currentPinned = preferences[PreferencesKeys.PINNED_HOME_PLAYLIST_IDS]
                 .orEmpty()
                 .split(",")
                 .map { it.trim() }
                 .filter { it.isNotEmpty() && it != playlistId }
                 .distinct()
-            preferences[PreferencesKeys.PINNED_HOME_PLAYLIST_IDS] = current.joinToString(",")
+            val currentUnpinned = preferences[PreferencesKeys.UNPINNED_HOME_PLAYLIST_IDS]
+                .orEmpty()
+                .split(",")
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .toMutableSet()
+            currentUnpinned.add(playlistId)
+            preferences[PreferencesKeys.PINNED_HOME_PLAYLIST_IDS] = currentPinned.joinToString(",")
+            preferences[PreferencesKeys.UNPINNED_HOME_PLAYLIST_IDS] = currentUnpinned.joinToString(",")
         }
     }
 

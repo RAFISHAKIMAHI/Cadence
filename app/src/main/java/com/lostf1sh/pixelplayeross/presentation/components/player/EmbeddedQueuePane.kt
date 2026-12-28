@@ -476,14 +476,15 @@ fun EmbeddedQueuePane(
                 }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    IconButton(
-                        onClick = { isFabExpanded = !isFabExpanded },
+                    Box(
                         modifier = Modifier
-                            .size(34.dp)
+                            .size(36.dp)
                             .clip(androidx.compose.foundation.shape.CircleShape)
                             .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                            .clickable { isFabExpanded = !isFabExpanded },
+                        contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.MoreHoriz,
@@ -493,12 +494,13 @@ fun EmbeddedQueuePane(
                         )
                     }
                     if (onClose != null) {
-                        IconButton(
-                            onClick = onClose,
+                        Box(
                             modifier = Modifier
-                                .size(34.dp)
+                                .size(36.dp)
                                 .clip(androidx.compose.foundation.shape.CircleShape)
                                 .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                                .clickable(onClick = onClose),
+                            contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Close,

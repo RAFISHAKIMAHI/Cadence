@@ -362,4 +362,8 @@
     <string name="cd_remove_from_history">Remove from history</string>
     <string name="cd_clear_search">Clear search</string>
     <string name="backup_history_modules_line">%1$d modules · v%2$s · schema v%3$d</string>
+    <string name="setcat_home_top_bar_style_title">Home header style</string>
+    <string name="setcat_home_top_bar_style_subtitle">Switch between Music title header and Search pill header</string>
+    <string name="setcat_home_top_bar_style_title_option">Music title</string>
+    <string name="setcat_home_top_bar_style_search_pill_option">Search pill</string>
 </resources>

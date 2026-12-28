@@ -509,6 +509,14 @@ class PlayerViewModel @Inject constructor(
                 initialValue = persistentListOf()
             )
 
+    val unpinnedHomePlaylistIds: StateFlow<Set<String>> =
+        userPreferencesRepository.unpinnedHomePlaylistIdsFlow
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = emptySet()
+            )
+
     fun togglePinPlaylistToHome(playlistId: String) {
         viewModelScope.launch {
             val isNowPinned = userPreferencesRepository.togglePinPlaylistToHome(playlistId)

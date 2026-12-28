@@ -831,9 +831,11 @@ fun LibraryScreen(
     val statusBarInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navBarCompactMode by playerViewModel.navBarCompactMode.collectAsStateWithLifecycle()
     val useNavigationRail = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsWideAdaptiveLayout()
+    val isTabletPortrait = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsTabletPortrait()
+    val hasNavigationRail = useNavigationRail && !isTabletPortrait
     val isCompactHeight = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsCompactHeightLandscape()
-    val bottomBarHeightDp = resolveNavBarOccupiedHeight(systemNavBarInset, navBarCompactMode, useNavigationRail)
-    val bottomGradientHeight = resolveMainScreenBottomGradientHeight(navBarCompactMode, useNavigationRail)
+    val bottomBarHeightDp = resolveNavBarOccupiedHeight(systemNavBarInset, navBarCompactMode, hasNavigationRail)
+    val bottomGradientHeight = resolveMainScreenBottomGradientHeight(navBarCompactMode, hasNavigationRail)
 
     val dm = LocalPixelPlayerDarkTheme.current
 
@@ -893,8 +895,11 @@ fun LibraryScreen(
                 ) {
                     Row(
                         modifier = Modifier
-                            .fillMaxWidth(0.50f)
-                            .padding(start = if (showBackButton) 6.dp else 16.dp, end = 8.dp),
+                            .fillMaxWidth(if (hasNavigationRail) 0.50f else 1f)
+                            .padding(
+                                start = if (showBackButton) 6.dp else 16.dp,
+                                end = if (hasNavigationRail) 8.dp else 16.dp
+                            ),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
@@ -988,6 +993,23 @@ fun LibraryScreen(
                                 contentDescription = stringResource(R.string.cd_sort_options),
                                 modifier = Modifier.size(20.dp)
                             )
+                        }
+
+                        if (isTabletPortrait) {
+                            FilledIconButton(
+                                colors = IconButtonDefaults.filledIconButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    contentColor = MaterialTheme.colorScheme.onSurface
+                                ),
+                                onClick = onOpenSidebar,
+                                modifier = Modifier.size(40.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Menu,
+                                    contentDescription = stringResource(R.string.sidebar_open),
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
                         }
                     }
                 }

@@ -204,9 +204,10 @@ fun OtoPlaylistsTab(
     }
 
     val isWideAdaptive = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsWideAdaptiveLayout()
+    val hasNavigationRail = com.lostf1sh.pixelplayeross.presentation.utils.rememberUseNavigationRail()
     val pullToRefreshState = rememberPullToRefreshState()
-    val contentBottomPadding = if (isWideAdaptive) bottomBarHeight + 24.dp else bottomBarHeight + MiniPlayerHeight + 92.dp
-    val fabBottomPadding = if (isWideAdaptive) bottomBarHeight + 30.dp else bottomBarHeight + MiniPlayerHeight + 30.dp
+    val contentBottomPadding = if (hasNavigationRail) bottomBarHeight + 24.dp else bottomBarHeight + MiniPlayerHeight + 92.dp
+    val fabBottomPadding = if (hasNavigationRail) bottomBarHeight + 30.dp else bottomBarHeight + MiniPlayerHeight + 30.dp
 
     if (isWideAdaptive) {
         var selectedPlaylistId by remember { mutableStateOf<String?>(null) }
@@ -474,14 +475,26 @@ fun OtoPlaylistsTab(
         }
 
         val pinnedHomePlaylistIds by playerViewModel.pinnedHomePlaylistIds.collectAsStateWithLifecycle()
+        val unpinnedHomePlaylistIds by playerViewModel.unpinnedHomePlaylistIds.collectAsStateWithLifecycle()
         var showReorderHomePinsSheet by remember { mutableStateOf(false) }
 
+        val orderedHomePlaylists = remember(pinnedHomePlaylistIds, unpinnedHomePlaylistIds, playlistUiState.playlists) {
+            val byId = playlistUiState.playlists.associateBy { it.id }
+            val explicitOrder = pinnedHomePlaylistIds
+                .filterNot { it in unpinnedHomePlaylistIds }
+                .mapNotNull { byId[it] }
+            val explicitIds = explicitOrder.mapTo(HashSet()) { it.id }
+            val remainingDefault = playlistUiState.playlists
+                .filter { it.id !in explicitIds && it.id !in unpinnedHomePlaylistIds }
+            explicitOrder + remainingDefault
+        }
+
         playlistForOptions?.let { playlist ->
-            val isPinnedToHome = pinnedHomePlaylistIds.contains(playlist.id)
+            val isPinnedToHome = !unpinnedHomePlaylistIds.contains(playlist.id)
             OtoPlaylistOptionsSheet(
                 playlist = playlist,
                 isPinnedToHome = isPinnedToHome,
-                hasPinnedHomeCards = pinnedHomePlaylistIds.isNotEmpty(),
+                hasPinnedHomeCards = orderedHomePlaylists.isNotEmpty(),
                 onDismiss = { playlistForOptions = null },
                 onPlay = { playPlaylist(playlist, false) },
                 onShuffle = { playPlaylist(playlist, true) },
@@ -494,12 +507,8 @@ fun OtoPlaylistsTab(
             )
         }
         if (showReorderHomePinsSheet) {
-            val orderedPinned = remember(pinnedHomePlaylistIds, playlistUiState.playlists) {
-                val byId = playlistUiState.playlists.associateBy { it.id }
-                pinnedHomePlaylistIds.mapNotNull { byId[it] }
-            }
             ReorderPinnedHomePlaylistsSheet(
-                pinnedPlaylists = orderedPinned,
+                pinnedPlaylists = orderedHomePlaylists,
                 onReorder = { playerViewModel.reorderPinnedHomePlaylists(it) },
                 onUnpin = { playerViewModel.unpinPlaylistFromHome(it) },
                 onDismiss = { showReorderHomePinsSheet = false }
@@ -695,14 +704,26 @@ fun OtoPlaylistsTab(
     }
 
     val pinnedHomePlaylistIds by playerViewModel.pinnedHomePlaylistIds.collectAsStateWithLifecycle()
+    val unpinnedHomePlaylistIds by playerViewModel.unpinnedHomePlaylistIds.collectAsStateWithLifecycle()
     var showReorderHomePinsSheet by remember { mutableStateOf(false) }
 
+    val orderedHomePlaylists = remember(pinnedHomePlaylistIds, unpinnedHomePlaylistIds, playlistUiState.playlists) {
+        val byId = playlistUiState.playlists.associateBy { it.id }
+        val explicitOrder = pinnedHomePlaylistIds
+            .filterNot { it in unpinnedHomePlaylistIds }
+            .mapNotNull { byId[it] }
+        val explicitIds = explicitOrder.mapTo(HashSet()) { it.id }
+        val remainingDefault = playlistUiState.playlists
+            .filter { it.id !in explicitIds && it.id !in unpinnedHomePlaylistIds }
+        explicitOrder + remainingDefault
+    }
+
     playlistForOptions?.let { playlist ->
-        val isPinnedToHome = pinnedHomePlaylistIds.contains(playlist.id)
+        val isPinnedToHome = !unpinnedHomePlaylistIds.contains(playlist.id)
         OtoPlaylistOptionsSheet(
             playlist = playlist,
             isPinnedToHome = isPinnedToHome,
-            hasPinnedHomeCards = pinnedHomePlaylistIds.isNotEmpty(),
+            hasPinnedHomeCards = orderedHomePlaylists.isNotEmpty(),
             onDismiss = { playlistForOptions = null },
             onPlay = { playPlaylist(playlist, false) },
             onShuffle = { playPlaylist(playlist, true) },
@@ -716,12 +737,8 @@ fun OtoPlaylistsTab(
     }
 
     if (showReorderHomePinsSheet) {
-        val orderedPinned = remember(pinnedHomePlaylistIds, playlistUiState.playlists) {
-            val byId = playlistUiState.playlists.associateBy { it.id }
-            pinnedHomePlaylistIds.mapNotNull { byId[it] }
-        }
         ReorderPinnedHomePlaylistsSheet(
-            pinnedPlaylists = orderedPinned,
+            pinnedPlaylists = orderedHomePlaylists,
             onReorder = { playerViewModel.reorderPinnedHomePlaylists(it) },
             onUnpin = { playerViewModel.unpinPlaylistFromHome(it) },
             onDismiss = { showReorderHomePinsSheet = false }

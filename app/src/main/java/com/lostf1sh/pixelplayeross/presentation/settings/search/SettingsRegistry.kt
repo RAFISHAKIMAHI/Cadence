@@ -928,6 +928,16 @@ object SettingsRegistry {
                 keywordsStatic = listOf("experimental", "labs", "tweaks", "beta", "animated lyrics", "album art resolution", "quality")
             ),
             SettingSpec(
+                id = "developer_home_top_bar_style",
+                itemKey = "item_developer_home_top_bar_style",
+                titleRes = R.string.setcat_home_top_bar_style_title,
+                subtitleRes = R.string.setcat_home_top_bar_style_subtitle,
+                category = SettingsCategory.DEVELOPER,
+                subscreenRoute = Screen.SettingsCategory.createRoute("developer"),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("home", "header", "music", "search", "bar", "pill", "top")
+            ),
+            SettingSpec(
                 id = "appearance_songs_grid_columns",
                 itemKey = "item_appearance_songs_grid_columns",
                 titleRes = R.string.setcat_songs_grid_columns_title,
