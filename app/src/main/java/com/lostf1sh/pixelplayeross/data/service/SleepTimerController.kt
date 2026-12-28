@@ -52,9 +52,7 @@ internal class SleepTimerController(
         stopCountedPlay(restoreRepeatMode = false)
     }
 
-    // ------------------------
     // Duration
-    // ------------------------
 
     fun setDurationTimer(minutes: Int) {
         cancelTimer()
@@ -87,9 +85,7 @@ internal class SleepTimerController(
         session.emit(Event.DurationExpired)
     }
 
-    // ------------------------
     // End of track
-    // ------------------------
 
     fun setEndOfTrackTimer(enabled: Boolean) {
         if (!enabled) {
@@ -119,9 +115,7 @@ internal class SleepTimerController(
         applyEngineHold()
     }
 
-    // ------------------------
     // Counted play
-    // ------------------------
 
     fun startCountedPlay(count: Int) {
         val player = sessionPlayer()
@@ -149,9 +143,7 @@ internal class SleepTimerController(
         }
     }
 
-    // ------------------------
     // Player events (forwarded from MusicService's session-player listener)
-    // ------------------------
 
     fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
         val newSongId = mediaItem?.mediaId

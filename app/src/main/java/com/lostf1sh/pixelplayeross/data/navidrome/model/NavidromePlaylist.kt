@@ -9,16 +9,7 @@ import kotlinx.parcelize.Parcelize
  *
  * Based on the Subsonic API "Playlist" entity.
  *
- * @property id The unique identifier of the playlist on the server
- * @property name The playlist name
- * @property comment The playlist description/comment (optional)
- * @property owner The owner username
- * @property songCount The number of songs in the playlist
- * @property duration The total duration in milliseconds
- * @property coverArt The cover art ID (used to construct cover art URL)
  * @property public Whether the playlist is public
- * @property created The creation timestamp (epoch milliseconds)
- * @property changed The last modified timestamp (epoch milliseconds)
  */
 @Immutable
 @Parcelize

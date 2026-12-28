@@ -10,6 +10,5 @@
             android:action="com.cadence.music.ACTION_SHUFFLE_ALL"
             android:targetPackage="com.cadence.music"
             android:targetClass="com.lostf1sh.pixelplayeross.MainActivity" />
-        <categories android:name="android.shortcut.conversation" />
     </shortcut>
 </shortcuts>

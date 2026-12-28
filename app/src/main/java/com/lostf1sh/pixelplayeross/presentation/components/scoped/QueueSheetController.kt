@@ -16,7 +16,6 @@ import kotlin.math.abs
 
 /**
  * Controls queue sheet visibility, drag and snapping decisions.
- * Behavior mirrors the previous inline logic in UnifiedPlayerSheet.
  */
 internal class QueueSheetController(
     private val scope: CoroutineScope,

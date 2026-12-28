@@ -1,6 +1,6 @@
 package com.lostf1sh.pixelplayeross.presentation.navigation
 
-import DelimiterConfigScreen
+import com.lostf1sh.pixelplayeross.presentation.screens.DelimiterConfigScreen
 import com.lostf1sh.pixelplayeross.presentation.screens.WordDelimiterConfigScreen
 import android.annotation.SuppressLint
 import androidx.annotation.OptIn
@@ -47,7 +47,6 @@ import com.lostf1sh.pixelplayeross.presentation.screens.LyricsSettingsScreen
 import com.lostf1sh.pixelplayeross.presentation.screens.GenreDetailScreen
 import com.lostf1sh.pixelplayeross.presentation.screens.HomeScreen
 import com.lostf1sh.pixelplayeross.presentation.screens.LibraryScreen
-import com.lostf1sh.pixelplayeross.presentation.screens.MashupScreen
 import com.lostf1sh.pixelplayeross.presentation.screens.NavBarCornerRadiusScreen
 import com.lostf1sh.pixelplayeross.presentation.screens.PaletteStyleSettingsScreen
 import com.lostf1sh.pixelplayeross.presentation.screens.PlaylistDetailScreen
@@ -560,17 +559,6 @@ fun AppNavigation(
                 }
             }
 
-            composable(
-                Screen.DJSpace.route,
-                enterTransition = { enterTransition() },
-                exitTransition = { exitTransition() },
-                popEnterTransition = { popEnterTransition() },
-                popExitTransition = { popExitTransition() },
-            ) {
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
-                    MashupScreen()
-                }
-            }
             composable(
                 route = Screen.GenreDetail.route,
                 arguments = listOf(navArgument("genreId") { type = NavType.StringType }),

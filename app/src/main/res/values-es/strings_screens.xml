@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="about_contributions_format">%1$d contrib.</string>
-    <string name="about_link_fdroid_subtitle">Disponible en el catálogo de F-Droid</string>
     <string name="about_licenses_title">Licencias y atribución</string>
     <string name="about_licenses_subtitle">Bibliotecas de código abierto, fuentes y datos incluidos</string>
     <string name="about_licenses_sheet_subtitle">Software de terceros, fuentes y datos incluidos en esta app.</string>
@@ -22,21 +21,11 @@
     <string name="licenses_toast_copied">Texto de la licencia copiado al portapapeles</string>
     <string name="licenses_cd_close">Cerrar</string>
     <string name="licenses_cd_copy">Copiar texto de la licencia</string>
-    <string name="about_link_fdroid_title">F-Droid</string>
     <string name="about_link_source_title">Código fuente</string>
     <string name="about_maintainer_subtitle">Mantenimiento de la edición FOSS y de la original/no FOSS.</string>
     <string name="about_maintainer_title">Responsables</string>
     <string name="about_project_subtitle">Código, versiones y puntos de entrada a la comunidad.</string>
     <string name="about_project_title">Proyecto</string>
-    <string name="about_signal_community_first">Comunidad primero</string>
-    <string name="about_signal_material3">Material 3 expresivo</string>
-    <string name="about_signal_open_source">Código abierto</string>
-    <string name="about_support_body">Ayuda a mantener, revisar y probar la edición FOSS en dispositivos Android reales.</string>
-    <string name="about_support_chip_ci">CI y versiones</string>
-    <string name="about_support_chip_foss">Mantenimiento FOSS</string>
-    <string name="about_support_chip_streaming">Música autoalojada</string>
-    <string name="about_support_cta">Patrocinar en GitHub</string>
-    <string name="about_support_eyebrow">GitHub Sponsors</string>
     <string name="about_tagline">Música local primero, streaming autoalojado y diseño Material 3 en un solo reproductor FOSS.</string>
     <string name="about_version_format">Versión v%1$s</string>
     <string name="accounts_unable_open_screen">No se puede abrir esta pantalla ahora.</string>
@@ -87,7 +76,6 @@
     <string name="cd_next_step">Siguiente</string>
     <string name="cd_no_search_results">Sin resultados</string>
     <string name="cd_open_github_profile">Abrir perfil de GitHub</string>
-    <string name="cd_open_telegram_profile">Abrir perfil de Telegram</string>
     <string name="cd_options">Opciones</string>
     <string name="cd_play_album">Reproducir álbum</string>
     <string name="cd_play_artist">Reproducir artista</string>
@@ -281,7 +269,6 @@
     <string name="setup_theme_dark_description">El aspecto oscuro Material 3 predeterminado de Cadence.</string>
     <string name="home_empty_placeholder_subtitle">Tu mezcla aparecerá aquí cuando Cadence encuentre canciones o sincronice una fuente.</string>
     <string name="crash_report_share_subject">Informe de error de Cadence</string>
-    <string name="about_support_title">Apoya a Cadence</string>
     <string name="dash_jellyfin_sync_favorites_title">Sincronizar favoritos</string>
     <string name="dash_jellyfin_sync_favorites_subtitle">Sincronización bidireccional de canciones favoritas con Jellyfin</string>
     <string name="dash_jellyfin_sync_favorites_synced">Favoritos sincronizados con Jellyfin</string>

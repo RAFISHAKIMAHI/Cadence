@@ -206,8 +206,6 @@
     <string name="about_project_title">项目信息</string>
     <string name="about_project_subtitle">源代码、发布版本以及社区入口。</string>
     <string name="about_link_source_title">源代码</string>
-    <string name="about_link_fdroid_title">F‑Droid</string>
-    <string name="about_link_fdroid_subtitle">可在 F‑Droid 软件库获取</string>
     <string name="about_licenses_title">许可与致谢</string>
     <string name="about_licenses_subtitle">开源库、字体及内置数据</string>
     <string name="about_licenses_sheet_subtitle">本应用内置的第三方软件、字体及数据。</string>
@@ -229,18 +227,7 @@
     <string name="licenses_cd_close">关闭</string>
     <string name="licenses_cd_copy">复制许可证文本</string>
     <string name="cd_about_open_link">打开 %1$s</string>
-    <string name="about_signal_open_source">开源</string>
-    <string name="about_signal_community_first">社区驱动</string>
-    <string name="about_signal_material3">Material 3 设计风格</string>
-    <string name="about_support_eyebrow">GitHub 赞助</string>
-    <string name="about_support_title">支持 Cadence</string>
-    <string name="about_support_body">帮助维护开源版本，完成真实安卓设备的审核与测试。</string>
-    <string name="about_support_chip_foss">开源版本维护</string>
-    <string name="about_support_chip_ci">持续集成与版本发布</string>
-    <string name="about_support_chip_streaming">自建音乐流媒体支持</string>
-    <string name="about_support_cta">前往 GitHub 赞助</string>
     <string name="cd_open_github_profile">打开 GitHub 主页</string>
-    <string name="cd_open_telegram_profile">打开 Telegram 主页</string>
     <string name="cd_contributor_avatar">%1$s 的头像</string>
     <string name="cd_contributor_icon">%1$s 的图标</string>
 

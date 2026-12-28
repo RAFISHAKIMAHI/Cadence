@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="about_contributions_format">%1$d kontrib.</string>
-    <string name="about_link_fdroid_subtitle">Tersedia di katalog F-Droid</string>
     <string name="about_licenses_title">Lisensi &amp; atribusi</string>
     <string name="about_licenses_subtitle">Pustaka open source, font, dan data bawaan</string>
     <string name="about_licenses_sheet_subtitle">Perangkat lunak pihak ketiga, font, dan data yang disertakan dalam aplikasi ini.</string>
@@ -22,21 +21,11 @@
     <string name="licenses_toast_copied">Teks lisensi disalin ke papan klip</string>
     <string name="licenses_cd_close">Tutup</string>
     <string name="licenses_cd_copy">Salin teks lisensi</string>
-    <string name="about_link_fdroid_title">F-Droid</string>
     <string name="about_link_source_title">Kode sumber</string>
     <string name="about_maintainer_subtitle">Pemeliharaan edisi FOSS dan edisi asli/non-FOSS.</string>
     <string name="about_maintainer_title">Pemelihara</string>
     <string name="about_project_subtitle">Kode sumber, rilis, dan pintu masuk komunitas.</string>
     <string name="about_project_title">Proyek</string>
-    <string name="about_signal_community_first">Community-first</string>
-    <string name="about_signal_material3">Material 3 expressive</string>
-    <string name="about_signal_open_source">Open source</string>
-    <string name="about_support_body">Bantu agar edisi FOSS tetap dipelihara, ditinjau, dan diuji di perangkat Android sungguhan.</string>
-    <string name="about_support_chip_ci">CI dan rilis</string>
-    <string name="about_support_chip_foss">Pemeliharaan FOSS</string>
-    <string name="about_support_chip_streaming">Musik mandiri</string>
-    <string name="about_support_cta">Dukung di GitHub</string>
-    <string name="about_support_eyebrow">GitHub Sponsors</string>
     <string name="about_tagline">Musik lokal lebih dulu, streaming mandiri, dan sentuhan Material 3 dalam satu pemutar FOSS.</string>
     <string name="about_version_format">Versi v%1$s</string>
     <string name="accounts_unable_open_screen">Tidak dapat membuka layar ini sekarang.</string>
@@ -87,7 +76,6 @@
     <string name="cd_next_step">Berikutnya</string>
     <string name="cd_no_search_results">Tidak ada hasil</string>
     <string name="cd_open_github_profile">Buka profil GitHub</string>
-    <string name="cd_open_telegram_profile">Buka profil Telegram</string>
     <string name="cd_options">Opsi</string>
     <string name="cd_play_album">Putar album</string>
     <string name="cd_play_artist">Putar artis</string>
@@ -281,7 +269,6 @@
     <string name="setup_theme_dark_description">Tampilan gelap Material 3 bawaan untuk Cadence.</string>
     <string name="home_empty_placeholder_subtitle">Mix Anda akan muncul di sini saat Cadence menemukan lagu atau menyinkronkan sumber.</string>
     <string name="crash_report_share_subject">Laporan crash Cadence</string>
-    <string name="about_support_title">Dukung Cadence</string>
     <string name="dash_jellyfin_sync_favorites_title">Sinkronkan favorit</string>
     <string name="dash_jellyfin_sync_favorites_subtitle">Sinkronisasi dua arah lagu yang disukai dengan favorit Jellyfin</string>
     <string name="dash_jellyfin_sync_favorites_synced">Favorit disinkronkan dengan Jellyfin</string>

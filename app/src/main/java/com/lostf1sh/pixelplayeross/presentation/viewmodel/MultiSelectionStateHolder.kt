@@ -25,27 +25,14 @@ import kotlinx.collections.immutable.toImmutableList
 class MultiSelectionStateHolder @Inject constructor() {
 
     private val _selectedSongs = MutableStateFlow<ImmutableList<Song>>(persistentListOf())
-    
-    /**
-     * Immutable flow of selected songs, preserving selection order.
-     */
     val selectedSongs: StateFlow<ImmutableList<Song>> = _selectedSongs.asStateFlow()
-    
-    /**
-     * Set of selected song IDs for efficient lookup.
-     */
+
     private val _selectedSongIds = MutableStateFlow<Set<String>>(emptySet())
     val selectedSongIds: StateFlow<Set<String>> = _selectedSongIds.asStateFlow()
-    
-    /**
-     * Whether selection mode is currently active (at least one song selected).
-     */
+
     private val _isSelectionMode = MutableStateFlow(false)
     val isSelectionMode: StateFlow<Boolean> = _isSelectionMode.asStateFlow()
-    
-    /**
-     * Current count of selected songs.
-     */
+
     private val _selectedCount = MutableStateFlow(0)
     val selectedCount: StateFlow<Int> = _selectedCount.asStateFlow()
 

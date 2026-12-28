@@ -78,9 +78,8 @@ fun rememberAdaptiveRailWidth(): Dp =
     if (rememberIsCompactHeightLandscape()) 68.dp else 80.dp
 
 /**
- * Detail routes that use the locked-in Split Detail layout on landscape phones and tablets:
- * Left ~42% holds Banner -> Title -> Action buttons -> docked Mini-Player;
- * Right ~58% holds a pure scrollable song list.
+ * Detail routes using the two-pane split layout on landscape phones and tablets:
+ * left pane holds banner, title, actions, and docked mini-player; right pane scrolls the track list.
  */
 fun isSplitDetailRoute(route: String?): Boolean {
     if (route == null) return false

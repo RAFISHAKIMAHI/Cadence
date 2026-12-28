@@ -28,7 +28,6 @@
     <string name="album_id_not_found">ID de álbum no encontrado</string>
     <string name="album_not_found">Álbum no encontrado</string>
     <string name="all_files_access_title">Permiso especial requerido</string>
-    <string name="app_name_change_title">Cambio de nombre de la app</string>
     <string name="artist_id_not_found">ID de artista no encontrado</string>
     <string name="artist_picker_count_multiple">%1$d artistas</string>
     <string name="artist_picker_count_single">1 artista</string>
@@ -229,7 +228,6 @@
     <string name="widget_bar_4x1_desc">Barra de reproductor compacta</string>
     <string name="widget_control_4x2_desc">Controles completos con aleatorio y repetición</string>
     <string name="widget_grid_2x2_desc">Reproductor cuadrado minimalista</string>
-    <string name="app_name_change_message">Esta app ahora es Cadence. ¡Sigue escuchando!</string>
     <string name="all_files_access_description">Para editar los metadatos de las canciones (archivos .mp3), Cadence necesita un acceso especial a todos los archivos. Esto nos permite modificar las etiquetas de las pistas directamente. Concede este permiso en la siguiente pantalla para habilitar la edición de metadatos.</string>
     <string name="cloud_download_action">Descargar</string>
     <string name="cloud_download_queued">En cola</string>

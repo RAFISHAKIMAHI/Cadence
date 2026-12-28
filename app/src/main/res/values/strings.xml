@@ -1,8 +1,6 @@
 <resources>
     <string name="app_name" translatable="false">Cadence</string>
     <string name="launcher_app_name" translatable="false">Music</string>
-    <string name="app_name_change_title">App Name Change</string>
-    <string name="app_name_change_message">This app is now Cadence. Keep playing!</string>
     <string name="do_not_show_again">Do not show again</string>
     <string name="dismiss">Dismiss</string>
     <string name="all_files_access_title">Special Permission Required</string>

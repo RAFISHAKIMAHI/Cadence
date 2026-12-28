@@ -115,10 +115,10 @@ import kotlinx.coroutines.launch
 private val OtoPlaylistArtTargetSize = Size(180, 180)
 
 /**
- * Oto Music-inspired Playlists tab:
+ * Playlists tab layout:
  * - Two colorful quick-access hero cards (Favorites & History) with subtle watermark icons
  * - Sort pill (e.g. NAME ↑) + segmented List/Grid toggle pill
- * - 2-column grid of slanted, brick-staggered game-carousel playlist cards (GeForce NOW / Game Pass style)
+ * - 2-column staggered grid of slanted playlist cards
  * - Rounded-square "+" FAB to create a manual or smart playlist
  */
 @androidx.annotation.OptIn(UnstableApi::class)
@@ -1142,7 +1142,7 @@ private fun OtoPlaylistListRow(
 }
 
 /**
- * Renders either the playlist's custom cover (if set) or an Oto-style rotated diamond/diagonal
+ * Renders either the playlist's custom cover (if set) or a rotated diagonal
  * collage when multiple unique album arts are available.
  */
 @Composable

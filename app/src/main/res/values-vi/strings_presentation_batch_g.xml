@@ -187,7 +187,6 @@ Dấu gạch chéo ngược (\) có thể dùng để thoát ký tự phân tác
     <string name="presentation_batch_g_artist_rescan">Quét lại</string>
     <string name="presentation_batch_g_topbar_build_stable">Bản ổn định</string>
     <string name="presentation_batch_g_topbar_build_debug">Bản gỡ lỗi (Debug)</string>
-    <string name="presentation_batch_g_topbar_cd_changelog">Nhật ký thay đổi</string>
     <string name="presentation_batch_g_lyrics_mode_synced">Đã đồng bộ</string>
     <string name="presentation_batch_g_lyrics_mode_static">Tĩnh</string>
     <string name="presentation_batch_g_lyrics_cd_options">Tùy chọn lời bài hát</string>
@@ -248,8 +247,6 @@ Dấu gạch chéo ngược (\) có thể dùng để thoát ký tự phân tác
     <string name="presentation_batch_g_genre_sort_album">Album</string>
     <string name="presentation_batch_g_genre_sort_title_opt">Tiêu đề</string>
     <string name="presentation_batch_g_cd_selected">Đã chọn</string>
-    <string name="presentation_batch_g_changelog_title">Nhật ký thay đổi</string>
-    <string name="presentation_batch_g_changelog_view_github">Xem trên GitHub</string>
     <string name="presentation_batch_g_presets_saved_title">Cài đặt sẵn đã lưu</string>
     <string name="presentation_batch_g_presets_empty">Chưa có cài đặt sẵn tùy chỉnh nào.</string>
     <string name="presentation_batch_g_presets_cd_unpin">Bỏ ghim</string>
@@ -364,11 +361,4 @@ Dấu gạch chéo ngược (\) có thể dùng để thoát ký tự phân tác
     <string name="presentation_batch_g_player_cd_collapse">Thu gọn trình phát</string>
     <string name="presentation_batch_g_player_cd_queue">Hàng đợi phát nhạc</string>
     <string name="presentation_batch_g_player_cd_lyrics">Lời bài hát</string>
-    <string name="presentation_batch_g_changelog_sec_initial_release">Bản phát hành đầu tiên</string>
-    <string name="presentation_batch_g_changelog_sec_removed_for_foss">Loại bỏ để đáp ứng tiêu chuẩn FOSS</string>
-    <string name="presentation_batch_g_changelog_sec_release_readiness">Chuẩn bị phát hành</string>
-    <string name="presentation_batch_g_changelog_sec_security_privacy">Bảo mật &amp; Quyền riêng tư</string>
-    <string name="presentation_batch_g_changelog_sec_whats_new">Có gì mới</string>
-    <string name="presentation_batch_g_changelog_sec_improvements">Cải tiến &amp; Tối ưu</string>
-    <string name="presentation_batch_g_changelog_sec_under_the_hood">Nâng cấp hệ thống bên dưới</string>
 </resources>

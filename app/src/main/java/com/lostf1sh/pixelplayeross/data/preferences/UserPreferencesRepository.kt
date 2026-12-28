@@ -121,7 +121,6 @@ constructor(
     )
 
     private object PreferencesKeys {
-        val APP_REBRAND_DIALOG_SHOWN = booleanPreferencesKey("app_rebrand_dialog_shown")
         val RECAP_HOME_CARD_DISMISSED_YEAR = intPreferencesKey("recap_home_card_dismissed_year")
         val ALLOWED_DIRECTORIES = stringSetPreferencesKey("allowed_directories")
         val BLOCKED_DIRECTORIES = stringSetPreferencesKey("blocked_directories")
@@ -298,7 +297,6 @@ constructor(
         val IS_ALBUMS_LIST_VIEW = booleanPreferencesKey("is_albums_list_view")
         val IS_PLAYLISTS_GRID_VIEW = booleanPreferencesKey("is_playlists_grid_view")
 
-        val COLLAGE_PATTERN = stringPreferencesKey("collage_pattern")
         val COLLAGE_AUTO_ROTATE = booleanPreferencesKey("collage_auto_rotate")
         val SIDEBAR_SHORTCUTS = stringSetPreferencesKey("sidebar_shortcuts")
         val HOME_SECTION_ORDER = stringPreferencesKey("home_section_order")
@@ -338,17 +336,6 @@ constructor(
         val sanitized = com.lostf1sh.pixelplayeross.data.model.AppTabId.sanitizePinnedKeys(tabKeys)
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.PINNED_NAV_TABS] = Json.encodeToString(sanitized)
-        }
-    }
-
-    val appRebrandDialogShownFlow: Flow<Boolean> =
-            dataStore.data.map { preferences ->
-                preferences[PreferencesKeys.APP_REBRAND_DIALOG_SHOWN] ?: false
-            }
-
-    suspend fun setAppRebrandDialogShown(wasShown: Boolean) {
-        dataStore.edit { preferences ->
-            preferences[PreferencesKeys.APP_REBRAND_DIALOG_SHOWN] = wasShown
         }
     }
 
@@ -2521,17 +2508,6 @@ constructor(
                     }
                 }
             }
-        }
-    }
-
-    val collagePatternFlow: Flow<CollagePattern> =
-        dataStore.data.map { preferences ->
-            CollagePattern.fromStorageKey(preferences[PreferencesKeys.COLLAGE_PATTERN])
-        }
-
-    suspend fun setCollagePattern(pattern: CollagePattern) {
-        dataStore.edit { preferences ->
-            preferences[PreferencesKeys.COLLAGE_PATTERN] = pattern.storageKey
         }
     }
 

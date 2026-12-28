@@ -377,7 +377,6 @@ fun EmbeddedLyricsPane(
                     .fillMaxSize()
                     .padding(horizontal = 8.dp, vertical = 10.dp)
             ) {
-                // Top Action Bar (Option A: two pills matching v5.0.1 outer horizontal span)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -536,8 +535,7 @@ fun EmbeddedLyricsPane(
                     )
                 }
 
-                // Lyrics Content Body
-                Box(
+                    Box(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
@@ -556,8 +554,7 @@ fun EmbeddedLyricsPane(
                             )
                         }
                     } else if (!hasAnyLyrics) {
-                        // Empty state: no lyrics
-                        Column(
+                            Column(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .padding(horizontal = 32.dp, vertical = 24.dp),
@@ -725,7 +722,6 @@ fun EmbeddedLyricsPane(
                         }
                     }
 
-                    // Top subtle gradient mask
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -741,7 +737,6 @@ fun EmbeddedLyricsPane(
                             )
                     )
 
-                    // Bottom subtle gradient mask
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()

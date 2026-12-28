@@ -163,9 +163,10 @@ fun LicensesScreen(
         content = withContext(Dispatchers.IO) {
             val noticesMarkdown = context.readAssetText(NoticesAssetPath)
             val notices = parseThirdPartyNotices(noticesMarkdown)
+            val contributorsNotice = context.readAssetText(ContributorsNoticeAssetPath)
             LicensesContent(
                 notices = notices,
-                rawParagraphs = noticesMarkdown.split("\n\n")
+                rawParagraphs = (noticesMarkdown.split("\n\n") + contributorsNotice.split("\n\n"))
                     .map { it.trimEnd() }
                     .filter { it.isNotBlank() },
                 licenseTexts = notices
