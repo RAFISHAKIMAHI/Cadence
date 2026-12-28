@@ -4901,7 +4901,6 @@ class PlayerViewModel @Inject constructor(
      */
     private suspend fun offerToRestoreInterruptedSaves() {
         metadataEditStateHolder.songsAwaitingWriteAccess.collectLatest { uris ->
-            if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R) return@collectLatest
             if (uris.all { it.toString() in askedInterruptedSaveRestoreUris }) return@collectLatest
             // A request emitted while the player sheet is not collecting would be dropped.
             _writePermissionRequest.subscriptionCount.first { it > 0 }

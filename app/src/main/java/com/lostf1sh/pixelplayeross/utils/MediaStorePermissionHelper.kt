@@ -199,12 +199,11 @@ object MediaStorePermissionHelper {
      *
      * Returns null on Android < 11 or if [uris] is empty.
      */
-    @RequiresApi(Build.VERSION_CODES.R)
     fun createWriteRequestIntentSender(
         context: Context,
         uris: Collection<Uri>
     ): IntentSender? {
-        if (uris.isEmpty()) return null
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || uris.isEmpty()) return null
 
         val existingIds = try {
             val projection = arrayOf(MediaStore.Files.FileColumns._ID)
