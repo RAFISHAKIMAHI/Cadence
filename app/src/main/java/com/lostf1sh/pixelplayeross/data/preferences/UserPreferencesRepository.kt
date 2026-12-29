@@ -70,6 +70,10 @@ object NavigationMenuStyle {
     const val DRAWER = "drawer"
 }
 
+const val MIN_HOME_HEADER_SPACING_DP = 0
+const val MAX_HOME_HEADER_SPACING_DP = 48
+const val DEFAULT_HOME_HEADER_SPACING_DP = 24
+
 /**
  * Album art quality settings for developer options.
  * Controls maximum resolution for album artwork in player view.
@@ -203,6 +207,8 @@ constructor(
                 stringPreferencesKey("home_top_bar_style")
         val NAVIGATION_MENU_STYLE =
                 stringPreferencesKey("navigation_menu_style")
+        val HOME_HEADER_SPACING_DP =
+                intPreferencesKey("home_header_spacing_dp")
         val IS_CROSSFADE_ENABLED = booleanPreferencesKey("is_crossfade_enabled")
         val AUDIO_OUTPUT_MODE = stringPreferencesKey("audio_output_mode_v1")
         val SMART_CROSSFADE_ENABLED = booleanPreferencesKey("smart_crossfade_enabled")
@@ -1759,6 +1765,19 @@ constructor(
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.NAVIGATION_MENU_STYLE] =
                 if (style == NavigationMenuStyle.DRAWER) NavigationMenuStyle.DRAWER else NavigationMenuStyle.FLOATING
+        }
+    }
+
+    val homeHeaderSpacingDpFlow: Flow<Int> =
+            dataStore.data.map { preferences ->
+                (preferences[PreferencesKeys.HOME_HEADER_SPACING_DP] ?: DEFAULT_HOME_HEADER_SPACING_DP)
+                    .coerceIn(MIN_HOME_HEADER_SPACING_DP, MAX_HOME_HEADER_SPACING_DP)
+            }.distinctUntilChanged()
+
+    suspend fun setHomeHeaderSpacingDp(spacingDp: Int) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.HOME_HEADER_SPACING_DP] =
+                spacingDp.coerceIn(MIN_HOME_HEADER_SPACING_DP, MAX_HOME_HEADER_SPACING_DP)
         }
     }
 

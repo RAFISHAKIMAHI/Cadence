@@ -1463,6 +1463,18 @@ fun SettingsCategoryScreen(
                                     leadingIcon = { Icon(Icons.Rounded.Menu, null, tint = MaterialTheme.colorScheme.secondary) },
                                     modifier = Modifier.settingHighlight("item_developer_navigation_menu_style", highlightKey)
                                 )
+                                SliderSettingsItem(
+                                    label = stringResource(R.string.setcat_home_header_spacing_title),
+                                    value = uiState.homeHeaderSpacingDp.toFloat(),
+                                    valueRange = com.lostf1sh.pixelplayeross.data.preferences.MIN_HOME_HEADER_SPACING_DP.toFloat()..
+                                        com.lostf1sh.pixelplayeross.data.preferences.MAX_HOME_HEADER_SPACING_DP.toFloat(),
+                                    steps = 23,
+                                    onValueChange = { spacing ->
+                                        settingsViewModel.setHomeHeaderSpacingDp(spacing.toInt())
+                                    },
+                                    valueText = { value -> "${value.toInt()} dp" },
+                                    modifier = Modifier.settingHighlight("item_developer_home_header_spacing", highlightKey)
+                                )
                             }
 
                             SettingsSubsection(title = stringResource(R.string.setcat_maintenance)) {

@@ -369,7 +369,8 @@ fun HomeScreen(
     ) {
         val pinnedTopHeaderHeight = statusBarTopPadding +
             com.lostf1sh.pixelplayeross.presentation.utils.ADAPTIVE_TOP_BAR_TOP_OFFSET +
-            com.lostf1sh.pixelplayeross.presentation.utils.ADAPTIVE_TOP_BAR_HEIGHT + 10.dp
+            com.lostf1sh.pixelplayeross.presentation.utils.ADAPTIVE_TOP_BAR_HEIGHT +
+            settingsUiState.homeHeaderSpacingDp.dp
 
         LazyColumn(
             state = listState,
