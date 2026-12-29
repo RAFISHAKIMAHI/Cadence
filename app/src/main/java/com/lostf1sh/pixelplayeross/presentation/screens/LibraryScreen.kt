@@ -889,12 +889,14 @@ fun LibraryScreen(
                         .height(com.lostf1sh.pixelplayeross.presentation.utils.ADAPTIVE_TOP_BAR_HEIGHT),
                     contentAlignment = Alignment.CenterStart
                 ) {
+                    val useRedesignedTablet = com.lostf1sh.pixelplayeross.presentation.utils.LocalUseRedesignedTabletInterface.current
+                    val useTopRightCutout = hasNavigationRail && !useRedesignedTablet
                     Row(
                         modifier = Modifier
-                            .fillMaxWidth(if (hasNavigationRail) 0.50f else 1f)
+                            .fillMaxWidth(if (useTopRightCutout) 0.50f else 1f)
                             .padding(
                                 start = if (showBackButton) 6.dp else 16.dp,
-                                end = if (hasNavigationRail) 8.dp else 16.dp
+                                end = if (useTopRightCutout) 8.dp else 16.dp
                             ),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -1031,7 +1033,7 @@ fun LibraryScreen(
                             )
                         }
 
-                        if (isTabletPortrait) {
+                        if (isTabletPortrait && !useRedesignedTablet) {
                             FilledIconButton(
                                 colors = IconButtonDefaults.filledIconButtonColors(
                                     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,

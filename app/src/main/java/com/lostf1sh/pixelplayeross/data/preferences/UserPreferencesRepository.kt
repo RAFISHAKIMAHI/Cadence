@@ -74,6 +74,15 @@ const val MIN_HOME_HEADER_SPACING_DP = 0
 const val MAX_HOME_HEADER_SPACING_DP = 48
 const val DEFAULT_HOME_HEADER_SPACING_DP = 24
 
+object TabletInterfaceStyle {
+    const val ORIGINAL = "original"
+    const val REDESIGNED = "redesigned"
+}
+
+const val MIN_TABLET_PLAYER_WIDTH_PERCENT = 26
+const val MAX_TABLET_PLAYER_WIDTH_PERCENT = 50
+const val DEFAULT_TABLET_PLAYER_WIDTH_PERCENT = 34
+
 /**
  * Album art quality settings for developer options.
  * Controls maximum resolution for album artwork in player view.
@@ -208,6 +217,10 @@ constructor(
                 stringPreferencesKey("navigation_menu_style")
         val HOME_HEADER_SPACING_DP =
                 intPreferencesKey("home_header_spacing_dp")
+        val TABLET_INTERFACE_STYLE =
+                stringPreferencesKey("tablet_interface_style")
+        val TABLET_PLAYER_WIDTH_PERCENT =
+                intPreferencesKey("tablet_player_width_percent")
         val IS_CROSSFADE_ENABLED = booleanPreferencesKey("is_crossfade_enabled")
         val AUDIO_OUTPUT_MODE = stringPreferencesKey("audio_output_mode_v1")
         val SMART_CROSSFADE_ENABLED = booleanPreferencesKey("smart_crossfade_enabled")
@@ -1765,6 +1778,35 @@ constructor(
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.HOME_HEADER_SPACING_DP] =
                 spacingDp.coerceIn(MIN_HOME_HEADER_SPACING_DP, MAX_HOME_HEADER_SPACING_DP)
+        }
+    }
+
+    val tabletInterfaceStyleFlow: Flow<String> =
+            dataStore.data.map { preferences ->
+                preferences[PreferencesKeys.TABLET_INTERFACE_STYLE] ?: TabletInterfaceStyle.REDESIGNED
+            }.distinctUntilChanged()
+
+    suspend fun setTabletInterfaceStyle(style: String) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.TABLET_INTERFACE_STYLE] =
+                if (style == TabletInterfaceStyle.ORIGINAL) {
+                    TabletInterfaceStyle.ORIGINAL
+                } else {
+                    TabletInterfaceStyle.REDESIGNED
+                }
+        }
+    }
+
+    val tabletPlayerWidthPercentFlow: Flow<Int> =
+            dataStore.data.map { preferences ->
+                (preferences[PreferencesKeys.TABLET_PLAYER_WIDTH_PERCENT] ?: DEFAULT_TABLET_PLAYER_WIDTH_PERCENT)
+                    .coerceIn(MIN_TABLET_PLAYER_WIDTH_PERCENT, MAX_TABLET_PLAYER_WIDTH_PERCENT)
+            }.distinctUntilChanged()
+
+    suspend fun setTabletPlayerWidthPercent(percent: Int) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.TABLET_PLAYER_WIDTH_PERCENT] =
+                percent.coerceIn(MIN_TABLET_PLAYER_WIDTH_PERCENT, MAX_TABLET_PLAYER_WIDTH_PERCENT)
         }
     }
 

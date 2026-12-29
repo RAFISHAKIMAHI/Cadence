@@ -924,10 +924,24 @@ class MainActivity : ComponentActivity() {
             userPreferencesRepository.clearDeprecatedPlayerSheetPreference()
         }
 
+        val tabletInterfaceStyle by userPreferencesRepository.tabletInterfaceStyleFlow
+            .collectAsStateWithLifecycle(
+                initialValue = com.lostf1sh.pixelplayeross.data.preferences.TabletInterfaceStyle.REDESIGNED
+            )
+        val tabletPlayerWidthPercent by userPreferencesRepository.tabletPlayerWidthPercentFlow
+            .collectAsStateWithLifecycle(
+                initialValue = com.lostf1sh.pixelplayeross.data.preferences.DEFAULT_TABLET_PLAYER_WIDTH_PERCENT
+            )
+        val isTabletRedesignedEligible =
+            com.lostf1sh.pixelplayeross.presentation.utils.rememberIsTabletRedesignedEligible()
+        val useRedesignedTablet = isTabletRedesignedEligible &&
+            tabletInterfaceStyle == com.lostf1sh.pixelplayeross.data.preferences.TabletInterfaceStyle.REDESIGNED
+
         CompositionLocalProvider(
             LocalAppHapticsConfig provides appHapticsConfig,
             LocalHapticFeedback provides scopedHapticFeedback,
-            LocalShowScrollbar provides false
+            LocalShowScrollbar provides false,
+            com.lostf1sh.pixelplayeross.presentation.utils.LocalUseRedesignedTabletInterface provides useRedesignedTablet
         ) {
             val sidebarShortcuts by userPreferencesRepository.sidebarShortcutsFlow
                 .collectAsStateWithLifecycle(initialValue = SidebarShortcutKeys.DEFAULT)
@@ -1077,12 +1091,62 @@ class MainActivity : ComponentActivity() {
                     )
                 }
 
+                var isTabletSidebarExpanded by rememberSaveable { mutableStateOf(false) }
+                var isTabletSidebarOverlayOpen by remember { mutableStateOf(false) }
+                var tabletPlayerMode by rememberSaveable {
+                    mutableStateOf(com.lostf1sh.pixelplayeross.presentation.components.TabletPlayerMode.MINI)
+                }
+                val tabletSidePanelMorphProgress = remember {
+                    androidx.compose.animation.core.Animatable(0f)
+                }
+                val tabletFullScreenProgress = remember {
+                    androidx.compose.animation.core.Animatable(0f)
+                }
+                var tabletSidebarOccupiedWidth by remember { mutableStateOf(80.dp) }
+
+                val targetSidePanelWidth = (containerWidth * (tabletPlayerWidthPercent / 100f))
+                    .coerceIn(300.dp, 540.dp)
+                val sidePanelPushesContent = containerWidth >= 760.dp &&
+                    (containerWidth - targetSidePanelWidth) >= 420.dp
+                val remainingWidthForSidebar = if (
+                    sidePanelPushesContent &&
+                    tabletPlayerMode == com.lostf1sh.pixelplayeross.presentation.components.TabletPlayerMode.SIDE_PANEL
+                ) {
+                    containerWidth - targetSidePanelWidth
+                } else {
+                    containerWidth
+                }
+                val useOverlaySidebar = remainingWidthForSidebar < 820.dp
+
+                LaunchedEffect(useOverlaySidebar) {
+                    if (useOverlaySidebar) {
+                        isTabletSidebarExpanded = false
+                    } else {
+                        isTabletSidebarOverlayOpen = false
+                    }
+                }
+                LaunchedEffect(useRedesignedTablet) {
+                    if (!useRedesignedTablet) {
+                        isTabletSidebarOverlayOpen = false
+                    }
+                }
+
+                val onSearchIconDoubleTap = remember(playerViewModel) {
+                    { playerViewModel.onSearchNavIconDoubleTapped() }
+                }
+
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.surfaceContainer)
+                        .background(
+                            if (useRedesignedTablet) {
+                                MaterialTheme.colorScheme.background
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainer
+                            }
+                        )
                 ) {
-                    if (useNavigationRail) {
+                    if (useRedesignedTablet) {
                         AnimatedVisibility(
                             visible = !shouldHideNavigationBar,
                             enter = expandHorizontally(
@@ -1092,9 +1156,38 @@ class MainActivity : ComponentActivity() {
                                 animationSpec = spring(dampingRatio = 0.88f, stiffness = 360f)
                             ) + fadeOut(animationSpec = tween(160))
                         ) {
-                            val onSearchIconDoubleTap = remember(playerViewModel) {
-                                { playerViewModel.onSearchNavIconDoubleTapped() }
-                            }
+                            com.lostf1sh.pixelplayeross.presentation.components.TabletPillNavigationSidebar(
+                                navController = navController,
+                                pinnedNavItems = pinnedNavItems,
+                                unpinnedTabs = unpinnedNavTabs,
+                                enabledShortcuts = sidebarShortcuts,
+                                currentRoute = currentRoute,
+                                isExpanded = isTabletSidebarExpanded && !useOverlaySidebar,
+                                onToggleExpand = {
+                                    if (useOverlaySidebar) {
+                                        isTabletSidebarOverlayOpen = !isTabletSidebarOverlayOpen
+                                    } else {
+                                        isTabletSidebarExpanded = !isTabletSidebarExpanded
+                                    }
+                                },
+                                onSearchIconDoubleTap = onSearchIconDoubleTap,
+                                modifier = Modifier.onSizeChanged { size ->
+                                    if (size.width > 0) {
+                                        tabletSidebarOccupiedWidth = with(density) { size.width.toDp() }
+                                    }
+                                }
+                            )
+                        }
+                    } else if (useNavigationRail) {
+                        AnimatedVisibility(
+                            visible = !shouldHideNavigationBar,
+                            enter = expandHorizontally(
+                                animationSpec = spring(dampingRatio = 0.84f, stiffness = 340f)
+                            ) + fadeIn(animationSpec = tween(200)),
+                            exit = shrinkHorizontally(
+                                animationSpec = spring(dampingRatio = 0.88f, stiffness = 360f)
+                            ) + fadeOut(animationSpec = tween(160))
+                        ) {
                             PlayerNavigationRail(
                                 navController = navController,
                                 navItems = pinnedNavItems,
@@ -1112,7 +1205,7 @@ class MainActivity : ComponentActivity() {
                             .weight(1f)
                             .fillMaxHeight()
                             .then(
-                                if (useNavigationRail) {
+                                if (!useRedesignedTablet && useNavigationRail) {
                                     Modifier.graphicsLayer {
                                         val r = animatedRailContentCornerRadiusState.value
                                         if (r > 0.5.dp) {
@@ -1129,7 +1222,7 @@ class MainActivity : ComponentActivity() {
                 bottomBar = {
                     // Reserves the bar's height for innerPadding; the bar itself is drawn above
                     // the player sheet further down.
-                    if (!useNavigationRail && shouldRenderNavigationBar) {
+                    if (!useRedesignedTablet && !useNavigationRail && shouldRenderNavigationBar) {
                         Spacer(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -1147,7 +1240,17 @@ class MainActivity : ComponentActivity() {
                             paddingValues = innerPadding,
                             userPreferencesRepository = userPreferencesRepository,
                             onSearchBarActiveChange = { isSearchBarActive = it },
-                            onOpenSidebar = openSidebarDrawer
+                            onOpenSidebar = if (useRedesignedTablet) {
+                                {
+                                    if (useOverlaySidebar) {
+                                        isTabletSidebarOverlayOpen = !isTabletSidebarOverlayOpen
+                                    } else {
+                                        isTabletSidebarExpanded = !isTabletSidebarExpanded
+                                    }
+                                }
+                            } else {
+                                openSidebarDrawer
+                            }
                         )
 
                         val dismissUndoBarSlice by remember {
@@ -1196,7 +1299,51 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                 }
+
+                    if (useRedesignedTablet && sidePanelPushesContent && showPlayerContentInitially && !shouldHideMiniPlayer) {
+                        val pushWidth = (targetSidePanelWidth + 12.dp) *
+                            tabletSidePanelMorphProgress.value.coerceIn(0f, 1f)
+                        if (pushWidth > 0.5.dp) {
+                            Spacer(modifier = Modifier.width(pushWidth))
+                        }
+                    }
                 }
+
+                if (useRedesignedTablet) {
+                    com.lostf1sh.pixelplayeross.presentation.components.TabletPillSidebarOverlay(
+                        visible = isTabletSidebarOverlayOpen &&
+                            useOverlaySidebar &&
+                            !shouldHideNavigationBar &&
+                            tabletPlayerMode != com.lostf1sh.pixelplayeross.presentation.components.TabletPlayerMode.FULL_SCREEN,
+                        navController = navController,
+                        pinnedNavItems = pinnedNavItems,
+                        unpinnedTabs = unpinnedNavTabs,
+                        enabledShortcuts = sidebarShortcuts,
+                        currentRoute = currentRoute,
+                        onDismiss = { isTabletSidebarOverlayOpen = false },
+                        onSearchIconDoubleTap = onSearchIconDoubleTap
+                    )
+
+                    com.lostf1sh.pixelplayeross.presentation.components.TabletResponsivePlayerHost(
+                        playerViewModel = playerViewModel,
+                        navController = navController,
+                        containerWidth = containerWidth,
+                        containerHeight = containerHeight,
+                        sidebarOccupiedWidth = if (shouldHideNavigationBar) 0.dp else tabletSidebarOccupiedWidth,
+                        targetSidePanelWidth = targetSidePanelWidth,
+                        sidePanelPushesContent = sidePanelPushesContent,
+                        playerMode = tabletPlayerMode,
+                        onPlayerModeChange = { nextMode ->
+                            tabletPlayerMode = nextMode
+                            if (nextMode == com.lostf1sh.pixelplayeross.presentation.components.TabletPlayerMode.FULL_SCREEN) {
+                                isTabletSidebarOverlayOpen = false
+                            }
+                        },
+                        sidePanelMorphProgress = tabletSidePanelMorphProgress,
+                        fullScreenProgress = tabletFullScreenProgress,
+                        hideMiniPlayer = shouldHideMiniPlayer
+                    )
+                } else {
 
                 // Overlay the dim scrim and player sheet above both the navigation rail and main
                 // scaffold so expanding Now Playing covers the full window smoothly without
@@ -1470,6 +1617,7 @@ class MainActivity : ComponentActivity() {
                     },
                     onDismiss = { isFloatingMenuOpen = false }
                 )
+                }
             }
         }
         }

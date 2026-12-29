@@ -1477,6 +1477,40 @@ fun SettingsCategoryScreen(
                                 )
                             }
 
+                            SettingsSubsection(title = stringResource(R.string.setcat_developer_interface_section)) {
+                                ThemeSelectorItem(
+                                    label = stringResource(R.string.setcat_tablet_interface_style_title),
+                                    description = stringResource(R.string.setcat_tablet_interface_style_subtitle),
+                                    options = mapOf(
+                                        com.lostf1sh.pixelplayeross.data.preferences.TabletInterfaceStyle.REDESIGNED to
+                                            stringResource(R.string.setcat_tablet_interface_style_redesigned_option),
+                                        com.lostf1sh.pixelplayeross.data.preferences.TabletInterfaceStyle.ORIGINAL to
+                                            stringResource(R.string.setcat_tablet_interface_style_original_option)
+                                    ),
+                                    selectedKey = uiState.tabletInterfaceStyle,
+                                    onSelectionChanged = { style ->
+                                        settingsViewModel.setTabletInterfaceStyle(style)
+                                    },
+                                    leadingIcon = { Icon(Icons.Rounded.GridView, null, tint = MaterialTheme.colorScheme.primary) },
+                                    modifier = Modifier.settingHighlight("item_developer_tablet_interface_style", highlightKey)
+                                )
+                            }
+
+                            SettingsSubsection(title = stringResource(R.string.setcat_developer_player_layout_section)) {
+                                SliderSettingsItem(
+                                    label = stringResource(R.string.setcat_tablet_player_width_title),
+                                    value = uiState.tabletPlayerWidthPercent.toFloat(),
+                                    valueRange = com.lostf1sh.pixelplayeross.data.preferences.MIN_TABLET_PLAYER_WIDTH_PERCENT.toFloat()..
+                                        com.lostf1sh.pixelplayeross.data.preferences.MAX_TABLET_PLAYER_WIDTH_PERCENT.toFloat(),
+                                    steps = 11,
+                                    onValueChange = { percent ->
+                                        settingsViewModel.setTabletPlayerWidthPercent(percent.toInt())
+                                    },
+                                    valueText = { value -> "${value.toInt()}%" },
+                                    modifier = Modifier.settingHighlight("item_developer_tablet_player_width", highlightKey)
+                                )
+                            }
+
                             SettingsSubsection(title = stringResource(R.string.setcat_maintenance)) {
                                 ActionSettingsItem(
                                     title = stringResource(R.string.setcat_force_daily_mix_title),

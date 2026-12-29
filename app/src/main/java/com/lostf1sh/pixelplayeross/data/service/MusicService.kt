@@ -2350,7 +2350,12 @@ class MusicService : MediaSessionService() {
     ) {
         val changed = isManualShuffleEnabled != enabled
         isManualShuffleEnabled = enabled
-        session.player.shuffleModeEnabled = enabled
+        // Cadence manages shuffle by reordering the queue itself; leaving ExoPlayer's internal
+        // shuffleModeEnabled on causes Next/Previous to ignore the visible shuffled queue order
+        // and triggers a feedback loop with PlayerViewModel.onShuffleModeEnabledChanged.
+        if (session.player.shuffleModeEnabled) {
+            session.player.shuffleModeEnabled = false
+        }
         
         if (persistentShuffleEnabled) {
             serviceScope.launch {

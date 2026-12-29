@@ -15,6 +15,22 @@ import com.lostf1sh.pixelplayeross.presentation.navigation.Screen
 val LocalWindowDimensionsDp = compositionLocalOf<Pair<Float, Float>?> { null }
 
 /**
+ * True when the redesigned split tablet interface is active for the current window.
+ * When false, the original interface runs unchanged.
+ */
+val LocalUseRedesignedTabletInterface = compositionLocalOf { false }
+
+/**
+ * True on tablets / unfolded foldables in either orientation (smallest dimension >= 600dp)
+ * or wide non-compact windows (width >= 760dp and height >= 520dp).
+ */
+@Composable
+fun rememberIsTabletRedesignedEligible(): Boolean {
+    val (widthDp, heightDp) = rememberLiveWindowDimensionsDp()
+    return minOf(widthDp, heightDp) >= 600f || (widthDp >= 760f && heightDp >= 520f)
+}
+
+/**
  * Reads the live window dimensions in dp from [LocalWindowDimensionsDp] (updated directly on
  * every root layout / rotation / resize pass), falling back to [LocalConfiguration] when rendered
  * outside the main activity host (e.g. dialogs or previews).
