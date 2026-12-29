@@ -366,4 +366,10 @@
     <string name="setcat_home_top_bar_style_subtitle">Switch between Music title header and Search pill header</string>
     <string name="setcat_home_top_bar_style_title_option">Music title</string>
     <string name="setcat_home_top_bar_style_search_pill_option">Search pill</string>
+    <string name="setcat_navigation_menu_style_title">Navigation menu style (Portrait)</string>
+    <string name="setcat_navigation_menu_style_subtitle">Switch between floating context menu and side drawer in portrait mode</string>
+    <string name="setcat_navigation_menu_style_floating_option">Floating menu</string>
+    <string name="setcat_navigation_menu_style_drawer_option">Side drawer</string>
+    <string name="setcat_home_header_spacing_title">Home header spacing</string>
+    <string name="setcat_home_header_spacing_subtitle">Adjust extra vertical space below the Home top header</string>
 </resources>

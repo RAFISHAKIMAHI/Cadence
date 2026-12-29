@@ -2507,10 +2507,6 @@ class MusicService : MediaSessionService() {
             append(player.currentMediaItem?.mediaId.orEmpty())
             append('|')
             append(isSongFavorite(player.currentMediaItem?.mediaId))
-            append('|')
-            append(isManualShuffleEnabled)
-            append('|')
-            append(player.repeatMode)
         }
     }
 
@@ -2524,38 +2520,17 @@ class MusicService : MediaSessionService() {
             )
             .setDisplayName("Like")
             .setSessionCommand(SessionCommand(MusicNotificationProvider.CUSTOM_COMMAND_LIKE, Bundle.EMPTY))
-            .setSlots(CommandButton.SLOT_FORWARD_SECONDARY)
-            .build()
-
-        val shuffleOn = isManualShuffleEnabled
-        val shuffleCommandAction = if (shuffleOn) {
-            MusicNotificationProvider.CUSTOM_COMMAND_SHUFFLE_OFF
-        } else {
-            MusicNotificationProvider.CUSTOM_COMMAND_SHUFFLE_ON
-        }
-        val shuffleButton = CommandButton.Builder(CommandButton.ICON_UNDEFINED)
-            .setCustomIconResId(
-                if (shuffleOn) R.drawable.ic_notif_shuffle_on else R.drawable.ic_notif_shuffle_off
-            )
-            .setDisplayName("Shuffle")
-            .setSessionCommand(SessionCommand(shuffleCommandAction, Bundle.EMPTY))
             .setSlots(CommandButton.SLOT_BACK_SECONDARY)
             .build()
 
-        val repeatButton = CommandButton.Builder(CommandButton.ICON_UNDEFINED)
-            .setCustomIconResId(
-                when (player.repeatMode) {
-                    Player.REPEAT_MODE_ONE -> R.drawable.ic_notif_repeat_one
-                    Player.REPEAT_MODE_ALL -> R.drawable.ic_notif_repeat_all
-                    else -> R.drawable.ic_notif_repeat_off
-                }
-            )
-            .setDisplayName("Repeat")
-            .setSessionCommand(SessionCommand(MusicNotificationProvider.CUSTOM_COMMAND_CYCLE_REPEAT_MODE, Bundle.EMPTY))
-            .setSlots(CommandButton.SLOT_OVERFLOW)
+        val closeButton = CommandButton.Builder(CommandButton.ICON_UNDEFINED)
+            .setCustomIconResId(R.drawable.ic_notif_close)
+            .setDisplayName(getString(R.string.close_notification_player))
+            .setSessionCommand(SessionCommand(MusicNotificationProvider.CUSTOM_COMMAND_CLOSE_PLAYER, Bundle.EMPTY))
+            .setSlots(CommandButton.SLOT_FORWARD_SECONDARY)
             .build()
 
-        return listOf(shuffleButton, likeButton, repeatButton)
+        return listOf(likeButton, closeButton)
     }
 
     /**

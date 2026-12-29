@@ -52,6 +52,16 @@ fun rememberIsCompactHeightLandscape(): Boolean {
 }
 
 /**
+ * True on tablets / unfolded foldables in either orientation (smallest screen dimension >= 600dp).
+ * False on smartphones in both portrait and landscape.
+ */
+@Composable
+fun rememberIsTabletLayout(): Boolean {
+    val (widthDp, heightDp) = rememberLiveWindowDimensionsDp()
+    return minOf(widthDp, heightDp) >= 600f
+}
+
+/**
  * True on tablets / unfolded foldables held in portrait orientation (live width >= 600dp and
  * height >= width). Uses top-right 3-bar menu button + bottom-left mini-player + bottom-right
  * tab dock side-by-side (no side rail).

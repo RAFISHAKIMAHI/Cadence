@@ -2685,7 +2685,14 @@ class PlayerViewModel @Inject constructor(
         } else {
             player.currentMediaItemIndex
         }
-        if (currentSongId == mediaItem.mediaId && currentIndex == expectedIndex) return
+        if (currentSongId == mediaItem.mediaId) {
+            if (currentIndex != expectedIndex) {
+                playbackStateHolder.updateStablePlayerState {
+                    it.copy(currentMediaItemIndex = expectedIndex)
+                }
+            }
+            return
+        }
 
         playbackStateHolder.onPlaybackOccurrenceTransition(mediaItem.mediaId)
         preparePlaybackAudioMetadataForMedia(mediaItem.mediaId)
