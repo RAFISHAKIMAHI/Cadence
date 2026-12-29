@@ -64,14 +64,21 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size as ComposeSize
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
@@ -113,8 +120,11 @@ fun OtoHomeTitleHeader(
     onAudioOutputClick: () -> Unit,
     modifier: Modifier = Modifier,
     showMenuButton: Boolean = true,
+    isWideAdaptive: Boolean = false,
     isCompactHeight: Boolean = false
 ) {
+    val buttonSize = if (isWideAdaptive) 40.dp else 44.dp
+    val iconSize = if (isWideAdaptive) 20.dp else 22.dp
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -125,41 +135,31 @@ fun OtoHomeTitleHeader(
             fontFamily = RoundedSans,
             fontWeight = FontWeight.ExtraBold,
             color = MaterialTheme.colorScheme.primary,
-            fontSize = if (isCompactHeight) 25.sp else 29.sp,
-            letterSpacing = 0.2.sp,
+            fontSize = when {
+                !isWideAdaptive -> 34.sp
+                isCompactHeight -> 25.sp
+                else -> 29.sp
+            },
+            letterSpacing = if (!isWideAdaptive) 0.5.sp else 0.2.sp,
             maxLines = 1,
             softWrap = false,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = if (!isWideAdaptive) 6.dp else 0.dp)
         )
-        if (showMenuButton) {
-            FilledIconButton(
-                onClick = onMenuClick,
-                colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    contentColor = MaterialTheme.colorScheme.onSurface
-                ),
-                modifier = Modifier.size(40.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Menu,
-                    contentDescription = stringResource(R.string.sidebar_open),
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-        }
         FilledIconButton(
             onClick = onAudioOutputClick,
             colors = IconButtonDefaults.filledIconButtonColors(
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 contentColor = MaterialTheme.colorScheme.onSurface
             ),
-            modifier = Modifier.size(40.dp)
+            modifier = Modifier.size(buttonSize)
         ) {
             Icon(
                 imageVector = Icons.Rounded.Speaker,
                 contentDescription = stringResource(R.string.player_audio_output_title),
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(iconSize)
             )
         }
         FilledIconButton(
@@ -168,20 +168,37 @@ fun OtoHomeTitleHeader(
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 contentColor = MaterialTheme.colorScheme.onSurface
             ),
-            modifier = Modifier.size(40.dp)
+            modifier = Modifier.size(buttonSize)
         ) {
             Icon(
                 imageVector = Icons.Rounded.Search,
                 contentDescription = stringResource(R.string.search),
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(iconSize)
             )
+        }
+        if (showMenuButton) {
+            FilledIconButton(
+                onClick = onMenuClick,
+                colors = IconButtonDefaults.filledIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = MaterialTheme.colorScheme.onSurface
+                ),
+                modifier = Modifier.size(buttonSize)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Menu,
+                    contentDescription = stringResource(R.string.sidebar_open),
+                    modifier = Modifier.size(iconSize)
+                )
+            }
         }
     }
 }
 
 /**
- * Floating pill search bar with a concentric nested inner pill on the right:
- * "Search your music" on the left; [menu (portrait only), speaker, search] grouped inside an inner pill.
+ * Unified full-height pill search bar (64.dp, matching MiniPlayerHeight):
+ * [Search icon + "Search your music"] on the left, with a flush full-height attached pill
+ * on the right holding [Speaker, 3-bar Menu (portrait only)].
  */
 @Composable
 fun OtoHomeSearchBar(
@@ -191,7 +208,7 @@ fun OtoHomeSearchBar(
     modifier: Modifier = Modifier,
     showMenuButton: Boolean = true,
     horizontalPadding: Dp = 16.dp,
-    barHeight: Dp = 56.dp
+    barHeight: Dp = MiniPlayerHeight
 ) {
     Surface(
         modifier = modifier
@@ -205,21 +222,31 @@ fun OtoHomeSearchBar(
         tonalElevation = 2.dp
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(start = 20.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+            modifier = Modifier.fillMaxSize(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = stringResource(R.string.home_oto_search_placeholder),
-                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.86f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+            Row(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(end = 8.dp)
-            )
+                    .fillMaxHeight()
+                    .padding(start = 20.dp, end = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Search,
+                    contentDescription = stringResource(R.string.search),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(22.dp)
+                )
+                Text(
+                    text = stringResource(R.string.home_oto_search_placeholder),
+                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.88f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
             Surface(
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -228,29 +255,13 @@ fun OtoHomeSearchBar(
                 Row(
                     modifier = Modifier
                         .fillMaxHeight()
-                        .padding(horizontal = 4.dp),
+                        .padding(horizontal = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    if (showMenuButton) {
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .clickable(onClick = onMenuClick),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Menu,
-                                contentDescription = stringResource(R.string.sidebar_open),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
                     Box(
                         modifier = Modifier
-                            .size(36.dp)
+                            .size(44.dp)
                             .clip(CircleShape)
                             .clickable(onClick = onAudioOutputClick),
                         contentAlignment = Alignment.Center
@@ -258,23 +269,25 @@ fun OtoHomeSearchBar(
                         Icon(
                             imageVector = Icons.Rounded.Speaker,
                             contentDescription = stringResource(R.string.player_audio_output_title),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp)
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(21.dp)
                         )
                     }
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .clickable(onClick = onSearchClick),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Search,
-                            contentDescription = stringResource(R.string.search),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp)
-                        )
+                    if (showMenuButton) {
+                        Box(
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(CircleShape)
+                                .clickable(onClick = onMenuClick),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Menu,
+                                contentDescription = stringResource(R.string.sidebar_open),
+                                tint = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -613,6 +626,26 @@ fun OtoFeaturedMixesCarousel(
     }
 }
 
+private fun scallopedPolygonShape(lobes: Int, amplitudeFraction: Float = 0.085f): GenericShape =
+    GenericShape { size, _ ->
+        val cx = size.width / 2f
+        val cy = size.height / 2f
+        val baseRadius = minOf(cx, cy) * (1f - amplitudeFraction)
+        val amp = minOf(cx, cy) * amplitudeFraction
+        val steps = lobes * 12
+        for (i in 0..steps) {
+            val theta = (i.toFloat() / steps) * (2f * PI.toFloat())
+            val r = baseRadius + amp * cos(lobes * theta)
+            val x = cx + r * cos(theta)
+            val y = cy + r * sin(theta)
+            if (i == 0) moveTo(x, y) else lineTo(x, y)
+        }
+        close()
+    }
+
+private val ExpressiveScallop12Shape = scallopedPolygonShape(lobes = 12, amplitudeFraction = 0.065f)
+private val ExpressiveClover4Shape = scallopedPolygonShape(lobes = 4, amplitudeFraction = 0.14f)
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun OtoPinnedPlaylistMixCard(
@@ -621,27 +654,56 @@ private fun OtoPinnedPlaylistMixCard(
     onClick: () -> Unit,
     onLongClick: () -> Unit
 ) {
-    val cardShape = RoundedCornerShape(24.dp)
-    val paletteIndex = remember(pinned.playlist.id) {
-        (pinned.playlist.id.hashCode() and Int.MAX_VALUE) % 4
+    val cardShape = RoundedCornerShape(28.dp)
+    val playlist = pinned.playlist
+    val hasCustomCover = remember(playlist.coverImageUri, playlist.coverColorArgb, playlist.coverIconName) {
+        !playlist.coverImageUri.isNullOrBlank() || playlist.coverColorArgb != null || !playlist.coverIconName.isNullOrBlank()
     }
-    val gradientColors = remember(paletteIndex) {
-        when (paletteIndex) {
-            0 -> listOf(Color(0xFF3A4B5C), Color(0xFF273440), Color(0xFF161E26))
-            1 -> listOf(Color(0xFF543C54), Color(0xFF3A283A), Color(0xFF221622))
-            2 -> listOf(Color(0xFF324D43), Color(0xFF22362F), Color(0xFF14211C))
-            else -> listOf(Color(0xFF564733), Color(0xFF3C3123), Color(0xFF231C14))
+    val hashSeed = remember(playlist.id, playlist.name) {
+        ((playlist.id.hashCode() * 31) xor playlist.name.hashCode()) and Int.MAX_VALUE
+    }
+    val paletteIndex = hashSeed % 6
+    val layoutVariant = (hashSeed / 6) % 4
+
+    val gradientColors = remember(paletteIndex, playlist.coverColorArgb) {
+        val customArgb = playlist.coverColorArgb
+        if (customArgb != null) {
+            val base = Color(customArgb)
+            listOf(
+                lerp(base, Color.Black, 0.25f),
+                lerp(base, Color.Black, 0.55f),
+                lerp(base, Color.Black, 0.78f)
+            )
+        } else {
+            when (paletteIndex) {
+                0 -> listOf(Color(0xFF28536B), Color(0xFF1B3A4B), Color(0xFF10222D)) // Deep Ocean
+                1 -> listOf(Color(0xFF6B3A4E), Color(0xFF4B2635), Color(0xFF2B151E)) // Berry Plum
+                2 -> listOf(Color(0xFF2D5B47), Color(0xFF1E3F31), Color(0xFF11261D)) // Forest Sage
+                3 -> listOf(Color(0xFF6A4C2A), Color(0xFF49341C), Color(0xFF2A1D10)) // Warm Amber
+                4 -> listOf(Color(0xFF464270), Color(0xFF2F2C4E), Color(0xFF1B192E)) // Indigo Dusk
+                else -> listOf(Color(0xFF683E35), Color(0xFF492A23), Color(0xFF2B1713)) // Terracotta
+            }
         }
     }
-    val accentColor = remember(paletteIndex) {
-        when (paletteIndex) {
-            0 -> Color(0xFFC9DFEE)
-            1 -> Color(0xFFEACFE8)
-            2 -> Color(0xFFC5E6D8)
-            else -> Color(0xFFECDEC5)
+    val accentColor = remember(paletteIndex, playlist.coverColorArgb) {
+        val customArgb = playlist.coverColorArgb
+        if (customArgb != null) {
+            lerp(Color(customArgb), Color.White, 0.65f)
+        } else {
+            when (paletteIndex) {
+                0 -> Color(0xFFBFE6FA)
+                1 -> Color(0xFFF6C7DA)
+                2 -> Color(0xFFBDF0D8)
+                3 -> Color(0xFFF7DEB7)
+                4 -> Color(0xFFD5D1FF)
+                else -> Color(0xFFF8CFC5)
+            }
         }
     }
-    val songCount = pinned.playlist.songIds.size
+    val uniqueArts = remember(pinned.coverSongs) {
+        pinned.coverSongs.mapNotNull { it.albumArtUriString?.takeIf(String::isNotBlank) }.distinct().take(4)
+    }
+    val songCount = playlist.songIds.size
 
     Box(
         modifier = Modifier
@@ -660,40 +722,70 @@ private fun OtoPinnedPlaylistMixCard(
                 onLongClick = onLongClick
             )
     ) {
-        // 2x2 album-art collage positioned in the upper-right like the editorial artwork
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(top = 14.dp, end = 14.dp)
-                .size(104.dp)
-                .clip(RoundedCornerShape(18.dp))
-                .background(Color.White.copy(alpha = 0.08f)),
-            contentAlignment = Alignment.Center
-        ) {
-            if (pinned.coverSongs.isEmpty()) {
-                Icon(
-                    imageVector = Icons.Rounded.MusicNote,
-                    contentDescription = null,
-                    tint = accentColor.copy(alpha = 0.75f),
-                    modifier = Modifier.size(40.dp)
-                )
-            } else {
-                PlaylistArtCollage(
-                    songs = pinned.coverSongs,
+        // Soft M3 Expressive organic glow behind artwork
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(accentColor.copy(alpha = 0.24f), Color.Transparent),
+                    center = Offset(size.width * 0.78f, size.height * 0.30f),
+                    radius = size.width * 0.68f
+                ),
+                radius = size.width * 0.68f,
+                center = Offset(size.width * 0.78f, size.height * 0.30f)
+            )
+        }
+
+        if (hasCustomCover) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 14.dp, end = 14.dp)
+                    .size(116.dp)
+                    .clip(RoundedCornerShape(24.dp))
+            ) {
+                PlaylistCover(
+                    playlist = playlist,
+                    playlistSongs = pinned.coverSongs,
                     modifier = Modifier.fillMaxSize()
                 )
             }
+        } else if (uniqueArts.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 14.dp, end = 14.dp)
+                    .size(108.dp)
+                    .clip(if (layoutVariant % 2 == 0) ExpressiveScallop12Shape else ExpressiveClover4Shape)
+                    .background(accentColor.copy(alpha = 0.20f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.MusicNote,
+                    contentDescription = null,
+                    tint = accentColor,
+                    modifier = Modifier.size(44.dp)
+                )
+            }
+        } else {
+            ExpressiveHomePlaylistArt(
+                arts = uniqueArts,
+                layoutVariant = layoutVariant,
+                accentColor = accentColor,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 12.dp, end = 12.dp)
+                    .size(126.dp)
+            )
         }
 
-        // Bottom scrim for crisp legibility
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
                         0.0f to Color.Transparent,
-                        0.50f to Color.Transparent,
-                        1.0f to Color.Black.copy(alpha = 0.42f)
+                        0.48f to Color.Transparent,
+                        1.0f to Color.Black.copy(alpha = 0.46f)
                     )
                 )
         )
@@ -707,7 +799,7 @@ private fun OtoPinnedPlaylistMixCard(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Box(
                     modifier = Modifier
@@ -718,14 +810,14 @@ private fun OtoPinnedPlaylistMixCard(
                 Text(
                     text = if (songCount == 1) "1 SONG" else "$songCount SONGS",
                     style = MaterialTheme.typography.labelSmall,
-                    color = accentColor.copy(alpha = 0.92f),
+                    color = accentColor.copy(alpha = 0.94f),
                     letterSpacing = 0.8.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
             Text(
-                text = pinned.playlist.name,
+                text = playlist.name,
                 style = MaterialTheme.typography.headlineSmall.copy(
                     fontWeight = FontWeight.Bold,
                     lineHeight = 26.sp
@@ -734,6 +826,183 @@ private fun OtoPinnedPlaylistMixCard(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
+        }
+    }
+}
+
+@Composable
+private fun ExpressiveHomePlaylistArt(
+    arts: List<String>,
+    layoutVariant: Int,
+    accentColor: Color,
+    modifier: Modifier = Modifier
+) {
+    val art0 = arts[0]
+    val art1 = arts.getOrElse(1) { art0 }
+    val art2 = arts.getOrElse(2) { art1 }
+
+    Box(modifier = modifier) {
+        when (layoutVariant) {
+            // Variant 0: Tilted fanned card stack
+            0 -> {
+                if (arts.size >= 3) {
+                    SmartImage(
+                        model = art2,
+                        contentDescription = null,
+                        targetSize = OtoCompactArtSize,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .offset(x = 4.dp, y = 14.dp)
+                            .size(72.dp)
+                            .graphicsLayer { rotationZ = -12f }
+                            .clip(RoundedCornerShape(16.dp))
+                    )
+                }
+                if (arts.size >= 2) {
+                    SmartImage(
+                        model = art1,
+                        contentDescription = null,
+                        targetSize = OtoCompactArtSize,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .offset(x = (-2).dp, y = (-4).dp)
+                            .size(74.dp)
+                            .graphicsLayer { rotationZ = 10f }
+                            .clip(RoundedCornerShape(16.dp))
+                    )
+                }
+                SmartImage(
+                    model = art0,
+                    contentDescription = null,
+                    targetSize = OtoCompactArtSize,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .size(84.dp)
+                        .graphicsLayer { rotationZ = -2f }
+                        .clip(RoundedCornerShape(20.dp))
+                )
+            }
+
+            // Variant 1: M3 Expressive 12-petal scalloped hero + circular satellite
+            1 -> {
+                SmartImage(
+                    model = art0,
+                    contentDescription = null,
+                    targetSize = OtoCompactArtSize,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .size(104.dp)
+                        .clip(ExpressiveScallop12Shape)
+                )
+                if (arts.size >= 2) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .offset(x = 4.dp, y = (-2).dp)
+                            .size(54.dp)
+                            .clip(CircleShape)
+                            .background(accentColor.copy(alpha = 0.30f))
+                            .padding(3.dp)
+                    ) {
+                        SmartImage(
+                            model = art1,
+                            contentDescription = null,
+                            targetSize = OtoCompactArtSize,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(CircleShape)
+                        )
+                    }
+                }
+            }
+
+            // Variant 2: Staggered diagonal M3 capsule pills
+            2 -> {
+                Row(
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    SmartImage(
+                        model = art2,
+                        contentDescription = null,
+                        targetSize = OtoCompactArtSize,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .offset(y = 10.dp)
+                            .width(34.dp)
+                            .height(84.dp)
+                            .clip(CircleShape)
+                    )
+                    SmartImage(
+                        model = art0,
+                        contentDescription = null,
+                        targetSize = OtoCompactArtSize,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .offset(y = (-8).dp)
+                            .width(38.dp)
+                            .height(104.dp)
+                            .clip(CircleShape)
+                    )
+                    SmartImage(
+                        model = art1,
+                        contentDescription = null,
+                        targetSize = OtoCompactArtSize,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .offset(y = 6.dp)
+                            .width(34.dp)
+                            .height(88.dp)
+                            .clip(CircleShape)
+                    )
+                }
+            }
+
+            // Variant 3: Asymmetric clover + circle + rounded-square trio
+            else -> {
+                SmartImage(
+                    model = art0,
+                    contentDescription = null,
+                    targetSize = OtoCompactArtSize,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .size(86.dp)
+                        .clip(ExpressiveClover4Shape)
+                )
+                if (arts.size >= 2) {
+                    SmartImage(
+                        model = art1,
+                        contentDescription = null,
+                        targetSize = OtoCompactArtSize,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .offset(x = 2.dp, y = (-4).dp)
+                            .size(56.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                    )
+                }
+                if (arts.size >= 3) {
+                    SmartImage(
+                        model = art2,
+                        contentDescription = null,
+                        targetSize = OtoCompactArtSize,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .offset(x = (-6).dp, y = 0.dp)
+                            .size(44.dp)
+                            .clip(CircleShape)
+                    )
+                }
+            }
         }
     }
 }
@@ -948,88 +1217,130 @@ private fun OtoEditorialMixCard(
     }
 }
 
+private fun buildScallopedPath(
+    center: Offset,
+    baseRadius: Float,
+    amplitude: Float,
+    lobes: Int,
+    rotationRad: Float = 0f
+): Path {
+    val path = Path()
+    val steps = lobes * 14
+    for (i in 0..steps) {
+        val theta = (i.toFloat() / steps) * (2f * PI.toFloat())
+        val r = baseRadius + amplitude * cos(lobes * theta)
+        val angle = theta + rotationRad
+        val x = center.x + r * cos(angle)
+        val y = center.y + r * sin(angle)
+        if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+    }
+    path.close()
+    return path
+}
+
 @Composable
 private fun ClockMixArtwork(
     hour: Int,
     minute: Int,
     modifier: Modifier = Modifier
 ) {
+    // Material 3 Expressive 12-petal scalloped cookie clock with live hands
     Canvas(modifier = modifier) {
-        val radius = size.width * 0.36f
-        val center = Offset(size.width * 0.78f, size.height * 0.38f)
+        val baseRadius = size.width * 0.37f
+        val center = Offset(size.width * 0.74f, size.height * 0.34f)
 
-        // Soft glow behind dial
         drawCircle(
             brush = Brush.radialGradient(
-                colors = listOf(Color(0x55F9D5CE), Color.Transparent),
+                colors = listOf(Color(0x55FFB8A8), Color.Transparent),
                 center = center,
-                radius = radius * 1.45f
+                radius = baseRadius * 1.65f
             ),
-            radius = radius * 1.45f,
+            radius = baseRadius * 1.65f,
             center = center
         )
 
-        // Blush-peach clock face
+        val outerScallop = buildScallopedPath(
+            center = center,
+            baseRadius = baseRadius,
+            amplitude = baseRadius * 0.085f,
+            lobes = 12
+        )
+        drawPath(
+            path = outerScallop,
+            brush = Brush.linearGradient(
+                colors = listOf(Color(0xFFFFE5DF), Color(0xFFF3BEB3), Color(0xFFD69386)),
+                start = Offset(center.x - baseRadius, center.y - baseRadius),
+                end = Offset(center.x + baseRadius, center.y + baseRadius)
+            )
+        )
+
+        // Recessed inner tonal dial
         drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(
-                    Color(0xFFFEEBE7),
-                    Color(0xFFF2D2CC),
-                    Color(0xFFD6ADA5)
-                ),
-                center = Offset(center.x - radius * 0.25f, center.y - radius * 0.25f),
-                radius = radius * 1.5f
-            ),
-            radius = radius,
+            color = Color(0x3048231D),
+            radius = baseRadius * 0.78f,
             center = center
         )
 
-        // Subtle hour tick dots
-        val dotDistance = radius * 0.82f
-        val dotColor = Color(0x453A2320)
+        // Bold cardinal pill ticks (12, 3, 6, 9) and subtle intermediate dots
+        val markerRadius = baseRadius * 0.65f
+        val markerColor = Color(0xFF4A2520)
         for (i in 0 until 12) {
-            val angleRad = (i * 30.0 - 90.0) * PI / 180.0
-            val dotCenter = Offset(
-                x = center.x + (cos(angleRad) * dotDistance).toFloat(),
-                y = center.y + (sin(angleRad) * dotDistance).toFloat()
+            val angleDeg = i * 30f - 90f
+            val rad = angleDeg * PI.toFloat() / 180f
+            val pt = Offset(
+                x = center.x + cos(rad) * markerRadius,
+                y = center.y + sin(rad) * markerRadius
             )
-            drawCircle(
-                color = dotColor,
-                radius = if (i % 3 == 0) 2.2.dp.toPx() else 1.3.dp.toPx(),
-                center = dotCenter
-            )
+            if (i % 3 == 0) {
+                rotate(degrees = angleDeg + 90f, pivot = pt) {
+                    drawRoundRect(
+                        color = markerColor.copy(alpha = 0.75f),
+                        topLeft = Offset(pt.x - 2.2.dp.toPx(), pt.y - 5.dp.toPx()),
+                        size = ComposeSize(4.4.dp.toPx(), 10.dp.toPx()),
+                        cornerRadius = CornerRadius(2.2.dp.toPx(), 2.2.dp.toPx())
+                    )
+                }
+            } else {
+                drawCircle(
+                    color = markerColor.copy(alpha = 0.35f),
+                    radius = 1.6.dp.toPx(),
+                    center = pt
+                )
+            }
         }
 
-        // Hour & minute hands reflecting the real current time
-        val hourAngleDeg = ((hour % 12) + minute / 60f) * 30f - 90f
-        val minuteAngleDeg = minute * 6f - 90f
-        val hourRad = hourAngleDeg * PI / 180.0
-        val minuteRad = minuteAngleDeg * PI / 180.0
-        val handColor = Color(0xFF3A2421)
+        // Expressive chunky hands reflecting live local time
+        val hourRad = (((hour % 12) + minute / 60f) * 30f - 90f) * PI.toFloat() / 180f
+        val minuteRad = (minute * 6f - 90f) * PI.toFloat() / 180f
 
         drawLine(
-            color = handColor,
+            color = Color(0xFF3E1C17),
             start = center,
             end = Offset(
-                x = center.x + (cos(hourRad) * radius * 0.44f).toFloat(),
-                y = center.y + (sin(hourRad) * radius * 0.44f).toFloat()
+                x = center.x + cos(hourRad) * baseRadius * 0.42f,
+                y = center.y + sin(hourRad) * baseRadius * 0.42f
             ),
-            strokeWidth = 2.6.dp.toPx(),
+            strokeWidth = 5.dp.toPx(),
             cap = StrokeCap.Round
         )
         drawLine(
-            color = handColor.copy(alpha = 0.9f),
+            color = Color(0xFF6B2D24),
             start = center,
             end = Offset(
-                x = center.x + (cos(minuteRad) * radius * 0.66f).toFloat(),
-                y = center.y + (sin(minuteRad) * radius * 0.66f).toFloat()
+                x = center.x + cos(minuteRad) * baseRadius * 0.60f,
+                y = center.y + sin(minuteRad) * baseRadius * 0.60f
             ),
-            strokeWidth = 1.8.dp.toPx(),
+            strokeWidth = 3.2.dp.toPx(),
             cap = StrokeCap.Round
         )
         drawCircle(
-            color = handColor,
-            radius = 3.dp.toPx(),
+            color = Color(0xFFFFF4F1),
+            radius = 5.dp.toPx(),
+            center = center
+        )
+        drawCircle(
+            color = Color(0xFF3E1C17),
+            radius = 2.4.dp.toPx(),
             center = center
         )
     }
@@ -1037,104 +1348,145 @@ private fun ClockMixArtwork(
 
 @Composable
 private fun VinylMixArtwork(modifier: Modifier = Modifier) {
+    // Material 3 Expressive 8-petal soft-burst vinyl emblem with segmented arcs & tonearm pill
     Canvas(modifier = modifier) {
-        val radius = size.width * 0.56f
-        val center = Offset(size.width * 0.92f, size.height * 0.56f)
+        val baseRadius = size.width * 0.44f
+        val center = Offset(size.width * 0.80f, size.height * 0.40f)
 
-        // Soft lavender glow
         drawCircle(
             brush = Brush.radialGradient(
-                colors = listOf(Color(0x40E6D9F7), Color.Transparent),
+                colors = listOf(Color(0x50D9BEFF), Color.Transparent),
                 center = center,
-                radius = radius * 1.25f
+                radius = baseRadius * 1.55f
             ),
-            radius = radius * 1.25f,
+            radius = baseRadius * 1.55f,
             center = center
         )
 
-        // Porcelain-lavender vinyl disc
+        val burstPath = buildScallopedPath(
+            center = center,
+            baseRadius = baseRadius,
+            amplitude = baseRadius * 0.11f,
+            lobes = 8,
+            rotationRad = 0.22f
+        )
+        drawPath(
+            path = burstPath,
+            brush = Brush.linearGradient(
+                colors = listOf(Color(0xFFEDE0FF), Color(0xFFCBB1F2), Color(0xFF9E7FD1)),
+                start = Offset(center.x - baseRadius, center.y - baseRadius),
+                end = Offset(center.x + baseRadius, center.y + baseRadius)
+            )
+        )
+
+        // Sculpted dark vinyl inner disc
         drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(
-                    Color(0xFFF6F0FC),
-                    Color(0xFFE7DBF4),
-                    Color(0xFFCBBBD9)
-                ),
-                center = Offset(center.x - radius * 0.25f, center.y - radius * 0.2f),
-                radius = radius * 1.4f
-            ),
-            radius = radius,
+            color = Color(0xFF2B1F3D),
+            radius = baseRadius * 0.72f,
             center = center
         )
 
-        // Concentric micro-grooves
-        val grooveStroke = 1.dp.toPx()
-        val grooveFractions = floatArrayOf(0.90f, 0.82f, 0.74f, 0.66f, 0.58f, 0.50f, 0.42f)
-        for (fraction in grooveFractions) {
-            drawCircle(
-                color = Color(0x22433359),
-                radius = radius * fraction,
-                center = center,
-                style = Stroke(width = grooveStroke)
+        // Bold expressive segmented groove arcs
+        val arcColor = Color(0xFFE7D7FF)
+        listOf(0.60f to 2.2.dp.toPx(), 0.47f to 1.6.dp.toPx()).forEach { (frac, width) ->
+            val r = baseRadius * frac
+            val topLeft = Offset(center.x - r, center.y - r)
+            val arcSize = ComposeSize(r * 2f, r * 2f)
+            drawArc(
+                color = arcColor.copy(alpha = 0.55f),
+                startAngle = -140f,
+                sweepAngle = 115f,
+                useCenter = false,
+                topLeft = topLeft,
+                size = arcSize,
+                style = Stroke(width = width, cap = StrokeCap.Round)
+            )
+            drawArc(
+                color = arcColor.copy(alpha = 0.35f),
+                startAngle = 35f,
+                sweepAngle = 95f,
+                useCenter = false,
+                topLeft = topLeft,
+                size = arcSize,
+                style = Stroke(width = width, cap = StrokeCap.Round)
             )
         }
 
-        // Inner label ring & spindle hole
-        drawCircle(
-            color = Color(0xFFEBE2F6),
-            radius = radius * 0.28f,
-            center = center
-        )
-        drawCircle(
-            color = Color(0x334A3861),
-            radius = radius * 0.28f,
+        // Expressive scalloped center label & spindle
+        val labelPath = buildScallopedPath(
             center = center,
-            style = Stroke(width = 1.2.dp.toPx())
+            baseRadius = baseRadius * 0.28f,
+            amplitude = baseRadius * 0.03f,
+            lobes = 6
         )
-        drawCircle(
-            color = Color(0xFF211A2B),
-            radius = radius * 0.11f,
-            center = center
-        )
-        drawCircle(
-            color = Color(0xFFEEE8F7),
-            radius = radius * 0.032f,
-            center = center
-        )
+        drawPath(path = labelPath, color = Color(0xFFF3E8FF))
+        drawCircle(color = Color(0xFF2B1F3D), radius = baseRadius * 0.09f, center = center)
+
+        // Floating pill tonearm accent on upper-left of platter
+        val armPivot = Offset(center.x - baseRadius * 0.74f, center.y - baseRadius * 0.58f)
+        rotate(degrees = 32f, pivot = armPivot) {
+            drawRoundRect(
+                color = Color(0xFFF7EEFF),
+                topLeft = Offset(armPivot.x - 3.5.dp.toPx(), armPivot.y),
+                size = ComposeSize(7.dp.toPx(), baseRadius * 0.72f),
+                cornerRadius = CornerRadius(3.5.dp.toPx(), 3.5.dp.toPx())
+            )
+        }
+        drawCircle(color = Color(0xFFD9BEFF), radius = 6.dp.toPx(), center = armPivot)
     }
 }
 
 @Composable
 private fun PulseRingsMixArtwork(modifier: Modifier = Modifier) {
+    // Material 3 Expressive 4-leaf clover backdrop + pill equalizer soundwave bars
     Canvas(modifier = modifier) {
-        val radius = size.width * 0.52f
-        val center = Offset(size.width * 0.88f, size.height * 0.44f)
+        val baseRadius = size.width * 0.41f
+        val center = Offset(size.width * 0.75f, size.height * 0.36f)
 
         drawCircle(
             brush = Brush.radialGradient(
-                colors = listOf(Color(0x45B2E6EC), Color.Transparent),
+                colors = listOf(Color(0x509CEAF2), Color.Transparent),
                 center = center,
-                radius = radius * 1.35f
+                radius = baseRadius * 1.6f
             ),
-            radius = radius * 1.35f,
+            radius = baseRadius * 1.6f,
             center = center
         )
 
-        val ringFractions = floatArrayOf(1.0f, 0.78f, 0.56f, 0.34f)
-        ringFractions.forEachIndexed { index, frac ->
-            val alpha = 0.22f + index * 0.14f
-            drawCircle(
-                color = Color(0xFFD6F1F4).copy(alpha = alpha),
-                radius = radius * frac,
-                center = center,
-                style = Stroke(width = (2.4f - index * 0.3f).dp.toPx())
+        val cloverPath = buildScallopedPath(
+            center = center,
+            baseRadius = baseRadius,
+            amplitude = baseRadius * 0.17f,
+            lobes = 4,
+            rotationRad = (PI / 4.0).toFloat()
+        )
+        drawPath(
+            path = cloverPath,
+            brush = Brush.linearGradient(
+                colors = listOf(Color(0xFFCFF6FA), Color(0xFF8CD9E3), Color(0xFF53A8B5)),
+                start = Offset(center.x - baseRadius, center.y - baseRadius),
+                end = Offset(center.x + baseRadius, center.y + baseRadius)
+            )
+        )
+
+        // Expressive vertical pill soundwave bars centered inside the clover
+        val barHeights = floatArrayOf(0.32f, 0.64f, 0.86f, 0.52f, 0.38f)
+        val barWidth = 8.5.dp.toPx()
+        val gap = 6.dp.toPx()
+        val totalWidth = barHeights.size * barWidth + (barHeights.size - 1) * gap
+        val startX = center.x - totalWidth / 2f
+
+        barHeights.forEachIndexed { index, frac ->
+            val h = baseRadius * 1.05f * frac
+            val x = startX + index * (barWidth + gap)
+            val y = center.y - h / 2f
+            drawRoundRect(
+                color = if (index == 2) Color(0xFF102A30) else Color(0xFF14353D).copy(alpha = 0.78f),
+                topLeft = Offset(x, y),
+                size = ComposeSize(barWidth, h),
+                cornerRadius = CornerRadius(barWidth / 2f, barWidth / 2f)
             )
         }
-        drawCircle(
-            color = Color(0xFFDDF5F7).copy(alpha = 0.85f),
-            radius = radius * 0.14f,
-            center = center
-        )
     }
 }
 

@@ -3,20 +3,32 @@ package com.lostf1sh.pixelplayeross.presentation.components
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -39,6 +51,7 @@ import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.NavigationDrawerItemColors
 import androidx.compose.material3.NavigationDrawerItemDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -54,6 +67,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
@@ -66,6 +80,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.data.preferences.SidebarShortcutKeys
+import com.lostf1sh.pixelplayeross.presentation.utils.ADAPTIVE_TOP_BAR_HEIGHT
+import com.lostf1sh.pixelplayeross.presentation.utils.ADAPTIVE_TOP_BAR_TOP_OFFSET
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
 
@@ -331,6 +347,188 @@ private fun DrawerContent(
         )
 
         Spacer(modifier = Modifier.height(24.dp))
+    }
+}
+
+/**
+ * Expressive floating context menu anchored below the top-right 3-bar button in portrait
+ * layouts (phone portrait & tablet portrait). Wraps tightly around its items with zero
+ * dead vertical space while preserving section dividers.
+ */
+@Composable
+fun AppFloatingContextMenu(
+    visible: Boolean,
+    selectedRoute: String,
+    enabledShortcuts: Set<String>,
+    unpinnedTabs: List<com.lostf1sh.pixelplayeross.data.model.AppTabId> = emptyList(),
+    onTabSelected: (com.lostf1sh.pixelplayeross.data.model.AppTabId) -> Unit = {},
+    onDestinationSelected: (DrawerDestination) -> Unit,
+    onDismiss: () -> Unit
+) {
+    BackHandler(enabled = visible) {
+        onDismiss()
+    }
+
+    val homeIsInUnpinned = unpinnedTabs.any { it == com.lostf1sh.pixelplayeross.data.model.AppTabId.HOME }
+    val showHomeShortcut = !homeIsInUnpinned && SidebarShortcutKeys.HOME in enabledShortcuts
+    val showStatsShortcut = SidebarShortcutKeys.STATS in enabledShortcuts
+    val showEqualizerShortcut = SidebarShortcutKeys.EQUALIZER in enabledShortcuts
+    val hasShortcuts = showHomeShortcut || showStatsShortcut || showEqualizerShortcut
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        AnimatedVisibility(
+            visible = visible,
+            enter = fadeIn(animationSpec = tween(150)),
+            exit = fadeOut(animationSpec = tween(130))
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.28f))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = onDismiss
+                    )
+            )
+        }
+
+        AnimatedVisibility(
+            visible = visible,
+            enter = fadeIn(animationSpec = tween(160)) + scaleIn(
+                initialScale = 0.88f,
+                transformOrigin = TransformOrigin(1f, 0f),
+                animationSpec = spring(dampingRatio = 0.82f, stiffness = 420f)
+            ),
+            exit = fadeOut(animationSpec = tween(120)) + scaleOut(
+                targetScale = 0.90f,
+                transformOrigin = TransformOrigin(1f, 0f),
+                animationSpec = tween(120)
+            ),
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .statusBarsPadding()
+                .padding(
+                    top = ADAPTIVE_TOP_BAR_TOP_OFFSET + ADAPTIVE_TOP_BAR_HEIGHT + 6.dp,
+                    end = 16.dp
+                )
+        ) {
+            Surface(
+                shape = RoundedCornerShape(28.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                tonalElevation = 6.dp,
+                shadowElevation = 10.dp,
+                modifier = Modifier.widthIn(min = 248.dp, max = 280.dp)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .padding(horizontal = 10.dp, vertical = 10.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    if (unpinnedTabs.isNotEmpty()) {
+                        unpinnedTabs.forEach { tab ->
+                            FloatingMenuItem(
+                                icon = painterResource(tab.iconRes),
+                                label = stringResource(tab.labelRes),
+                                selected = selectedRoute == tab.route,
+                                onClick = { onTabSelected(tab) }
+                            )
+                        }
+
+                        HorizontalDivider(
+                            modifier = Modifier.padding(vertical = 6.dp, horizontal = 8.dp),
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                        )
+                    }
+
+                    if (showHomeShortcut) {
+                        FloatingMenuItem(
+                            icon = rememberVectorPainter(Icons.Rounded.Home),
+                            label = shortcutLabel(SidebarShortcutKeys.HOME),
+                            selected = selectedRoute == DrawerDestination.Home.route,
+                            onClick = { onDestinationSelected(DrawerDestination.Home) }
+                        )
+                    }
+
+                    if (showStatsShortcut) {
+                        FloatingMenuItem(
+                            icon = rememberVectorPainter(Icons.Rounded.BarChart),
+                            label = shortcutLabel(SidebarShortcutKeys.STATS),
+                            selected = selectedRoute == DrawerDestination.Stats.route,
+                            onClick = { onDestinationSelected(DrawerDestination.Stats) }
+                        )
+                    }
+
+                    if (showEqualizerShortcut) {
+                        FloatingMenuItem(
+                            icon = rememberVectorPainter(Icons.Rounded.GraphicEq),
+                            label = shortcutLabel(SidebarShortcutKeys.EQUALIZER),
+                            selected = selectedRoute == DrawerDestination.Equalizer.route,
+                            onClick = { onDestinationSelected(DrawerDestination.Equalizer) }
+                        )
+                    }
+
+                    if (hasShortcuts) {
+                        HorizontalDivider(
+                            modifier = Modifier.padding(vertical = 6.dp, horizontal = 8.dp),
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                        )
+                    }
+
+                    FloatingMenuItem(
+                        icon = painterResource(R.drawable.rounded_settings_24),
+                        label = stringResource(R.string.settings_top_bar_title),
+                        selected = selectedRoute == DrawerDestination.Settings.route,
+                        onClick = { onDestinationSelected(DrawerDestination.Settings) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FloatingMenuItem(
+    icon: Painter,
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    val containerColor = if (selected) {
+        MaterialTheme.colorScheme.primaryContainer
+    } else {
+        Color.Transparent
+    }
+    val contentColor = if (selected) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(containerColor)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Icon(
+            painter = icon,
+            contentDescription = label,
+            tint = contentColor,
+            modifier = Modifier.size(22.dp)
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            color = contentColor,
+            maxLines = 1
+        )
     }
 }
 

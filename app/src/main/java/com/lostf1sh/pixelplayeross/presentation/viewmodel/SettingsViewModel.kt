@@ -84,6 +84,7 @@ data class SettingsUiState(
     val tabletSongsGridColumns: Int = 3,
     val phoneLandscapeSongsGridColumns: Int = 2,
     val homeTopBarStyle: String = com.lostf1sh.pixelplayeross.data.preferences.HomeTopBarStyle.TITLE,
+    val navigationMenuStyle: String = com.lostf1sh.pixelplayeross.data.preferences.NavigationMenuStyle.FLOATING,
     val sidebarShortcuts: Set<String> = com.lostf1sh.pixelplayeross.data.preferences.SidebarShortcutKeys.DEFAULT,
     val appIconVariant: com.lostf1sh.pixelplayeross.data.preferences.AppIconVariant =
         com.lostf1sh.pixelplayeross.data.preferences.AppIconVariant.DEFAULT,
@@ -297,6 +298,12 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             userPreferencesRepository.homeTopBarStyleFlow.collect { style ->
                 _uiState.update { it.copy(homeTopBarStyle = style) }
+            }
+        }
+
+        viewModelScope.launch {
+            userPreferencesRepository.navigationMenuStyleFlow.collect { style ->
+                _uiState.update { it.copy(navigationMenuStyle = style) }
             }
         }
 
@@ -1122,6 +1129,10 @@ class SettingsViewModel @Inject constructor(
 
     fun setHomeTopBarStyle(style: String) {
         viewModelScope.launch { userPreferencesRepository.setHomeTopBarStyle(style) }
+    }
+
+    fun setNavigationMenuStyle(style: String) {
+        viewModelScope.launch { userPreferencesRepository.setNavigationMenuStyle(style) }
     }
     /**
      * Triggers a test crash to verify the crash handler is working correctly.

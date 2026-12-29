@@ -891,16 +891,32 @@ class MainActivity : ComponentActivity() {
 
         val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
         val scope = rememberCoroutineScope()
-        val openSidebarDrawer: () -> Unit = remember(scope, drawerState) {
+        val navigationMenuStyle by userPreferencesRepository.navigationMenuStyleFlow
+            .collectAsStateWithLifecycle(initialValue = com.lostf1sh.pixelplayeross.data.preferences.NavigationMenuStyle.FLOATING)
+        val useFloatingMenu = !useNavigationRail &&
+            navigationMenuStyle == com.lostf1sh.pixelplayeross.data.preferences.NavigationMenuStyle.FLOATING
+        var isFloatingMenuOpen by remember { mutableStateOf(false) }
+
+        LaunchedEffect(useNavigationRail, navigationMenuStyle) {
+            if (!useFloatingMenu) {
+                isFloatingMenuOpen = false
+            }
+        }
+
+        val openSidebarDrawer: () -> Unit = remember(scope, drawerState, useFloatingMenu) {
             {
-                scope.launch {
-                    drawerState.animateTo(
-                        targetValue = DrawerValue.Open,
-                        anim = spring(
-                            dampingRatio = 0.84f,
-                            stiffness = 320f
+                if (useFloatingMenu) {
+                    isFloatingMenuOpen = true
+                } else {
+                    scope.launch {
+                        drawerState.animateTo(
+                            targetValue = DrawerValue.Open,
+                            anim = spring(
+                                dampingRatio = 0.84f,
+                                stiffness = 320f
+                            )
                         )
-                    )
+                    }
                 }
             }
         }
@@ -1032,11 +1048,11 @@ class MainActivity : ComponentActivity() {
                 val miniPlayerH = remember(density) { with(density) { MiniPlayerHeight.toPx() } }
                 val totalSheetHeightWhenContentCollapsedPx = if (showPlayerContentInitially && !shouldHideMiniPlayer) miniPlayerH else 0f
 
-                val isSplitDetail = useNavigationRail &&
+                val isSplitDetail = isWideAdaptive &&
                     com.lostf1sh.pixelplayeross.presentation.utils.isSplitDetailRoute(currentRoute)
                 val isTopRightDocked = useNavigationRail &&
                     com.lostf1sh.pixelplayeross.presentation.utils.isTopRightMiniPlayerRoute(currentRoute)
-                val isTabletPortraitSplitDock = isTabletPortrait && shouldRenderNavigationBar
+                val isTabletPortraitSplitDock = isTabletPortrait && shouldRenderNavigationBar && !isSplitDetail
                 val tabletPortraitNavWidth = (containerWidth * 0.44f).coerceIn(260.dp, 360.dp)
 
                 val bottomMargin = miniPlayerBottomMargin
@@ -1216,15 +1232,15 @@ class MainActivity : ComponentActivity() {
                 val miniPlayerWidth = 460.dp
                 val miniPlayerPaddingStart: Dp
                 val miniPlayerPaddingEnd: Dp
-                if (useNavigationRail) {
+                if (isSplitDetail) {
+                    val contentWidth = (containerWidth - railOffset).coerceAtLeast(0.dp)
+                    val leftPaneWidth =
+                        contentWidth * com.lostf1sh.pixelplayeross.presentation.utils.DETAIL_SPLIT_LEFT_FRACTION
+                    miniPlayerPaddingStart = railOffset + 12.dp
+                    miniPlayerPaddingEnd = (contentWidth - leftPaneWidth + 12.dp).coerceAtLeast(12.dp)
+                } else if (useNavigationRail) {
                     val contentWidth = (containerWidth - railOffset).coerceAtLeast(0.dp)
                     when {
-                        isSplitDetail -> {
-                            val leftPaneWidth =
-                                contentWidth * com.lostf1sh.pixelplayeross.presentation.utils.DETAIL_SPLIT_LEFT_FRACTION
-                            miniPlayerPaddingStart = railOffset + 12.dp
-                            miniPlayerPaddingEnd = (contentWidth - leftPaneWidth + 12.dp).coerceAtLeast(12.dp)
-                        }
                         isTopRightDocked -> {
                             miniPlayerPaddingStart = railOffset + (contentWidth * 0.50f) + 6.dp
                             miniPlayerPaddingEnd = 16.dp
@@ -1434,6 +1450,27 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
+
+                com.lostf1sh.pixelplayeross.presentation.components.AppFloatingContextMenu(
+                    visible = isFloatingMenuOpen && useFloatingMenu,
+                    selectedRoute = currentRoute ?: Screen.Home.route,
+                    enabledShortcuts = sidebarShortcuts,
+                    unpinnedTabs = unpinnedNavTabs,
+                    onTabSelected = { tab ->
+                        isFloatingMenuOpen = false
+                        navController.navigateToTopLevelSafely(tab.route)
+                    },
+                    onDestinationSelected = { destination ->
+                        isFloatingMenuOpen = false
+                        when (destination) {
+                            DrawerDestination.Home -> navController.navigateToTopLevelSafely(Screen.Home.route)
+                            DrawerDestination.Stats -> navController.navigateSafely(Screen.Stats.route)
+                            DrawerDestination.Equalizer -> navController.navigateSafely(Screen.Equalizer.route)
+                            DrawerDestination.Settings -> navController.navigateSafely(Screen.Settings.route)
+                        }
+                    },
+                    onDismiss = { isFloatingMenuOpen = false }
+                )
             }
         }
         }

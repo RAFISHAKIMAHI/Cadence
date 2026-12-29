@@ -1030,11 +1030,15 @@ fun FullPlayerContent(
                     )
 
                     // Right 50%: Pure track info, progress, transport & toggle bar
+                    val rightPaneScrollState = rememberScrollState()
                     Column(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
-                            .verticalScroll(rememberScrollState())
+                            .verticalScroll(
+                                state = rightPaneScrollState,
+                                enabled = rightPaneScrollState.maxValue > 0
+                            )
                             .padding(
                                 horizontal = if (isCompactLandscape) 4.dp else 12.dp,
                                 vertical = if (isCompactLandscape) 2.dp else 12.dp
