@@ -955,6 +955,18 @@ object SettingsRegistry {
                 keywordsStatic = listOf("tablet", "player", "layout", "width", "proportion", "panel", "expanded", "side")
             ),
             SettingSpec(
+                id = "developer_tablet_overlay_sidebar_shadow",
+                itemKey = "item_developer_tablet_overlay_sidebar_shadow",
+                titleRes = R.string.setcat_tablet_overlay_sidebar_shadow_title,
+                subtitleRes = R.string.setcat_tablet_overlay_sidebar_shadow_subtitle,
+                category = SettingsCategory.DEVELOPER,
+                subscreenRoute = Screen.SettingsCategory.createRoute("developer"),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("tablet", "sidebar", "overlay", "shadow", "elevation", "dock"),
+                getValue = { it.tabletOverlaySidebarShadow },
+                onToggle = { viewModel, checked -> viewModel.setTabletOverlaySidebarShadow(checked) }
+            ),
+            SettingSpec(
                 id = "appearance_songs_grid_columns",
                 itemKey = "item_appearance_songs_grid_columns",
                 titleRes = R.string.setcat_songs_grid_columns_title,

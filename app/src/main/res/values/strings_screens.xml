@@ -203,6 +203,7 @@
 
     <string name="about_app_name" translatable="false">Cadence</string>
     <string name="about_tagline">Local-first music, self-hosted streaming, and Material 3 craft in one FOSS player.</string>
+    <string name="about_signal_material3">Material 3 expressive</string>
     <string name="about_version_format">Version v%1$s</string>
     <string name="about_contributions_format">%1$d contrib.</string>
     <string name="screen_about">About</string>

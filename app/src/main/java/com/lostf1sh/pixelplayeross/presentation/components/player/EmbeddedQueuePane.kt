@@ -2,6 +2,7 @@ package com.lostf1sh.pixelplayeross.presentation.components.player
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -12,6 +13,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -64,13 +66,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.core.view.HapticFeedbackConstantsCompat
@@ -412,20 +421,128 @@ fun EmbeddedQueuePane(
 
     val view = LocalView.current
     val appHapticsConfig = LocalAppHapticsConfig.current
+    val density = LocalDensity.current
+    val dismissThresholdPx = remember(density) { with(density) { 72.dp.toPx() } }
+    val dismissDragOffset = remember { Animatable(0f) }
+    val latestOnClose by rememberUpdatedState(onClose)
+    val latestIsReordering by rememberUpdatedState(isReordering)
+    val latestReorderHandleInUse by rememberUpdatedState(reorderHandleInUse)
+
+    fun finishDismissDrag(velocityY: Float) {
+        val currentOffset = dismissDragOffset.value
+        val closeAction = latestOnClose
+        if (closeAction != null && (currentOffset >= dismissThresholdPx || (currentOffset > 20f && velocityY > 600f))) {
+            queueCoroutineScope.launch { dismissDragOffset.snapTo(0f) }
+            closeAction()
+        } else if (currentOffset > 0f) {
+            queueCoroutineScope.launch {
+                dismissDragOffset.animateTo(
+                    targetValue = 0f,
+                    animationSpec = spring(dampingRatio = 0.80f, stiffness = 380f)
+                )
+            }
+        }
+    }
+
+    val dismissNestedScrollConnection = remember(dismissThresholdPx, listState) {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (latestOnClose == null || latestIsReordering || latestReorderHandleInUse) {
+                    return Offset.Zero
+                }
+                if (source != NestedScrollSource.UserInput) return Offset.Zero
+                val atTop = listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0
+                val currentOffset = dismissDragOffset.value
+                if (currentOffset > 0f && available.y < 0f) {
+                    val next = (currentOffset + available.y).coerceAtLeast(0f)
+                    val consumed = next - currentOffset
+                    queueCoroutineScope.launch { dismissDragOffset.snapTo(next) }
+                    return Offset(0f, consumed)
+                }
+                if (atTop && available.y > 0f) {
+                    val next = (currentOffset + available.y * 0.75f).coerceAtLeast(0f)
+                    queueCoroutineScope.launch { dismissDragOffset.snapTo(next) }
+                    return Offset(0f, available.y)
+                }
+                return Offset.Zero
+            }
+
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                if (latestOnClose == null || dismissDragOffset.value <= 0f) return Velocity.Zero
+                finishDismissDrag(available.y)
+                return available
+            }
+        }
+    }
 
     Surface(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier
+            .fillMaxSize()
+            .graphicsLayer {
+                translationY = dismissDragOffset.value.coerceAtLeast(0f)
+            }
+            .then(
+                if (onClose != null) Modifier.nestedScroll(dismissNestedScrollConnection) else Modifier
+            ),
         shape = RoundedCornerShape(28.dp),
         color = MaterialTheme.colorScheme.surfaceContainer
     ) {
         Column(
             modifier = Modifier.fillMaxSize()
         ) {
+            if (onClose != null) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .pointerInput(dismissThresholdPx) {
+                            detectVerticalDragGestures(
+                                onDragEnd = { finishDismissDrag(0f) },
+                                onDragCancel = { finishDismissDrag(0f) },
+                                onVerticalDrag = { change, dragAmount ->
+                                    val next = (dismissDragOffset.value + dragAmount).coerceAtLeast(0f)
+                                    if (next > 0f || dismissDragOffset.value > 0f) {
+                                        change.consume()
+                                        queueCoroutineScope.launch { dismissDragOffset.snapTo(next) }
+                                    }
+                                }
+                            )
+                        }
+                        .padding(top = 8.dp, bottom = 2.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(36.dp)
+                            .height(4.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.36f))
+                    )
+                }
+            }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .then(
+                        if (onClose != null) {
+                            Modifier.pointerInput(dismissThresholdPx) {
+                                detectVerticalDragGestures(
+                                    onDragEnd = { finishDismissDrag(0f) },
+                                    onDragCancel = { finishDismissDrag(0f) },
+                                    onVerticalDrag = { change, dragAmount ->
+                                        val next = (dismissDragOffset.value + dragAmount).coerceAtLeast(0f)
+                                        if (next > 0f || dismissDragOffset.value > 0f) {
+                                            change.consume()
+                                            queueCoroutineScope.launch { dismissDragOffset.snapTo(next) }
+                                        }
+                                    }
+                                )
+                            }
+                        } else {
+                            Modifier
+                        }
+                    )
                     .padding(horizontal = 16.dp)
-                    .padding(top = 14.dp, bottom = 10.dp),
+                    .padding(top = if (onClose != null) 8.dp else 14.dp, bottom = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {

@@ -15,7 +15,6 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
@@ -68,7 +67,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
@@ -375,6 +373,7 @@ fun TabletPillSidebarOverlay(
     currentRoute: String?,
     onDismiss: () -> Unit,
     onSearchIconDoubleTap: () -> Unit,
+    showShadow: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     BackHandler(enabled = visible) {
@@ -398,25 +397,12 @@ fun TabletPillSidebarOverlay(
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
-    val scrimEdgeColor = MaterialTheme.colorScheme.surfaceContainerLowest
-    val scrimTintColor = MaterialTheme.colorScheme.primaryContainer
-
     Box(modifier = modifier.fillMaxSize()) {
-        AnimatedVisibility(
-            visible = visible,
-            enter = fadeIn(animationSpec = tween(220, easing = FastOutSlowInEasing)),
-            exit = fadeOut(animationSpec = tween(180, easing = FastOutSlowInEasing))
-        ) {
+        if (visible) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(
-                        brush = Brush.horizontalGradient(
-                            0.0f to scrimEdgeColor.copy(alpha = 0.62f),
-                            0.38f to scrimTintColor.copy(alpha = 0.16f),
-                            1.0f to scrimEdgeColor.copy(alpha = 0.28f)
-                        )
-                    )
+                    .background(Color.Transparent)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -456,7 +442,7 @@ fun TabletPillSidebarOverlay(
                 secondaryItems = secondaryItems,
                 settingsEntry = settingsEntry,
                 onHamburgerClick = onDismiss,
-                shadowElevation = 10.dp
+                shadowElevation = if (showShadow) 12.dp else 0.dp
             )
         }
     }
@@ -471,7 +457,7 @@ private fun TabletPillSidebarSurface(
     secondaryItems: List<TabletSidebarEntry>,
     settingsEntry: TabletSidebarEntry,
     onHamburgerClick: () -> Unit,
-    shadowElevation: Dp = 2.dp
+    shadowElevation: Dp = 0.dp
 ) {
     val activeRoute = currentRoute ?: Screen.Home.route
     val isRouteMatch: (String) -> Boolean = { route ->
@@ -514,18 +500,21 @@ private fun TabletPillSidebarSurface(
         SidebarItemHeight
     }
 
+    val sidebarContainerColor = androidx.compose.ui.graphics.lerp(
+        MaterialTheme.colorScheme.surfaceContainerHigh,
+        MaterialTheme.colorScheme.secondaryContainer,
+        0.30f
+    )
+
     Surface(
         modifier = Modifier
             .width(width)
             .fillMaxHeight(),
         shape = RoundedCornerShape(SidebarPillCornerRadius),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        tonalElevation = 2.dp,
+        color = sidebarContainerColor,
+        tonalElevation = 0.dp,
         shadowElevation = shadowElevation,
-        border = BorderStroke(
-            width = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.24f)
-        )
+        border = null
     ) {
         Box(
             modifier = Modifier
@@ -544,7 +533,7 @@ private fun TabletPillSidebarSurface(
                         .offset { IntOffset(0, animatedIndicatorY.roundToInt()) }
                         .graphicsLayer { alpha = animatedIndicatorAlpha }
                         .clip(RoundedCornerShape(SidebarItemCornerRadius))
-                        .background(MaterialTheme.colorScheme.secondaryContainer)
+                        .background(MaterialTheme.colorScheme.primaryContainer)
                 )
             }
 
@@ -642,8 +631,8 @@ private fun SidebarHamburgerTrigger(
     )
     val bgColor by animateColorAsState(
         targetValue = when {
-            isHovered -> MaterialTheme.colorScheme.surfaceContainerHighest
-            isExpanded -> MaterialTheme.colorScheme.surfaceContainerHigh
+            isHovered -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
+            isExpanded -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)
             else -> Color.Transparent
         },
         animationSpec = tween(160),
@@ -749,7 +738,7 @@ private fun SidebarNavItemRow(
     )
     val contentTint by animateColorAsState(
         targetValue = if (selected) {
-            MaterialTheme.colorScheme.onSecondaryContainer
+            MaterialTheme.colorScheme.onPrimaryContainer
         } else {
             MaterialTheme.colorScheme.onSurfaceVariant
         },

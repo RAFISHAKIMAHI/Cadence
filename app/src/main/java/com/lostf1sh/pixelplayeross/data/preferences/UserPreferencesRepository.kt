@@ -221,6 +221,8 @@ constructor(
                 stringPreferencesKey("tablet_interface_style")
         val TABLET_PLAYER_WIDTH_PERCENT =
                 intPreferencesKey("tablet_player_width_percent")
+        val TABLET_OVERLAY_SIDEBAR_SHADOW =
+                booleanPreferencesKey("tablet_overlay_sidebar_shadow")
         val IS_CROSSFADE_ENABLED = booleanPreferencesKey("is_crossfade_enabled")
         val AUDIO_OUTPUT_MODE = stringPreferencesKey("audio_output_mode_v1")
         val SMART_CROSSFADE_ENABLED = booleanPreferencesKey("smart_crossfade_enabled")
@@ -1807,6 +1809,17 @@ constructor(
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.TABLET_PLAYER_WIDTH_PERCENT] =
                 percent.coerceIn(MIN_TABLET_PLAYER_WIDTH_PERCENT, MAX_TABLET_PLAYER_WIDTH_PERCENT)
+        }
+    }
+
+    val tabletOverlaySidebarShadowFlow: Flow<Boolean> =
+            dataStore.data.map { preferences ->
+                preferences[PreferencesKeys.TABLET_OVERLAY_SIDEBAR_SHADOW] ?: false
+            }.distinctUntilChanged()
+
+    suspend fun setTabletOverlaySidebarShadow(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.TABLET_OVERLAY_SIDEBAR_SHADOW] = enabled
         }
     }
 

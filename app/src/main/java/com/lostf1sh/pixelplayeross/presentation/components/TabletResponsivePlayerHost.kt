@@ -11,7 +11,6 @@ import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.MutatorMutex
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -429,8 +428,7 @@ fun TabletResponsivePlayerHost(
         albumColorScheme.primaryContainer,
         morph
     )
-    val borderAlpha = ((1f - fs) * 0.20f).coerceIn(0f, 1f)
-    val cardElevation = lerp(6.dp, 0.dp, fs)
+    val cardElevation = lerp(3.dp, 0.dp, fs)
 
     val miniAlpha = (1f - morph * 2.5f).coerceIn(0f, 1f)
     val fullAlpha = ((morph - 0.16f) / 0.56f).coerceIn(0f, 1f)
@@ -445,13 +443,9 @@ fun TabletResponsivePlayerHost(
             .zIndex(if (fs > 0.05f) 10f else 4f),
         shape = RoundedCornerShape(currentCorner),
         color = containerBackgroundColor,
-        tonalElevation = if (fs > 0.9f) 0.dp else 3.dp,
+        tonalElevation = 0.dp,
         shadowElevation = cardElevation,
-        border = if (borderAlpha > 0.01f) {
-            BorderStroke(1.dp, albumColorScheme.onPrimaryContainer.copy(alpha = borderAlpha))
-        } else {
-            null
-        }
+        border = null
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             // Layer 1: Floating Capsule Mini-Player (reuses MiniPlayerContentInternal verbatim)

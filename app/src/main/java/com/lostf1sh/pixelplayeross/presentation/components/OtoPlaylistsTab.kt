@@ -10,11 +10,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -205,9 +208,11 @@ fun OtoPlaylistsTab(
 
     val isWideAdaptive = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsWideAdaptiveLayout()
     val hasNavigationRail = com.lostf1sh.pixelplayeross.presentation.utils.rememberUseNavigationRail()
+    val useRedesignedTablet = com.lostf1sh.pixelplayeross.presentation.utils.LocalUseRedesignedTabletInterface.current
+    val hasSideNavigation = hasNavigationRail || useRedesignedTablet
     val pullToRefreshState = rememberPullToRefreshState()
-    val contentBottomPadding = if (hasNavigationRail) bottomBarHeight + 24.dp else bottomBarHeight + MiniPlayerHeight + 92.dp
-    val fabBottomPadding = if (hasNavigationRail) bottomBarHeight + 30.dp else bottomBarHeight + MiniPlayerHeight + 30.dp
+    val contentBottomPadding = if (hasSideNavigation) bottomBarHeight + 24.dp else bottomBarHeight + MiniPlayerHeight + 92.dp
+    val fabBottomPadding = if (hasSideNavigation) bottomBarHeight + 30.dp else bottomBarHeight + MiniPlayerHeight + 30.dp
 
     if (isWideAdaptive) {
         var selectedPlaylistId by remember { mutableStateOf<String?>(null) }
@@ -240,6 +245,19 @@ fun OtoPlaylistsTab(
             playerViewModel.stablePlayerState.map { it.isPlaying }.distinctUntilChanged()
         }.collectAsStateWithLifecycle(initialValue = false)
 
+        val wideScrollBottomPadding = if (useRedesignedTablet && currentPlayingSongId != null) {
+            bottomBarHeight + MiniPlayerHeight + 28.dp
+        } else {
+            bottomBarHeight + 20.dp
+        }
+        val navBarInset = androidx.compose.foundation.layout.WindowInsets.navigationBars
+            .asPaddingValues().calculateBottomPadding()
+        val rightPaneBottomMargin = if (useRedesignedTablet) {
+            navBarInset + 12.dp
+        } else {
+            bottomBarHeight + 8.dp
+        }
+
         Row(
             modifier = Modifier
                 .fillMaxSize()
@@ -250,8 +268,9 @@ fun OtoPlaylistsTab(
             LazyColumn(
                 modifier = Modifier
                     .weight(0.42f)
-                    .fillMaxHeight(),
-                contentPadding = PaddingValues(top = 4.dp, bottom = bottomBarHeight + 20.dp),
+                    .fillMaxHeight()
+                    .clip(com.lostf1sh.pixelplayeross.presentation.utils.SegmentedItemShapeDefaults.LibraryContainerShape),
+                contentPadding = PaddingValues(top = 4.dp, bottom = wideScrollBottomPadding),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 item(key = "wide_playlist_quick_cards") {
@@ -310,7 +329,7 @@ fun OtoPlaylistsTab(
                 modifier = Modifier
                     .weight(0.58f)
                     .fillMaxHeight()
-                    .padding(bottom = bottomBarHeight + 8.dp),
+                    .padding(bottom = rightPaneBottomMargin),
                 shape = RoundedCornerShape(24.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerLow
             ) {
@@ -438,8 +457,17 @@ fun OtoPlaylistsTab(
                             }
                         } else {
                             LazyColumn(
-                                modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(start = 10.dp, end = 10.dp, bottom = 14.dp),
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(horizontal = 10.dp)
+                                    .clip(com.lostf1sh.pixelplayeross.presentation.utils.SegmentedItemShapeDefaults.LibraryContainerShape),
+                                contentPadding = PaddingValues(
+                                    bottom = if (useRedesignedTablet && currentPlayingSongId != null) {
+                                        MiniPlayerHeight + 24.dp
+                                    } else {
+                                        14.dp
+                                    }
+                                ),
                                 verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 itemsIndexed(
@@ -541,10 +569,11 @@ fun OtoPlaylistsTab(
                     LazyVerticalGrid(
                         state = gridState,
                         columns = GridCells.Fixed(2),
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 16.dp)
+                            .clip(com.lostf1sh.pixelplayeross.presentation.utils.SegmentedItemShapeDefaults.LibraryContainerShape),
                         contentPadding = PaddingValues(
-                            start = 16.dp,
-                            end = 16.dp,
                             top = 6.dp,
                             bottom = contentBottomPadding
                         ),
@@ -612,10 +641,11 @@ fun OtoPlaylistsTab(
                 Box(modifier = Modifier.fillMaxSize()) {
                     LazyColumn(
                         state = listState,
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 16.dp)
+                            .clip(com.lostf1sh.pixelplayeross.presentation.utils.SegmentedItemShapeDefaults.LibraryContainerShape),
                         contentPadding = PaddingValues(
-                            start = 16.dp,
-                            end = 16.dp,
                             top = 6.dp,
                             bottom = contentBottomPadding
                         ),

@@ -285,6 +285,12 @@ fun LibrarySongsTab(
                         val songGridColumns = (if (isTabletDimensions) tabletSongsGridColumns else phoneLandscapeSongsGridColumns).coerceIn(2, 6)
                         val activeListState = if (songs.itemCount > 0) listState else dummyListState
                         if (isWideAdaptive) {
+                            val useRedesignedTablet = com.lostf1sh.pixelplayeross.presentation.utils.LocalUseRedesignedTabletInterface.current
+                            val wideBottomClearance = if (useRedesignedTablet && hasCurrentSong) {
+                                bottomBarHeight + MiniPlayerHeight + 24.dp
+                            } else {
+                                bottomBarHeight + 24.dp
+                            }
                             val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
                             val cardShape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp)
                             androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
@@ -292,10 +298,11 @@ fun LibrarySongsTab(
                                 state = gridState,
                                 modifier = Modifier
                                     .padding(horizontal = 12.dp, vertical = 4.dp)
+                                    .clip(SegmentedItemShapeDefaults.LibraryContainerShape)
                                     .fillMaxSize(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalArrangement = Arrangement.spacedBy(6.dp),
-                                contentPadding = PaddingValues(bottom = bottomBarHeight + 24.dp)
+                                contentPadding = PaddingValues(bottom = wideBottomClearance)
                             ) {
                                 items(
                                     count = songs.itemCount,

@@ -829,9 +829,11 @@ fun LibraryScreen(
     val useNavigationRail = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsWideAdaptiveLayout()
     val isTabletPortrait = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsTabletPortrait()
     val hasNavigationRail = useNavigationRail && !isTabletPortrait
+    val useRedesignedTablet = com.lostf1sh.pixelplayeross.presentation.utils.LocalUseRedesignedTabletInterface.current
+    val hasSideNavigation = hasNavigationRail || useRedesignedTablet
     val isCompactHeight = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsCompactHeightLandscape()
-    val bottomBarHeightDp = resolveNavBarOccupiedHeight(systemNavBarInset, navBarCompactMode, hasNavigationRail)
-    val bottomGradientHeight = resolveMainScreenBottomGradientHeight(navBarCompactMode, hasNavigationRail)
+    val bottomBarHeightDp = resolveNavBarOccupiedHeight(systemNavBarInset, navBarCompactMode, hasSideNavigation)
+    val bottomGradientHeight = resolveMainScreenBottomGradientHeight(navBarCompactMode, hasSideNavigation)
 
     val dm = LocalPixelPlayerDarkTheme.current
 
