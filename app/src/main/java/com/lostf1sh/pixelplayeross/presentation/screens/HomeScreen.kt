@@ -284,9 +284,10 @@ fun HomeScreen(
     val navBarCompactMode by playerViewModel.navBarCompactMode.collectAsStateWithLifecycle()
     val isWideAdaptive = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsWideAdaptiveLayout()
     val hasNavigationRail = com.lostf1sh.pixelplayeross.presentation.utils.rememberUseNavigationRail()
+    val useRedesignedTablet = com.lostf1sh.pixelplayeross.presentation.utils.LocalUseRedesignedTabletInterface.current
     val isCompactHeight = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsCompactHeightLandscape()
-    val effectiveBottomPadding = if (hasNavigationRail) 0.dp else bottomPadding
-    val bottomGradientHeight = resolveMainScreenBottomGradientHeight(navBarCompactMode, hasNavigationRail)
+    val effectiveBottomPadding = if (hasNavigationRail && !useRedesignedTablet) 0.dp else bottomPadding
+    val bottomGradientHeight = resolveMainScreenBottomGradientHeight(navBarCompactMode, hasNavigationRail || useRedesignedTablet)
     val statusBarTopPadding = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
 
     var showAudioOutputSheet by remember { mutableStateOf(false) }
@@ -621,14 +622,16 @@ fun HomeScreen(
                     )
                 )
         )
+        val useTopRightCutout = hasNavigationRail && !useRedesignedTablet
+        val showHeaderMenuButton = !hasNavigationRail && !useRedesignedTablet
         Box(
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .fillMaxWidth(if (hasNavigationRail) 0.50f else 1f)
+                .fillMaxWidth(if (useTopRightCutout) 0.50f else 1f)
                 .padding(
                     top = statusBarTopPadding + com.lostf1sh.pixelplayeross.presentation.utils.ADAPTIVE_TOP_BAR_TOP_OFFSET,
                     start = 16.dp,
-                    end = if (hasNavigationRail) 8.dp else 16.dp
+                    end = if (useTopRightCutout) 8.dp else 16.dp
                 )
                 .height(com.lostf1sh.pixelplayeross.presentation.utils.ADAPTIVE_TOP_BAR_HEIGHT),
             contentAlignment = Alignment.CenterStart
@@ -642,7 +645,7 @@ fun HomeScreen(
                     onAudioOutputClick = {
                         showAudioOutputSheet = true
                     },
-                    showMenuButton = !hasNavigationRail,
+                    showMenuButton = showHeaderMenuButton,
                     horizontalPadding = 0.dp,
                     barHeight = MiniPlayerHeight
                 )
@@ -655,7 +658,7 @@ fun HomeScreen(
                     onAudioOutputClick = {
                         showAudioOutputSheet = true
                     },
-                    showMenuButton = !hasNavigationRail,
+                    showMenuButton = showHeaderMenuButton,
                     isWideAdaptive = isWideAdaptive,
                     isCompactHeight = isCompactHeight
                 )

@@ -3360,6 +3360,8 @@ class PlayerViewModel @Inject constructor(
 
     fun toggleShuffle(currentSongOverride: Song? = null) {
         cancelPendingFullQueuePlayback()
+        pendingQueueSegmentsJob?.cancel()
+        pendingQueueSegmentsJob = null
         val currentQueue = _playerUiState.value.currentPlaybackQueue.toList()
         val currentSong = currentSongOverride
             ?: playbackStateHolder.stablePlayerState.value.currentSong

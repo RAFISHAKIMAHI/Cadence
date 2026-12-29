@@ -372,4 +372,12 @@
     <string name="setcat_navigation_menu_style_drawer_option">Side drawer</string>
     <string name="setcat_home_header_spacing_title">Home header spacing</string>
     <string name="setcat_home_header_spacing_subtitle">Adjust extra vertical space below the Home top header</string>
+    <string name="setcat_developer_interface_section">Interface</string>
+    <string name="setcat_tablet_interface_style_title">Tablet interface</string>
+    <string name="setcat_tablet_interface_style_subtitle">Switch between the redesigned split tablet interface and the original interface</string>
+    <string name="setcat_tablet_interface_style_redesigned_option">New redesigned interface</string>
+    <string name="setcat_tablet_interface_style_original_option">Original interface</string>
+    <string name="setcat_developer_player_layout_section">Player Layout</string>
+    <string name="setcat_tablet_player_width_title">Expanded player width</string>
+    <string name="setcat_tablet_player_width_subtitle">Adjust the width proportion of the right-side expanded player panel on tablets</string>
 </resources>

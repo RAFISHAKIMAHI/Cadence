@@ -796,10 +796,27 @@ class PlaybackStateHolder @Inject constructor(
             return false
         }
 
+        val actualCurrentIndex = player.currentMediaItemIndex
+        if (actualCurrentIndex !in 0 until mediaItemCount) {
+            return false
+        }
+        val expectedPlayingId = player.currentMediaItem?.mediaId
+        if (expectedPlayingId != null && player.getMediaItemAt(actualCurrentIndex).mediaId != expectedPlayingId) {
+            return false
+        }
+        if (actualCurrentIndex != currentIndex) {
+            player.moveMediaItem(actualCurrentIndex, currentIndex)
+            if (player.currentMediaItemIndex != currentIndex) {
+                return false
+            }
+        }
+
         if (currentIndex > 0) {
             player.replaceMediaItems(0, currentIndex, preparedSegments.beforeCurrent)
         }
-        player.replaceMediaItems(afterStartIndex, mediaItemCount, preparedSegments.afterCurrent)
+        if (afterStartIndex < mediaItemCount) {
+            player.replaceMediaItems(afterStartIndex, mediaItemCount, preparedSegments.afterCurrent)
+        }
         return player.currentMediaItemIndex == currentIndex
     }
 
@@ -954,7 +971,12 @@ class PlaybackStateHolder @Inject constructor(
                         }
 
                         updateQueueCallback(originalQueue)
-                        _stablePlayerState.update { it.copy(isShuffleEnabled = false) }
+                        _stablePlayerState.update {
+                            it.copy(
+                                isShuffleEnabled = false,
+                                currentMediaItemIndex = originalIndex
+                            )
+                        }
                         if (wasPlaying && !player.isPlaying) {
                             player.play()
                         }
@@ -1067,7 +1089,12 @@ class PlaybackStateHolder @Inject constructor(
         }
 
         updateQueueCallback(shuffledQueue)
-        _stablePlayerState.update { it.copy(isShuffleEnabled = true) }
+        _stablePlayerState.update {
+            it.copy(
+                isShuffleEnabled = true,
+                currentMediaItemIndex = currentIndex
+            )
+        }
         if (wasPlaying && !player.isPlaying) {
             player.play()
         }

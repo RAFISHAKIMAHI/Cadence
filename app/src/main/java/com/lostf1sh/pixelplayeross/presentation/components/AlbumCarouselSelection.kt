@@ -123,6 +123,7 @@ fun AlbumCarouselSection(
         pagerState.currentPage != effectiveTargetIndex
     SideEffect {
         if (isShiftOnlyPending) {
+            userScrollSettlePending = false
             pagerState.requestScrollToPage(effectiveTargetIndex)
         }
     }

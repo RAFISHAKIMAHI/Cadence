@@ -85,6 +85,8 @@ data class SettingsUiState(
     val homeTopBarStyle: String = com.lostf1sh.pixelplayeross.data.preferences.HomeTopBarStyle.TITLE,
     val navigationMenuStyle: String = com.lostf1sh.pixelplayeross.data.preferences.NavigationMenuStyle.FLOATING,
     val homeHeaderSpacingDp: Int = com.lostf1sh.pixelplayeross.data.preferences.DEFAULT_HOME_HEADER_SPACING_DP,
+    val tabletInterfaceStyle: String = com.lostf1sh.pixelplayeross.data.preferences.TabletInterfaceStyle.REDESIGNED,
+    val tabletPlayerWidthPercent: Int = com.lostf1sh.pixelplayeross.data.preferences.DEFAULT_TABLET_PLAYER_WIDTH_PERCENT,
     val sidebarShortcuts: Set<String> = com.lostf1sh.pixelplayeross.data.preferences.SidebarShortcutKeys.DEFAULT,
     val appIconVariant: com.lostf1sh.pixelplayeross.data.preferences.AppIconVariant =
         com.lostf1sh.pixelplayeross.data.preferences.AppIconVariant.DEFAULT,
@@ -308,6 +310,18 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             userPreferencesRepository.homeHeaderSpacingDpFlow.collect { spacingDp ->
                 _uiState.update { it.copy(homeHeaderSpacingDp = spacingDp) }
+            }
+        }
+
+        viewModelScope.launch {
+            userPreferencesRepository.tabletInterfaceStyleFlow.collect { style ->
+                _uiState.update { it.copy(tabletInterfaceStyle = style) }
+            }
+        }
+
+        viewModelScope.launch {
+            userPreferencesRepository.tabletPlayerWidthPercentFlow.collect { percent ->
+                _uiState.update { it.copy(tabletPlayerWidthPercent = percent) }
             }
         }
 
@@ -1132,6 +1146,14 @@ class SettingsViewModel @Inject constructor(
 
     fun setHomeHeaderSpacingDp(spacingDp: Int) {
         viewModelScope.launch { userPreferencesRepository.setHomeHeaderSpacingDp(spacingDp) }
+    }
+
+    fun setTabletInterfaceStyle(style: String) {
+        viewModelScope.launch { userPreferencesRepository.setTabletInterfaceStyle(style) }
+    }
+
+    fun setTabletPlayerWidthPercent(percent: Int) {
+        viewModelScope.launch { userPreferencesRepository.setTabletPlayerWidthPercent(percent) }
     }
     /**
      * Triggers a test crash to verify the crash handler is working correctly.

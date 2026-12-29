@@ -725,15 +725,20 @@ class PlaybackStateHolderTest {
         val songs = playlistSongs.take(3) + playlistSongs[50] + playlistSongs.drop(3)
         val playlistIds = songs.indices.map { index -> if (index == 3) null else "playlist" }
         val queue = TaggedQueue(songs, playlistIds, currentIndex = 2)
+        val playing = queue.playing
         val originalEntries = queue.entries()
 
         withPlaylistTagsIn(queue.tags) {
             val holder = holderFor(queue.controller, queueStateHolder = QueueStateHolder())
 
             val shuffled = holder.toggleShuffleAndWait(songs, playlistSongs[2])
+            assertEquals(0, holder.stablePlayerState.value.currentMediaItemIndex)
             holder.toggleShuffleAndWait(shuffled, playlistSongs[2])
 
             assertEquals(originalEntries, queue.entries())
+            assertSame(playing, queue.items[2])
+            assertEquals(2, holder.stablePlayerState.value.currentMediaItemIndex)
+            verify(exactly = 0) { queue.controller.setMediaItems(any(), any(), any()) }
         }
     }
 

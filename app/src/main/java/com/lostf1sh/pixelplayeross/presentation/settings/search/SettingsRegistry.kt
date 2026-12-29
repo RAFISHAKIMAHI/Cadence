@@ -935,6 +935,26 @@ object SettingsRegistry {
                 keywordsStatic = listOf("home", "header", "spacing", "gap", "padding", "top", "music")
             ),
             SettingSpec(
+                id = "developer_tablet_interface_style",
+                itemKey = "item_developer_tablet_interface_style",
+                titleRes = R.string.setcat_tablet_interface_style_title,
+                subtitleRes = R.string.setcat_tablet_interface_style_subtitle,
+                category = SettingsCategory.DEVELOPER,
+                subscreenRoute = Screen.SettingsCategory.createRoute("developer"),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("tablet", "interface", "redesign", "original", "sidebar", "split", "layout", "pc")
+            ),
+            SettingSpec(
+                id = "developer_tablet_player_width",
+                itemKey = "item_developer_tablet_player_width",
+                titleRes = R.string.setcat_tablet_player_width_title,
+                subtitleRes = R.string.setcat_tablet_player_width_subtitle,
+                category = SettingsCategory.DEVELOPER,
+                subscreenRoute = Screen.SettingsCategory.createRoute("developer"),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("tablet", "player", "layout", "width", "proportion", "panel", "expanded", "side")
+            ),
+            SettingSpec(
                 id = "appearance_songs_grid_columns",
                 itemKey = "item_appearance_songs_grid_columns",
                 titleRes = R.string.setcat_songs_grid_columns_title,

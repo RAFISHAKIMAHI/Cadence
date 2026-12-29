@@ -1,0 +1,622 @@
+package com.lostf1sh.pixelplayeross.presentation.components
+
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.OptIn
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.MutatorMutex
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp as lerpColor
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
+import androidx.compose.ui.zIndex
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.media3.common.util.UnstableApi
+import androidx.navigation.NavHostController
+import com.lostf1sh.pixelplayeross.presentation.components.player.FullPlayerContent
+import com.lostf1sh.pixelplayeross.presentation.components.player.FullPlayerLayoutMode
+import com.lostf1sh.pixelplayeross.presentation.components.scoped.QueueSheetRuntimeEffects
+import com.lostf1sh.pixelplayeross.presentation.components.scoped.SheetMotionController
+import com.lostf1sh.pixelplayeross.presentation.components.scoped.rememberQueueSheetState
+import com.lostf1sh.pixelplayeross.presentation.components.scoped.rememberSheetActionHandlers
+import com.lostf1sh.pixelplayeross.presentation.components.scoped.rememberSheetModalOverlayController
+import com.lostf1sh.pixelplayeross.presentation.components.scoped.rememberSheetOverlayState
+import com.lostf1sh.pixelplayeross.presentation.components.scoped.rememberSheetThemeState
+import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerSheetState
+import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerViewModel
+import com.lostf1sh.pixelplayeross.ui.theme.LocalPixelPlayerAmoledTheme
+import com.lostf1sh.pixelplayeross.ui.theme.LocalPixelPlayerDarkTheme
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
+
+enum class TabletPlayerMode {
+    MINI,
+    SIDE_PANEL,
+    FULL_SCREEN
+}
+
+/**
+ * Responsive player host for the redesigned tablet interface:
+ *
+ * - [TabletPlayerMode.MINI]: Floating capsule at bottom-centre reusing [MiniPlayerContentInternal]
+ *   (circular artwork, title, artist, previous, play/pause, next; no bottom progress bar).
+ * - [TabletPlayerMode.SIDE_PANEL]: Right-side expanded player reusing [FullPlayerContent] in
+ *   portrait layout ([FullPlayerLayoutMode.PORTRAIT_PANEL]) with its established scaling system.
+ *   Drives [sidePanelMorphProgress] so the main content pushes/resizes synchronously as the
+ *   mini-player continuously morphs into the right-side panel (and reverses cleanly on close).
+ * - [TabletPlayerMode.FULL_SCREEN]: Full-screen three-segment presentation
+ *   ([FullPlayerLayoutMode.TABLET_FULLSCREEN]) with top-left album art, bottom-left portrait
+ *   controls, and entire right-side Lyrics or Queue controlled via the existing buttons.
+ */
+@OptIn(UnstableApi::class)
+@Composable
+fun TabletResponsivePlayerHost(
+    playerViewModel: PlayerViewModel,
+    navController: NavHostController,
+    containerWidth: Dp,
+    containerHeight: Dp,
+    sidebarOccupiedWidth: Dp,
+    targetSidePanelWidth: Dp,
+    sidePanelPushesContent: Boolean,
+    playerMode: TabletPlayerMode,
+    onPlayerModeChange: (TabletPlayerMode) -> Unit,
+    sidePanelMorphProgress: Animatable<Float, AnimationVector1D>,
+    fullScreenProgress: Animatable<Float, AnimationVector1D>,
+    hideMiniPlayer: Boolean = false
+) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val latestContext by rememberUpdatedState(context)
+    val density = LocalDensity.current
+    val configuration = LocalConfiguration.current
+    val scope = rememberCoroutineScope()
+    val hapticFeedback = LocalHapticFeedback.current
+
+    val writePermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartIntentSenderForResult()
+    ) { result ->
+        playerViewModel.onWritePermissionResult(result.resultCode == android.app.Activity.RESULT_OK)
+    }
+
+    val deletePermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartIntentSenderForResult()
+    ) { result ->
+        playerViewModel.onDeletePermissionResult(result.resultCode == android.app.Activity.RESULT_OK)
+    }
+
+    LaunchedEffect(playerViewModel, lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            launch {
+                playerViewModel.toastEvents.collect { message ->
+                    Toast.makeText(latestContext, message, Toast.LENGTH_SHORT).show()
+                }
+            }
+            launch {
+                playerViewModel.writePermissionRequest.collect { intentSender ->
+                    writePermissionLauncher.launch(
+                        IntentSenderRequest.Builder(intentSender).build()
+                    )
+                }
+            }
+            launch {
+                playerViewModel.deletePermissionRequest.collect { intentSender ->
+                    deletePermissionLauncher.launch(
+                        IntentSenderRequest.Builder(intentSender).build()
+                    )
+                }
+            }
+        }
+    }
+
+    val infrequentPlayerState by playerViewModel.stablePlayerState.collectAsStateWithLifecycle()
+    val currentPositionState = playerViewModel.currentPlaybackPosition.collectAsStateWithLifecycle()
+    val positionToDisplayProvider = remember(currentPositionState) {
+        { currentPositionState.value }
+    }
+    val isFavorite by playerViewModel.isCurrentSongFavorite.collectAsStateWithLifecycle()
+    val currentPlaybackQueue by playerViewModel.queueFlow.collectAsStateWithLifecycle()
+
+    val playerUiSlice by remember {
+        playerViewModel.playerUiState
+            .map { state -> state.currentQueueSourceName to state.preparingSongId }
+            .distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = "" to null)
+    val currentQueueSourceName = playerUiSlice.first
+    val preparingSongId = playerUiSlice.second
+
+    val currentSheetState by playerViewModel.sheetState.collectAsStateWithLifecycle()
+    val playerConfig by playerViewModel.playerConfigSlice.collectAsStateWithLifecycle()
+
+    val currentSong = infrequentPlayerState.currentSong
+    val hasSong = currentSong != null
+
+    // Keep playerMode synced with external expand/collapse calls from PlayerViewModel.
+    LaunchedEffect(currentSheetState, hasSong) {
+        if (!hasSong) {
+            if (playerMode != TabletPlayerMode.MINI) {
+                onPlayerModeChange(TabletPlayerMode.MINI)
+            }
+            return@LaunchedEffect
+        }
+        when (currentSheetState) {
+            PlayerSheetState.EXPANDED -> {
+                if (playerMode == TabletPlayerMode.MINI) {
+                    onPlayerModeChange(TabletPlayerMode.SIDE_PANEL)
+                }
+            }
+            PlayerSheetState.COLLAPSED -> {
+                if (playerMode != TabletPlayerMode.MINI) {
+                    onPlayerModeChange(TabletPlayerMode.MINI)
+                }
+            }
+        }
+    }
+
+    // Drive continuous morph & fullscreen animations whenever playerMode changes.
+    LaunchedEffect(playerMode, hasSong) {
+        val targetMorph = if (hasSong && playerMode != TabletPlayerMode.MINI) 1f else 0f
+        val targetFullScreen = if (hasSong && playerMode == TabletPlayerMode.FULL_SCREEN) 1f else 0f
+
+        launch {
+            sidePanelMorphProgress.animateTo(
+                targetValue = targetMorph,
+                animationSpec = spring(dampingRatio = 0.84f, stiffness = 300f)
+            )
+        }
+        launch {
+            fullScreenProgress.animateTo(
+                targetValue = targetFullScreen,
+                animationSpec = spring(dampingRatio = 0.86f, stiffness = 320f)
+            )
+        }
+    }
+
+    // Keep ViewModel expansion fraction in sync so existing visual hooks stay consistent.
+    LaunchedEffect(sidePanelMorphProgress) {
+        androidx.compose.runtime.snapshotFlow { sidePanelMorphProgress.value }
+            .collect { fraction ->
+                playerViewModel.playerContentExpansionFraction.snapTo(fraction)
+            }
+    }
+
+    val statusBarInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val navBarInset = sanitizeNavigationBarBottomInset(
+        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    )
+    val screenHeightPx = remember(containerHeight, density) {
+        with(density) { containerHeight.toPx().coerceAtLeast(1f) }
+    }
+
+    val activePlayerSchemePair by playerViewModel.activePlayerColorSchemePair.collectAsStateWithLifecycle()
+    val themedAlbumArtUri by playerViewModel.currentThemedAlbumArtUri.collectAsStateWithLifecycle()
+    val isDarkTheme = LocalPixelPlayerDarkTheme.current
+    val sheetThemeState = rememberSheetThemeState(
+        activePlayerSchemePair = activePlayerSchemePair,
+        isDarkTheme = isDarkTheme,
+        playerThemePreference = playerConfig.playerThemePreference,
+        currentSong = currentSong,
+        themedAlbumArtUri = themedAlbumArtUri,
+        preparingSongId = preparingSongId,
+        systemColorScheme = MaterialTheme.colorScheme,
+        isAmoledTheme = LocalPixelPlayerAmoledTheme.current
+    )
+    val albumColorScheme = sheetThemeState.albumColorScheme
+    val miniPlayerScheme = sheetThemeState.miniPlayerScheme ?: albumColorScheme
+    val isPreparingPlayback = sheetThemeState.isPreparingPlayback
+    val isOutputConnecting = false
+
+    // Reuse existing Queue & Song Info modal overlays cleanly.
+    val queueSheetState = rememberQueueSheetState(
+        scope = scope,
+        screenHeightPx = screenHeightPx,
+        density = density,
+        currentBottomPadding = navBarInset,
+        showPlayerContentArea = hasSong,
+        currentSheetContentState = if (playerMode == TabletPlayerMode.MINI) {
+            PlayerSheetState.COLLAPSED
+        } else {
+            PlayerSheetState.EXPANDED
+        }
+    )
+    val queuePredictiveBackProgress = remember { Animatable(0f) }
+    val sheetOverlayState = rememberSheetOverlayState(
+        density = density,
+        showPlayerContentArea = hasSong,
+        hideMiniPlayer = hideMiniPlayer,
+        showQueueSheet = queueSheetState.showQueueSheet,
+        queueHiddenOffsetPx = queueSheetState.queueHiddenOffsetPx,
+        screenHeightPx = screenHeightPx,
+        queueSheetOffset = queueSheetState.queueSheetOffset,
+        queuePredictiveBackProgress = queuePredictiveBackProgress
+    )
+    val dummyTranslationY = remember { Animatable(0f) }
+    val dummyExpansion = remember { Animatable(1f) }
+    val sheetMotionController = remember {
+        SheetMotionController(
+            translationY = dummyTranslationY,
+            expansionFraction = dummyExpansion,
+            mutex = MutatorMutex(),
+            defaultAnimationSpec = tween(durationMillis = ANIMATION_DURATION_MS, easing = FastOutSlowInEasing),
+            expandedY = 0f
+        )
+    }
+    val sheetModalOverlayController = rememberSheetModalOverlayController(
+        scope = scope,
+        queueSheetController = queueSheetState.queueSheetController,
+        animationDurationMs = ANIMATION_DURATION_MS,
+        onCollapsePlayerSheet = {
+            onPlayerModeChange(TabletPlayerMode.MINI)
+            playerViewModel.collapsePlayerSheet()
+        }
+    )
+    val sheetActionHandlers = rememberSheetActionHandlers(
+        scope = scope,
+        navController = navController,
+        playerViewModel = playerViewModel,
+        sheetMotionController = sheetMotionController,
+        queueSheetController = queueSheetState.queueSheetController,
+        sheetModalOverlayController = sheetModalOverlayController,
+        sheetCollapsedTargetY = screenHeightPx
+    )
+
+    PlayerArtistNavigationEffect(
+        navController = navController,
+        sheetCollapsedTargetY = screenHeightPx,
+        sheetMotionController = sheetMotionController,
+        playerViewModel = playerViewModel
+    )
+    PlayerAlbumNavigationEffect(
+        navController = navController,
+        sheetCollapsedTargetY = screenHeightPx,
+        sheetMotionController = sheetMotionController,
+        playerViewModel = playerViewModel
+    )
+
+    QueueSheetRuntimeEffects(
+        queueSheetController = queueSheetState.queueSheetController,
+        queueSheetOffset = queueSheetState.queueSheetOffset,
+        queueHiddenOffsetPx = queueSheetState.queueHiddenOffsetPx,
+        showQueueSheet = queueSheetState.showQueueSheet,
+        allowQueueSheetInteraction = queueSheetState.allowQueueSheetInteraction,
+        onTopEdgeReached = {
+            hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+        }
+    )
+
+    LaunchedEffect(queueSheetState.showQueueSheet) {
+        playerViewModel.updateQueueSheetVisibility(queueSheetState.showQueueSheet)
+    }
+    val isHandlingBack = hasSong && (
+        queueSheetState.showQueueSheet ||
+            playerMode == TabletPlayerMode.FULL_SCREEN ||
+            (!sidePanelPushesContent && playerMode == TabletPlayerMode.SIDE_PANEL)
+        )
+    SideEffect {
+        playerViewModel.playerSheetBackCoordinator.updatePlayerSheetHandlingBack(isHandlingBack)
+    }
+    DisposableEffect(playerViewModel) {
+        onDispose {
+            playerViewModel.updateQueueSheetVisibility(false)
+            playerViewModel.playerSheetBackCoordinator.updatePlayerSheetHandlingBack(false)
+        }
+    }
+
+    BackHandler(enabled = queueSheetState.showQueueSheet) {
+        queueSheetState.queueSheetController.animateTo(false)
+    }
+    BackHandler(enabled = !queueSheetState.showQueueSheet && playerMode == TabletPlayerMode.FULL_SCREEN) {
+        onPlayerModeChange(TabletPlayerMode.SIDE_PANEL)
+    }
+    BackHandler(
+        enabled = !queueSheetState.showQueueSheet &&
+            !sidePanelPushesContent &&
+            playerMode == TabletPlayerMode.SIDE_PANEL
+    ) {
+        onPlayerModeChange(TabletPlayerMode.MINI)
+        playerViewModel.collapsePlayerSheet()
+    }
+
+    if (!hasSong || hideMiniPlayer) return
+    val currentSongNonNull = currentSong ?: return
+
+    val morph = sidePanelMorphProgress.value.coerceIn(0f, 1f)
+    val fs = fullScreenProgress.value.coerceIn(0f, 1f)
+
+    // Subtle overlay backdrop only when the side panel overlays narrower portrait/compact windows.
+    val overlayScrimAlpha = if (!sidePanelPushesContent) morph * (1f - fs) * 0.42f else 0f
+    if (overlayScrimAlpha > 0.01f) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = overlayScrimAlpha))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = {
+                        onPlayerModeChange(TabletPlayerMode.MINI)
+                        playerViewModel.collapsePlayerSheet()
+                    }
+                )
+        )
+    }
+
+    // Geometry interpolation:
+    // 1) Floating bottom-centre capsule (MINI)
+    val availableContentWidth = (containerWidth - sidebarOccupiedWidth).coerceAtLeast(240.dp)
+    val miniWidth = minOf(430.dp, (availableContentWidth - 32.dp).coerceAtLeast(240.dp))
+    val miniHeight = MiniPlayerHeight
+    val miniLeft = sidebarOccupiedWidth + ((availableContentWidth - miniWidth) / 2f).coerceAtLeast(12.dp)
+    val miniTop = (containerHeight - navBarInset - 16.dp - miniHeight).coerceAtLeast(statusBarInset + 8.dp)
+    val miniCorner = 32.dp
+
+    // 2) Right-side expanded panel (SIDE_PANEL)
+    val panelEdgeMargin = 12.dp
+    val panelWidth = targetSidePanelWidth.coerceAtMost((containerWidth - 24.dp).coerceAtLeast(280.dp))
+    val panelHeight = (containerHeight - statusBarInset - navBarInset - 24.dp).coerceAtLeast(360.dp)
+    val panelLeft = (containerWidth - panelWidth - panelEdgeMargin).coerceAtLeast(12.dp)
+    val panelTop = statusBarInset + 12.dp
+    val panelCorner = 28.dp
+
+    // 3) Full-screen player (FULL_SCREEN)
+    val stage1Left = lerp(miniLeft, panelLeft, morph)
+    val stage1Top = lerp(miniTop, panelTop, morph)
+    val stage1Width = lerp(miniWidth, panelWidth, morph)
+    val stage1Height = lerp(miniHeight, panelHeight, morph)
+    val stage1Corner = lerp(miniCorner, panelCorner, morph)
+
+    val currentLeft = lerp(stage1Left, 0.dp, fs)
+    val currentTop = lerp(stage1Top, 0.dp, fs)
+    val currentWidth = lerp(stage1Width, containerWidth, fs)
+    val currentHeight = lerp(stage1Height, containerHeight, fs)
+    val currentCorner = lerp(stage1Corner, 0.dp, fs)
+
+    val currentLeftPx = with(density) { currentLeft.toPx().roundToInt() }
+    val currentTopPx = with(density) { currentTop.toPx().roundToInt() }
+
+    val containerBackgroundColor = lerpColor(
+        miniPlayerScheme.primaryContainer,
+        albumColorScheme.primaryContainer,
+        morph
+    )
+    val borderAlpha = ((1f - fs) * 0.20f).coerceIn(0f, 1f)
+    val cardElevation = lerp(6.dp, 0.dp, fs)
+
+    val miniAlpha = (1f - morph * 2.5f).coerceIn(0f, 1f)
+    val fullAlpha = ((morph - 0.16f) / 0.56f).coerceIn(0f, 1f)
+    val showMiniLayer = miniAlpha > 0.01f
+    val showFullLayer = morph > 0.06f
+
+    Surface(
+        modifier = Modifier
+            .offset { IntOffset(currentLeftPx, currentTopPx) }
+            .width(currentWidth)
+            .height(currentHeight)
+            .zIndex(if (fs > 0.05f) 10f else 4f),
+        shape = RoundedCornerShape(currentCorner),
+        color = containerBackgroundColor,
+        tonalElevation = if (fs > 0.9f) 0.dp else 3.dp,
+        shadowElevation = cardElevation,
+        border = if (borderAlpha > 0.01f) {
+            BorderStroke(1.dp, albumColorScheme.onPrimaryContainer.copy(alpha = borderAlpha))
+        } else {
+            null
+        }
+    ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            // Layer 1: Floating Capsule Mini-Player (reuses MiniPlayerContentInternal verbatim)
+            if (showMiniLayer) {
+                CompositionLocalProvider(LocalMaterialTheme provides miniPlayerScheme) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer { alpha = miniAlpha }
+                            .clickable(
+                                enabled = playerMode == TabletPlayerMode.MINI,
+                                onClick = {
+                                    onPlayerModeChange(TabletPlayerMode.SIDE_PANEL)
+                                    playerViewModel.expandPlayerSheet()
+                                }
+                            )
+                    ) {
+                        MiniPlayerContentInternal(
+                            song = currentSongNonNull,
+                            isPlaying = infrequentPlayerState.isPlaying,
+                            isOutputConnecting = isOutputConnecting,
+                            isPreparingPlayback = isPreparingPlayback,
+                            onPlayPause = { playerViewModel.playPause() },
+                            onPrevious = { playerViewModel.previousSong() },
+                            onNext = { playerViewModel.nextSong() },
+                            canScroll = playerMode == TabletPlayerMode.MINI && infrequentPlayerState.isPlaying,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                }
+            }
+
+            // Layer 2: Expanded Side-Panel Portrait Player & Full-Screen 3-Segment Player
+            if (showFullLayer) {
+                CompositionLocalProvider(LocalMaterialTheme provides albumColorScheme) {
+                    val latestInfrequentState = rememberUpdatedState(infrequentPlayerState)
+                    val latestIsFavorite = rememberUpdatedState(isFavorite)
+                    val expansionFractionProvider = remember(sidePanelMorphProgress) {
+                        { sidePanelMorphProgress.value }
+                    }
+                    val isPlayingProvider = remember { { latestInfrequentState.value.isPlaying } }
+                    val playWhenReadyProvider = remember { { latestInfrequentState.value.playWhenReady } }
+                    val repeatModeProvider = remember { { latestInfrequentState.value.repeatMode } }
+                    val isShuffleEnabledProvider = remember { { latestInfrequentState.value.isShuffleEnabled } }
+                    val totalDurationProvider = remember { { latestInfrequentState.value.totalDuration } }
+                    val lyricsProvider = remember { { latestInfrequentState.value.lyrics } }
+                    val isFavoriteProvider = remember { { latestIsFavorite.value } }
+
+                    val onPlayPause = remember(playerViewModel) { playerViewModel::playPause }
+                    val onSeek = remember(playerViewModel) { playerViewModel::seekTo }
+                    val onNext = remember(playerViewModel) { playerViewModel::nextSong }
+                    val onPrevious = remember(playerViewModel) { playerViewModel::previousSong }
+                    val onShuffleToggle = remember(playerViewModel) { { playerViewModel.toggleShuffle() } }
+                    val onRepeatToggle = remember(playerViewModel) { playerViewModel::cycleRepeatMode }
+                    val onFavoriteToggle = remember(playerViewModel) { playerViewModel::toggleFavorite }
+
+                    val effectiveLayoutMode by remember(fullScreenProgress) {
+                        derivedStateOf {
+                            if (fullScreenProgress.value >= 0.45f) {
+                                FullPlayerLayoutMode.TABLET_FULLSCREEN
+                            } else {
+                                FullPlayerLayoutMode.PORTRAIT_PANEL
+                            }
+                        }
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(RoundedCornerShape(currentCorner))
+                            .graphicsLayer { alpha = fullAlpha }
+                    ) {
+                        FullPlayerContent(
+                            currentSong = currentSongNonNull,
+                            currentPlaybackQueue = currentPlaybackQueue,
+                            currentQueueSourceName = currentQueueSourceName,
+                            currentMediaItemIndex = infrequentPlayerState.currentMediaItemIndex,
+                            isShuffleEnabled = infrequentPlayerState.isShuffleEnabled,
+                            shuffleTransitionInProgress = infrequentPlayerState.isShuffleTransitionInProgress,
+                            repeatMode = infrequentPlayerState.repeatMode,
+                            allowRealtimeUpdates = true,
+                            expansionFractionProvider = expansionFractionProvider,
+                            currentSheetState = PlayerSheetState.EXPANDED,
+                            carouselStyle = playerConfig.carouselStyle,
+                            loadingTweaks = playerConfig.fullPlayerLoadingTweaks,
+                            isSheetDragGestureActive = false,
+                            playerViewModel = playerViewModel,
+                            currentPositionProvider = positionToDisplayProvider,
+                            isPlayingProvider = isPlayingProvider,
+                            playWhenReadyProvider = playWhenReadyProvider,
+                            repeatModeProvider = repeatModeProvider,
+                            isShuffleEnabledProvider = isShuffleEnabledProvider,
+                            totalDurationProvider = totalDurationProvider,
+                            lyricsProvider = lyricsProvider,
+                            isOutputConnecting = isOutputConnecting,
+                            isFavoriteProvider = isFavoriteProvider,
+                            onPlayPause = onPlayPause,
+                            onSeek = onSeek,
+                            onNext = onNext,
+                            onPrevious = onPrevious,
+                            onCollapse = {
+                                onPlayerModeChange(TabletPlayerMode.MINI)
+                                playerViewModel.collapsePlayerSheet()
+                            },
+                            onShowQueueClicked = sheetActionHandlers.openQueueSheet,
+                            onQueueDragStart = sheetActionHandlers.beginQueueDrag,
+                            onQueueDrag = sheetActionHandlers.dragQueueBy,
+                            onQueueRelease = sheetActionHandlers.endQueueDrag,
+                            onShuffleToggle = onShuffleToggle,
+                            onRepeatToggle = onRepeatToggle,
+                            onFavoriteToggle = onFavoriteToggle,
+                            onSongInfoClick = { song -> sheetActionHandlers.onSelectedSongForInfoChange(song) },
+                            layoutMode = effectiveLayoutMode,
+                            onToggleFullScreen = {
+                                if (playerMode == TabletPlayerMode.FULL_SCREEN) {
+                                    onPlayerModeChange(TabletPlayerMode.SIDE_PANEL)
+                                } else {
+                                    if (queueSheetState.showQueueSheet) {
+                                        queueSheetState.queueSheetController.animateTo(false)
+                                    }
+                                    onPlayerModeChange(TabletPlayerMode.FULL_SCREEN)
+                                }
+                            }
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    val shouldRenderQueueHost = computeShouldRenderQueueHost(
+        isKeyboardVisible = sheetOverlayState.internalIsKeyboardVisible,
+        isQueueShown = queueSheetState.showQueueSheet,
+        isSongInfoShown = sheetModalOverlayController.selectedSongForInfo != null
+    )
+
+    UnifiedPlayerQueueAndSongInfoHost(
+        shouldRenderHost = shouldRenderQueueHost,
+        keepQueueSheetWarm = playerMode == TabletPlayerMode.SIDE_PANEL &&
+            !sheetOverlayState.internalIsKeyboardVisible,
+        isQueueTelemetryActive = queueSheetState.showQueueSheet,
+        albumColorScheme = albumColorScheme,
+        queueScrimAlphaProvider = sheetOverlayState.queueScrimAlphaProvider,
+        showQueueScrim = sheetOverlayState.showQueueScrim && playerMode != TabletPlayerMode.FULL_SCREEN,
+        showQueueSheet = queueSheetState.showQueueSheet && playerMode != TabletPlayerMode.FULL_SCREEN,
+        queueHiddenOffsetPx = queueSheetState.queueHiddenOffsetPx,
+        queueSheetOffset = queueSheetState.queueSheetOffset,
+        queuePredictiveBackProgress = queuePredictiveBackProgress,
+        queueSheetHeightPx = queueSheetState.queueSheetHeightPx,
+        onQueueSheetHeightPxChange = queueSheetState.onQueueSheetHeightPxChange,
+        configurationResetKey = configuration,
+        currentQueueSourceName = currentQueueSourceName,
+        infrequentPlayerState = infrequentPlayerState,
+        playerViewModel = playerViewModel,
+        selectedSongForInfo = sheetModalOverlayController.selectedSongForInfo,
+        onSelectedSongForInfoChange = sheetActionHandlers.onSelectedSongForInfoChange,
+        onAnimateQueueSheet = sheetActionHandlers.animateQueueSheet,
+        onBeginQueueDrag = sheetActionHandlers.beginQueueDrag,
+        onDragQueueBy = sheetActionHandlers.dragQueueBy,
+        onEndQueueDrag = sheetActionHandlers.endQueueDrag,
+        onLaunchSaveQueueOverlay = sheetActionHandlers.onLaunchSaveQueueOverlay,
+        onNavigateToAlbum = sheetActionHandlers.onNavigateToAlbum,
+        onNavigateToArtist = sheetActionHandlers.onNavigateToArtist,
+        onNavigateToGenre = sheetActionHandlers.onNavigateToGenre
+    )
+
+    UnifiedPlayerSaveQueueLayer(
+        pendingOverlay = sheetModalOverlayController.pendingSaveQueueOverlay,
+        onDismissOverlay = { sheetModalOverlayController.dismissSaveQueueOverlay() }
+    )
+}
