@@ -1504,7 +1504,58 @@ fun SettingsCategoryScreen(
                                 )
                             }
 
+                            SettingsSubsection(title = stringResource(R.string.setcat_developer_home_arch_section)) {
+                                SwitchSettingItem(
+                                    title = stringResource(R.string.setcat_home_arch_all_title),
+                                    subtitle = stringResource(R.string.setcat_home_arch_all_subtitle),
+                                    checked = uiState.homeArchEffectConfig.allEnabled,
+                                    onCheckedChange = settingsViewModel::setAllHomeArchEffects,
+                                    leadingIcon = { Icon(Icons.Rounded.GridView, null, tint = MaterialTheme.colorScheme.primary) },
+                                    modifier = Modifier.settingHighlight("item_developer_home_arch_all", highlightKey)
+                                )
+                                SwitchSettingItem(
+                                    title = stringResource(R.string.setcat_home_arch_featured_mixes_title),
+                                    subtitle = stringResource(R.string.setcat_home_arch_featured_mixes_subtitle),
+                                    checked = uiState.homeArchEffectConfig.featuredMixes,
+                                    onCheckedChange = settingsViewModel::setHomeArchFeaturedMixes,
+                                    leadingIcon = { Icon(Icons.Rounded.GridView, null, tint = MaterialTheme.colorScheme.secondary) },
+                                    modifier = Modifier.settingHighlight("item_developer_home_arch_featured_mixes", highlightKey)
+                                )
+                                SwitchSettingItem(
+                                    title = stringResource(R.string.setcat_home_arch_song_shelves_title),
+                                    subtitle = stringResource(R.string.setcat_home_arch_song_shelves_subtitle),
+                                    checked = uiState.homeArchEffectConfig.songShelves,
+                                    onCheckedChange = settingsViewModel::setHomeArchSongShelves,
+                                    leadingIcon = { Icon(Icons.Rounded.GridView, null, tint = MaterialTheme.colorScheme.secondary) },
+                                    modifier = Modifier.settingHighlight("item_developer_home_arch_song_shelves", highlightKey)
+                                )
+                                SwitchSettingItem(
+                                    title = stringResource(R.string.setcat_home_arch_album_carousels_title),
+                                    subtitle = stringResource(R.string.setcat_home_arch_album_carousels_subtitle),
+                                    checked = uiState.homeArchEffectConfig.albumCarousels,
+                                    onCheckedChange = settingsViewModel::setHomeArchAlbumCarousels,
+                                    leadingIcon = { Icon(Icons.Rounded.GridView, null, tint = MaterialTheme.colorScheme.secondary) },
+                                    modifier = Modifier.settingHighlight("item_developer_home_arch_album_carousels", highlightKey)
+                                )
+                                SwitchSettingItem(
+                                    title = stringResource(R.string.setcat_home_arch_artist_carousels_title),
+                                    subtitle = stringResource(R.string.setcat_home_arch_artist_carousels_subtitle),
+                                    checked = uiState.homeArchEffectConfig.artistCarousels,
+                                    onCheckedChange = settingsViewModel::setHomeArchArtistCarousels,
+                                    leadingIcon = { Icon(Icons.Rounded.GridView, null, tint = MaterialTheme.colorScheme.secondary) },
+                                    modifier = Modifier.settingHighlight("item_developer_home_arch_artist_carousels", highlightKey)
+                                )
+                            }
+
                             SettingsSubsection(title = stringResource(R.string.setcat_developer_player_layout_section)) {
+                                SwitchSettingItem(
+                                    title = stringResource(R.string.setcat_tablet_player_auto_width_title),
+                                    subtitle = stringResource(R.string.setcat_tablet_player_auto_width_subtitle),
+                                    checked = uiState.tabletPlayerAutoWidth,
+                                    onCheckedChange = settingsViewModel::setTabletPlayerAutoWidth,
+                                    leadingIcon = { Icon(Icons.Rounded.GridView, null, tint = MaterialTheme.colorScheme.primary) },
+                                    modifier = Modifier.settingHighlight("item_developer_tablet_player_auto_width", highlightKey)
+                                )
                                 SliderSettingsItem(
                                     label = stringResource(R.string.setcat_tablet_player_width_title),
                                     value = uiState.tabletPlayerWidthPercent.toFloat(),
@@ -1512,10 +1563,27 @@ fun SettingsCategoryScreen(
                                         com.lostf1sh.pixelplayeross.data.preferences.MAX_TABLET_PLAYER_WIDTH_PERCENT.toFloat(),
                                     steps = 11,
                                     onValueChange = { percent ->
+                                        if (uiState.tabletPlayerAutoWidth) {
+                                            settingsViewModel.setTabletPlayerAutoWidth(false)
+                                        }
                                         settingsViewModel.setTabletPlayerWidthPercent(percent.toInt())
                                     },
                                     valueText = { value -> "${value.toInt()}%" },
                                     modifier = Modifier.settingHighlight("item_developer_tablet_player_width", highlightKey)
+                                )
+                                ThemeSelectorItem(
+                                    label = stringResource(R.string.setcat_tablet_side_queue_placement_title),
+                                    description = stringResource(R.string.setcat_tablet_side_queue_placement_subtitle),
+                                    options = mapOf(
+                                        com.lostf1sh.pixelplayeross.data.preferences.TabletSideQueuePlacement.INSIDE_PANEL to
+                                            stringResource(R.string.setcat_tablet_side_queue_inside_panel_option),
+                                        com.lostf1sh.pixelplayeross.data.preferences.TabletSideQueuePlacement.DOCKED_LEFT to
+                                            stringResource(R.string.setcat_tablet_side_queue_docked_left_option)
+                                    ),
+                                    selectedKey = uiState.tabletSideQueuePlacement,
+                                    onSelectionChanged = settingsViewModel::setTabletSideQueuePlacement,
+                                    leadingIcon = { Icon(Icons.Rounded.Menu, null, tint = MaterialTheme.colorScheme.secondary) },
+                                    modifier = Modifier.settingHighlight("item_developer_tablet_side_queue_placement", highlightKey)
                                 )
                             }
 

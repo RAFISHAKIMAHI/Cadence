@@ -382,4 +382,21 @@
     <string name="setcat_tablet_player_width_subtitle">Adjust the width proportion of the right-side expanded player panel on tablets</string>
     <string name="setcat_tablet_overlay_sidebar_shadow_title">Overlay sidebar shadow</string>
     <string name="setcat_tablet_overlay_sidebar_shadow_subtitle">Add a drop shadow when the tablet navigation sidebar opens as an overlay</string>
+    <string name="setcat_developer_home_arch_section">Home Arch Effect</string>
+    <string name="setcat_home_arch_all_title">All Home sections</string>
+    <string name="setcat_home_arch_all_subtitle">Turn rounded arch clipping on or off for every carousel on the Home tab</string>
+    <string name="setcat_home_arch_featured_mixes_title">Featured mixes arch</string>
+    <string name="setcat_home_arch_featured_mixes_subtitle">Clip the Featured mixes carousel to rounded arch corners</string>
+    <string name="setcat_home_arch_song_shelves_title">Song shelves arch</string>
+    <string name="setcat_home_arch_song_shelves_subtitle">Clip 2-row song shelves such as Recently played and On repeat</string>
+    <string name="setcat_home_arch_album_carousels_title">Album carousels arch</string>
+    <string name="setcat_home_arch_album_carousels_subtitle">Clip album and favorites carousels while keeping below-art text visible</string>
+    <string name="setcat_home_arch_artist_carousels_title">Artist carousels arch</string>
+    <string name="setcat_home_arch_artist_carousels_subtitle">Clip artist avatar carousels while keeping artist names visible</string>
+    <string name="setcat_tablet_player_auto_width_title">Auto-proportion player width</string>
+    <string name="setcat_tablet_player_auto_width_subtitle">Automatically size the side player from available height to match phone proportions</string>
+    <string name="setcat_tablet_side_queue_placement_title">Side player queue placement</string>
+    <string name="setcat_tablet_side_queue_placement_subtitle">Choose where the queue opens from the tablet right-side player</string>
+    <string name="setcat_tablet_side_queue_inside_panel_option">Inside player panel</string>
+    <string name="setcat_tablet_side_queue_docked_left_option">Docked left pane</string>
 </resources>

@@ -74,12 +74,16 @@ import com.lostf1sh.pixelplayeross.data.model.Song
 import com.lostf1sh.pixelplayeross.presentation.components.MiniPlayerHeight
 import com.lostf1sh.pixelplayeross.presentation.components.OtoAlbumOptionsSheet
 import com.lostf1sh.pixelplayeross.presentation.components.OtoFeaturedMixesCarousel
+import com.lostf1sh.pixelplayeross.presentation.components.OtoFavoritesSection
 import com.lostf1sh.pixelplayeross.presentation.components.OtoHomeSearchBar
 import com.lostf1sh.pixelplayeross.presentation.components.OtoMixPreviewBottomSheet
 import com.lostf1sh.pixelplayeross.presentation.components.OtoQuickActionsRow
 import com.lostf1sh.pixelplayeross.presentation.components.OtoRecentArtistsSection
 import com.lostf1sh.pixelplayeross.presentation.components.OtoRecentlyAddedSection
 import com.lostf1sh.pixelplayeross.presentation.components.OtoRecentlyPlayedAlbumsSection
+import com.lostf1sh.pixelplayeross.presentation.components.OtoTopAlbumsBannerSection
+import com.lostf1sh.pixelplayeross.presentation.components.OtoTopArtistsSection
+import com.lostf1sh.pixelplayeross.presentation.components.OtoVariableWidthSongShelfSection
 import com.lostf1sh.pixelplayeross.presentation.components.RecentlyPlayedSongOptionsSheet
 import com.lostf1sh.pixelplayeross.presentation.components.StatsOverviewCard
 import com.lostf1sh.pixelplayeross.presentation.components.player.AudioOutputBottomSheet
@@ -267,11 +271,16 @@ fun HomeScreen(
 
     val yourMixQueueName = stringResource(R.string.home_your_mix_queue_name)
     val recentlyAddedQueueName = stringResource(R.string.home_oto_recently_added_songs)
+    val recentlyPlayedQueueName = stringResource(R.string.home_oto_recently_played_songs)
+    val onRepeatQueueName = stringResource(R.string.home_oto_on_repeat)
+    val topTracksQueueName = stringResource(R.string.home_oto_top_tracks)
+    val favoritesQueueName = stringResource(R.string.home_oto_favorites)
     val rediscoverTitle = stringResource(R.string.home_oto_mix_rediscover)
     val rediscoverSubtitle = stringResource(R.string.home_oto_mix_rediscover_subtitle)
     val yourMixCardTitle = stringResource(R.string.home_oto_mix_your_mix)
     val yourMixCardSubtitle = stringResource(R.string.home_oto_mix_your_mix_subtitle)
     val mostPlayedQueueName = stringResource(R.string.home_oto_action_most_played)
+    val homeArchConfig = settingsUiState.homeArchEffectConfig
 
     val initialCurrentSong = remember(playerViewModel) {
         playerViewModel.stablePlayerState.value.currentSong
@@ -490,6 +499,7 @@ fun HomeScreen(
                                             pinnedPlaylistForActions = playlist
                                         },
                                         cardWidth = if (isWideAdaptive) 216.dp else 190.dp,
+                                        archEffectEnabled = homeArchConfig.featuredMixes,
                                         onTimeOfDayMixClick = {
                                             if (dailyMixSongs.isNotEmpty()) {
                                                 navController.navigateSafely(Screen.DailyMixScreen.route)
@@ -508,6 +518,39 @@ fun HomeScreen(
                             }
                         }
 
+                        HomeSectionId.RECENTLY_PLAYED_SONGS -> {
+                            if (otoUiState.recentlyPlayedSongs.isNotEmpty()) {
+                                item(
+                                    key = "oto_recently_played_songs",
+                                    contentType = "oto_variable_song_shelf"
+                                ) {
+                                    OtoVariableWidthSongShelfSection(
+                                        title = recentlyPlayedQueueName,
+                                        songs = otoUiState.recentlyPlayedSongs,
+                                        currentSongId = currentSong?.id,
+                                        archEffectEnabled = homeArchConfig.songShelves,
+                                        onSongClick = { song ->
+                                            playerViewModel.showAndPlaySong(
+                                                song = song,
+                                                contextSongs = otoUiState.recentlyPlayedSongs,
+                                                queueName = recentlyPlayedQueueName
+                                            )
+                                        },
+                                        onSongLongClick = { song ->
+                                            songForOptions = HomeSongOptions(
+                                                song = song,
+                                                queueSongs = otoUiState.recentlyPlayedSongs,
+                                                queueName = recentlyPlayedQueueName
+                                            )
+                                        },
+                                        onSeeAllClick = {
+                                            navController.navigateSafely(Screen.RecentlyPlayed.route)
+                                        }
+                                    )
+                                }
+                            }
+                        }
+
                         HomeSectionId.RECENTLY_ADDED -> {
                             if (displayedRecentlyAddedSongs.isNotEmpty()) {
                                 item(
@@ -517,6 +560,7 @@ fun HomeScreen(
                                     OtoRecentlyAddedSection(
                                         songs = displayedRecentlyAddedSongs,
                                         currentSongId = currentSong?.id,
+                                        archEffectEnabled = homeArchConfig.songShelves,
                                         onSongClick = { song ->
                                             playerViewModel.showAndPlaySong(
                                                 song = song,
@@ -547,6 +591,7 @@ fun HomeScreen(
                                 ) {
                                     OtoRecentlyPlayedAlbumsSection(
                                         albums = displayedRecentAlbums,
+                                        archEffectEnabled = homeArchConfig.albumCarousels,
                                         onAlbumClick = { album ->
                                             navController.navigateSafelyReplacing(
                                                 route = Screen.AlbumDetail.createRoute(album.id),
@@ -575,6 +620,7 @@ fun HomeScreen(
                                 ) {
                                     OtoRecentArtistsSection(
                                         artists = otoUiState.recentArtists,
+                                        archEffectEnabled = homeArchConfig.artistCarousels,
                                         onArtistClick = { artist ->
                                             navController.navigateSafelyReplacing(
                                                 route = Screen.ArtistDetail.createRoute(artist.id),
@@ -598,6 +644,150 @@ fun HomeScreen(
                                     state = homeStatsOverviewState,
                                     onClick = { navController.navigateSafely(Screen.Stats.route) }
                                 )
+                            }
+                        }
+
+                        HomeSectionId.ON_REPEAT -> {
+                            if (otoUiState.onRepeatSongs.isNotEmpty()) {
+                                item(
+                                    key = "oto_on_repeat",
+                                    contentType = "oto_variable_song_shelf"
+                                ) {
+                                    OtoVariableWidthSongShelfSection(
+                                        title = onRepeatQueueName,
+                                        songs = otoUiState.onRepeatSongs,
+                                        currentSongId = currentSong?.id,
+                                        archEffectEnabled = homeArchConfig.songShelves,
+                                        onSongClick = { song ->
+                                            playerViewModel.showAndPlaySong(
+                                                song = song,
+                                                contextSongs = otoUiState.onRepeatSongs,
+                                                queueName = onRepeatQueueName
+                                            )
+                                        },
+                                        onSongLongClick = { song ->
+                                            songForOptions = HomeSongOptions(
+                                                song = song,
+                                                queueSongs = otoUiState.onRepeatSongs,
+                                                queueName = onRepeatQueueName
+                                            )
+                                        },
+                                        onSeeAllClick = {
+                                            navController.navigateSafely(Screen.Stats.route)
+                                        }
+                                    )
+                                }
+                            }
+                        }
+
+                        HomeSectionId.TOP_TRACKS -> {
+                            if (otoUiState.topTracks.isNotEmpty()) {
+                                item(
+                                    key = "oto_top_tracks",
+                                    contentType = "oto_variable_song_shelf"
+                                ) {
+                                    OtoVariableWidthSongShelfSection(
+                                        title = topTracksQueueName,
+                                        songs = otoUiState.topTracks,
+                                        currentSongId = currentSong?.id,
+                                        archEffectEnabled = homeArchConfig.songShelves,
+                                        onSongClick = { song ->
+                                            playerViewModel.showAndPlaySong(
+                                                song = song,
+                                                contextSongs = otoUiState.topTracks,
+                                                queueName = topTracksQueueName
+                                            )
+                                        },
+                                        onSongLongClick = { song ->
+                                            songForOptions = HomeSongOptions(
+                                                song = song,
+                                                queueSongs = otoUiState.topTracks,
+                                                queueName = topTracksQueueName
+                                            )
+                                        },
+                                        onSeeAllClick = {
+                                            navController.navigateSafely(Screen.Stats.route)
+                                        }
+                                    )
+                                }
+                            }
+                        }
+
+                        HomeSectionId.TOP_ALBUMS -> {
+                            if (otoUiState.topAlbums.isNotEmpty()) {
+                                item(
+                                    key = "oto_top_albums",
+                                    contentType = "oto_top_albums"
+                                ) {
+                                    OtoTopAlbumsBannerSection(
+                                        albums = otoUiState.topAlbums,
+                                        archEffectEnabled = homeArchConfig.albumCarousels,
+                                        onAlbumClick = { album ->
+                                            navController.navigateSafelyReplacing(
+                                                route = Screen.AlbumDetail.createRoute(album.id),
+                                                patternToPop = Screen.AlbumDetail.route
+                                            )
+                                        },
+                                        onSeeAllClick = {
+                                            navController.navigateToTopLevelSafely(Screen.Albums.route)
+                                        }
+                                    )
+                                }
+                            }
+                        }
+
+                        HomeSectionId.TOP_ARTISTS -> {
+                            if (otoUiState.topArtists.isNotEmpty()) {
+                                item(
+                                    key = "oto_top_artists",
+                                    contentType = "oto_top_artists"
+                                ) {
+                                    OtoTopArtistsSection(
+                                        artists = otoUiState.topArtists,
+                                        archEffectEnabled = homeArchConfig.artistCarousels,
+                                        onArtistClick = { artist ->
+                                            navController.navigateSafelyReplacing(
+                                                route = Screen.ArtistDetail.createRoute(artist.id),
+                                                patternToPop = Screen.ArtistDetail.route
+                                            )
+                                        },
+                                        onSeeAllClick = {
+                                            navController.navigateToTopLevelSafely(Screen.Artists.route)
+                                        }
+                                    )
+                                }
+                            }
+                        }
+
+                        HomeSectionId.FAVORITES -> {
+                            if (otoUiState.favoriteSongs.isNotEmpty()) {
+                                item(
+                                    key = "oto_favorites",
+                                    contentType = "oto_favorites"
+                                ) {
+                                    OtoFavoritesSection(
+                                        songs = otoUiState.favoriteSongs,
+                                        currentSongId = currentSong?.id,
+                                        archEffectEnabled = homeArchConfig.albumCarousels,
+                                        onSongClick = { song ->
+                                            playerViewModel.showAndPlaySong(
+                                                song = song,
+                                                contextSongs = otoUiState.favoriteSongs,
+                                                queueName = favoritesQueueName
+                                            )
+                                        },
+                                        onSongLongClick = { song ->
+                                            songForOptions = HomeSongOptions(
+                                                song = song,
+                                                queueSongs = otoUiState.favoriteSongs,
+                                                queueName = favoritesQueueName
+                                            )
+                                        },
+                                        onSeeAllClick = {
+                                            navController.navigateSafely(Screen.Favorites.route)
+                                        }
+                                    )
+                                }
                             }
                         }
                     }

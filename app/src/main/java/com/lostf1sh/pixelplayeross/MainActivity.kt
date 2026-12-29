@@ -934,6 +934,12 @@ class MainActivity : ComponentActivity() {
             )
         val tabletOverlaySidebarShadow by userPreferencesRepository.tabletOverlaySidebarShadowFlow
             .collectAsStateWithLifecycle(initialValue = false)
+        val tabletPlayerAutoWidth by userPreferencesRepository.tabletPlayerAutoWidthFlow
+            .collectAsStateWithLifecycle(initialValue = true)
+        val tabletSideQueuePlacement by userPreferencesRepository.tabletSideQueuePlacementFlow
+            .collectAsStateWithLifecycle(
+                initialValue = com.lostf1sh.pixelplayeross.data.preferences.TabletSideQueuePlacement.INSIDE_PANEL
+            )
         val isTabletRedesignedEligible =
             com.lostf1sh.pixelplayeross.presentation.utils.rememberIsTabletRedesignedEligible()
         val useRedesignedTablet = isTabletRedesignedEligible &&
@@ -1106,8 +1112,33 @@ class MainActivity : ComponentActivity() {
                 }
                 var tabletSidebarOccupiedWidth by remember { mutableStateOf(80.dp) }
 
-                val targetSidePanelWidth = (containerWidth * (tabletPlayerWidthPercent / 100f))
-                    .coerceIn(300.dp, 540.dp)
+                var isTabletSidePanelRetracted by rememberSaveable { mutableStateOf(false) }
+                val tabletStatusBarInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+                val tabletNavBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+                val tabletPanelHeightDp = (containerHeight - tabletStatusBarInset - tabletNavBarInset - 24.dp)
+                    .value
+                    .coerceAtLeast(360f)
+                val unretractedSidePanelWidth = com.lostf1sh.pixelplayeross.presentation.components
+                    .computeTabletSidePanelWidthDp(
+                        containerWidthDp = containerWidth.value,
+                        panelHeightDp = tabletPanelHeightDp,
+                        autoWidth = tabletPlayerAutoWidth,
+                        manualWidthPercent = tabletPlayerWidthPercent,
+                        isRetracted = false
+                    ).dp
+                val desiredSidePanelWidth = com.lostf1sh.pixelplayeross.presentation.components
+                    .computeTabletSidePanelWidthDp(
+                        containerWidthDp = containerWidth.value,
+                        panelHeightDp = tabletPanelHeightDp,
+                        autoWidth = tabletPlayerAutoWidth,
+                        manualWidthPercent = tabletPlayerWidthPercent,
+                        isRetracted = isTabletSidePanelRetracted
+                    ).dp
+                val targetSidePanelWidth by androidx.compose.animation.core.animateDpAsState(
+                    targetValue = desiredSidePanelWidth,
+                    animationSpec = spring(dampingRatio = 0.82f, stiffness = 340f),
+                    label = "tabletSidePanelWidth"
+                )
                 val sidePanelPushesContent = containerWidth >= 760.dp &&
                     (containerWidth - targetSidePanelWidth) >= 420.dp
                 val remainingWidthForSidebar = if (
@@ -1334,6 +1365,10 @@ class MainActivity : ComponentActivity() {
                         containerHeight = containerHeight,
                         sidebarOccupiedWidth = if (shouldHideNavigationBar) 0.dp else tabletSidebarOccupiedWidth,
                         targetSidePanelWidth = targetSidePanelWidth,
+                        unretractedSidePanelWidth = unretractedSidePanelWidth,
+                        isSidePanelRetracted = isTabletSidePanelRetracted,
+                        onToggleSidePanelRetracted = { isTabletSidePanelRetracted = !isTabletSidePanelRetracted },
+                        sideQueuePlacement = tabletSideQueuePlacement,
                         sidePanelPushesContent = sidePanelPushesContent,
                         playerMode = tabletPlayerMode,
                         onPlayerModeChange = { nextMode ->

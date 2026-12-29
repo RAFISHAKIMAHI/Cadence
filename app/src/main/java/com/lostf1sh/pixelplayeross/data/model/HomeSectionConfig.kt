@@ -14,13 +14,49 @@ enum class HomeSectionId(
 ) {
     QUICK_ACTIONS("quick_actions", R.string.home_custom_section_quick_actions),
     FEATURED_MIXES("featured_mixes", R.string.home_custom_section_featured_mixes),
+    RECENTLY_PLAYED_SONGS("recently_played_songs", R.string.home_custom_section_recently_played_songs),
     RECENTLY_ADDED("recently_added", R.string.home_custom_section_recently_added),
     RECENTLY_PLAYED_ALBUMS("recently_played_albums", R.string.home_custom_section_recent_albums),
     RECENT_ARTISTS("recent_artists", R.string.home_custom_section_recent_artists),
-    LISTENING_STATS("listening_stats", R.string.home_custom_section_listening_stats);
+    LISTENING_STATS("listening_stats", R.string.home_custom_section_listening_stats),
+    ON_REPEAT("on_repeat", R.string.home_custom_section_on_repeat),
+    TOP_TRACKS("top_tracks", R.string.home_custom_section_top_tracks),
+    TOP_ALBUMS("top_albums", R.string.home_custom_section_top_albums),
+    TOP_ARTISTS("top_artists", R.string.home_custom_section_top_artists),
+    FAVORITES("favorites", R.string.home_custom_section_favorites);
 
     companion object {
-        val DEFAULT_ORDER: List<HomeSectionId> = entries.toList()
+        val DEFAULT_ORDER: List<HomeSectionId> = listOf(
+            QUICK_ACTIONS,
+            FEATURED_MIXES,
+            RECENTLY_PLAYED_SONGS,
+            RECENTLY_PLAYED_ALBUMS,
+            RECENT_ARTISTS,
+            LISTENING_STATS,
+            RECENTLY_ADDED,
+            ON_REPEAT,
+            TOP_TRACKS,
+            TOP_ALBUMS,
+            TOP_ARTISTS,
+            FAVORITES
+        )
+
+        val NEW_OTO_SECTIONS_V2: Set<HomeSectionId> = setOf(
+            ON_REPEAT,
+            TOP_TRACKS,
+            TOP_ALBUMS,
+            TOP_ARTISTS,
+            FAVORITES
+        )
+
+        val DEFAULT_HIDDEN: Set<HomeSectionId> = setOf(
+            RECENTLY_ADDED,
+            ON_REPEAT,
+            TOP_TRACKS,
+            TOP_ALBUMS,
+            TOP_ARTISTS,
+            FAVORITES
+        )
 
         fun fromStorageKey(key: String?): HomeSectionId? =
             entries.firstOrNull { it.storageKey == key }
@@ -28,7 +64,7 @@ enum class HomeSectionId(
         fun sanitizeOrder(raw: List<HomeSectionId>): List<HomeSectionId> {
             val seen = LinkedHashSet<HomeSectionId>(entries.size)
             raw.forEach { seen.add(it) }
-            entries.forEach { seen.add(it) }
+            DEFAULT_ORDER.forEach { seen.add(it) }
             return seen.toList()
         }
 
@@ -82,7 +118,7 @@ enum class HomeAlbumsSort(
 @Immutable
 data class HomeLayoutConfig(
     val orderedSections: List<HomeSectionId> = HomeSectionId.DEFAULT_ORDER,
-    val hiddenSections: Set<HomeSectionId> = emptySet(),
+    val hiddenSections: Set<HomeSectionId> = HomeSectionId.DEFAULT_HIDDEN,
     val recentlyAddedSort: HomeRecentlyAddedSort = HomeRecentlyAddedSort.NEWEST_FIRST,
     val recentlyAddedLimit: Int = DEFAULT_RECENTLY_ADDED_LIMIT,
     val recentAlbumsSort: HomeAlbumsSort = HomeAlbumsSort.RECENTLY_PLAYED,

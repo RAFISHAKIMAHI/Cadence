@@ -83,6 +83,27 @@ const val MIN_TABLET_PLAYER_WIDTH_PERCENT = 26
 const val MAX_TABLET_PLAYER_WIDTH_PERCENT = 50
 const val DEFAULT_TABLET_PLAYER_WIDTH_PERCENT = 34
 
+const val CURRENT_HOME_LAYOUT_SCHEMA_VERSION = 2
+
+/**
+ * Developer-switchable arch clipping controls for Home tab carousels.
+ * Off by default; users can toggle all sections together or individually.
+ */
+data class HomeArchEffectConfig(
+    val featuredMixes: Boolean = false,
+    val songShelves: Boolean = false,
+    val albumCarousels: Boolean = false,
+    val artistCarousels: Boolean = false
+) {
+    val allEnabled: Boolean
+        get() = featuredMixes && songShelves && albumCarousels && artistCarousels
+}
+
+object TabletSideQueuePlacement {
+    const val INSIDE_PANEL = "inside_panel"
+    const val DOCKED_LEFT = "docked_left"
+}
+
 /**
  * Album art quality settings for developer options.
  * Controls maximum resolution for album artwork in player view.
@@ -221,8 +242,20 @@ constructor(
                 stringPreferencesKey("tablet_interface_style")
         val TABLET_PLAYER_WIDTH_PERCENT =
                 intPreferencesKey("tablet_player_width_percent")
+        val TABLET_PLAYER_AUTO_WIDTH =
+                booleanPreferencesKey("tablet_player_auto_width")
+        val TABLET_SIDE_QUEUE_PLACEMENT =
+                stringPreferencesKey("tablet_side_queue_placement")
         val TABLET_OVERLAY_SIDEBAR_SHADOW =
                 booleanPreferencesKey("tablet_overlay_sidebar_shadow")
+        val HOME_ARCH_FEATURED_MIXES =
+                booleanPreferencesKey("home_arch_featured_mixes")
+        val HOME_ARCH_SONG_SHELVES =
+                booleanPreferencesKey("home_arch_song_shelves")
+        val HOME_ARCH_ALBUM_CAROUSELS =
+                booleanPreferencesKey("home_arch_album_carousels")
+        val HOME_ARCH_ARTIST_CAROUSELS =
+                booleanPreferencesKey("home_arch_artist_carousels")
         val IS_CROSSFADE_ENABLED = booleanPreferencesKey("is_crossfade_enabled")
         val AUDIO_OUTPUT_MODE = stringPreferencesKey("audio_output_mode_v1")
         val SMART_CROSSFADE_ENABLED = booleanPreferencesKey("smart_crossfade_enabled")
@@ -333,6 +366,7 @@ constructor(
         val HOME_RECENTLY_ADDED_LIMIT = intPreferencesKey("home_recently_added_limit")
         val HOME_RECENT_ALBUMS_SORT = stringPreferencesKey("home_recent_albums_sort")
         val HOME_RECENT_ALBUMS_LIMIT = intPreferencesKey("home_recent_albums_limit")
+        val HOME_LAYOUT_SCHEMA_VERSION = intPreferencesKey("home_layout_schema_version")
 
         val LAST_PLAYLIST_ID = stringPreferencesKey("last_playlist_id")
         val LAST_PLAYLIST_NAME = stringPreferencesKey("last_playlist_name")
@@ -929,13 +963,47 @@ constructor(
 
     val homeLayoutConfigFlow: Flow<com.lostf1sh.pixelplayeross.data.model.HomeLayoutConfig> =
         dataStore.data.map { preferences ->
+            val storedOrderRaw = preferences[PreferencesKeys.HOME_SECTION_ORDER]
+            val storedHiddenRaw = preferences[PreferencesKeys.HOME_HIDDEN_SECTIONS]
+            val storedSchemaVersion = preferences[PreferencesKeys.HOME_LAYOUT_SCHEMA_VERSION] ?: 0
+            val rawOrder = com.lostf1sh.pixelplayeross.data.model.HomeSectionId.parseOrder(storedOrderRaw)
+            val parsedHidden = if (storedHiddenRaw == null) {
+                com.lostf1sh.pixelplayeross.data.model.HomeSectionId.DEFAULT_HIDDEN
+            } else {
+                com.lostf1sh.pixelplayeross.data.model.HomeSectionId.parseHidden(storedHiddenRaw)
+            }
+            val hasExistingPrefs = storedOrderRaw != null || storedHiddenRaw != null
+            val (effectiveOrder, effectiveHidden) = if (
+                storedSchemaVersion < CURRENT_HOME_LAYOUT_SCHEMA_VERSION && hasExistingPrefs
+            ) {
+                val migratedOrder = if (
+                    storedOrderRaw?.contains(
+                        com.lostf1sh.pixelplayeross.data.model.HomeSectionId.RECENTLY_PLAYED_SONGS.storageKey
+                    ) == true
+                ) {
+                    rawOrder
+                } else {
+                    val mutable = rawOrder.toMutableList()
+                    mutable.remove(com.lostf1sh.pixelplayeross.data.model.HomeSectionId.RECENTLY_PLAYED_SONGS)
+                    val insertIdx = mutable.indexOf(com.lostf1sh.pixelplayeross.data.model.HomeSectionId.RECENTLY_ADDED)
+                    if (insertIdx >= 0) {
+                        mutable.add(insertIdx, com.lostf1sh.pixelplayeross.data.model.HomeSectionId.RECENTLY_PLAYED_SONGS)
+                    } else {
+                        mutable.add(com.lostf1sh.pixelplayeross.data.model.HomeSectionId.RECENTLY_PLAYED_SONGS)
+                    }
+                    com.lostf1sh.pixelplayeross.data.model.HomeSectionId.sanitizeOrder(mutable)
+                }
+                val migratedHidden = parsedHidden +
+                    com.lostf1sh.pixelplayeross.data.model.HomeSectionId.NEW_OTO_SECTIONS_V2 +
+                    com.lostf1sh.pixelplayeross.data.model.HomeSectionId.RECENTLY_ADDED
+                migratedOrder to migratedHidden
+            } else {
+                rawOrder to parsedHidden
+            }
+
             com.lostf1sh.pixelplayeross.data.model.HomeLayoutConfig(
-                orderedSections = com.lostf1sh.pixelplayeross.data.model.HomeSectionId.parseOrder(
-                    preferences[PreferencesKeys.HOME_SECTION_ORDER]
-                ),
-                hiddenSections = com.lostf1sh.pixelplayeross.data.model.HomeSectionId.parseHidden(
-                    preferences[PreferencesKeys.HOME_HIDDEN_SECTIONS]
-                ),
+                orderedSections = effectiveOrder,
+                hiddenSections = effectiveHidden,
                 recentlyAddedSort = com.lostf1sh.pixelplayeross.data.model.HomeRecentlyAddedSort.fromStorageKey(
                     preferences[PreferencesKeys.HOME_RECENTLY_ADDED_SORT]
                 ),
@@ -961,6 +1029,7 @@ constructor(
             preferences[PreferencesKeys.HOME_RECENTLY_ADDED_LIMIT] = config.recentlyAddedLimit
             preferences[PreferencesKeys.HOME_RECENT_ALBUMS_SORT] = config.recentAlbumsSort.storageKey
             preferences[PreferencesKeys.HOME_RECENT_ALBUMS_LIMIT] = config.recentAlbumsLimit
+            preferences[PreferencesKeys.HOME_LAYOUT_SCHEMA_VERSION] = CURRENT_HOME_LAYOUT_SCHEMA_VERSION
         }
     }
 
@@ -1820,6 +1889,79 @@ constructor(
     suspend fun setTabletOverlaySidebarShadow(enabled: Boolean) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.TABLET_OVERLAY_SIDEBAR_SHADOW] = enabled
+        }
+    }
+
+    val tabletPlayerAutoWidthFlow: Flow<Boolean> =
+        dataStore.data.map { preferences ->
+            preferences[PreferencesKeys.TABLET_PLAYER_AUTO_WIDTH] ?: true
+        }.distinctUntilChanged()
+
+    suspend fun setTabletPlayerAutoWidth(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.TABLET_PLAYER_AUTO_WIDTH] = enabled
+        }
+    }
+
+    val tabletSideQueuePlacementFlow: Flow<String> =
+        dataStore.data.map { preferences ->
+            when (preferences[PreferencesKeys.TABLET_SIDE_QUEUE_PLACEMENT]) {
+                TabletSideQueuePlacement.DOCKED_LEFT -> TabletSideQueuePlacement.DOCKED_LEFT
+                else -> TabletSideQueuePlacement.INSIDE_PANEL
+            }
+        }.distinctUntilChanged()
+
+    suspend fun setTabletSideQueuePlacement(placement: String) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.TABLET_SIDE_QUEUE_PLACEMENT] =
+                if (placement == TabletSideQueuePlacement.DOCKED_LEFT) {
+                    TabletSideQueuePlacement.DOCKED_LEFT
+                } else {
+                    TabletSideQueuePlacement.INSIDE_PANEL
+                }
+        }
+    }
+
+    val homeArchEffectConfigFlow: Flow<HomeArchEffectConfig> =
+        dataStore.data.map { preferences ->
+            HomeArchEffectConfig(
+                featuredMixes = preferences[PreferencesKeys.HOME_ARCH_FEATURED_MIXES] ?: false,
+                songShelves = preferences[PreferencesKeys.HOME_ARCH_SONG_SHELVES] ?: false,
+                albumCarousels = preferences[PreferencesKeys.HOME_ARCH_ALBUM_CAROUSELS] ?: false,
+                artistCarousels = preferences[PreferencesKeys.HOME_ARCH_ARTIST_CAROUSELS] ?: false
+            )
+        }.distinctUntilChanged()
+
+    suspend fun setAllHomeArchEffects(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.HOME_ARCH_FEATURED_MIXES] = enabled
+            preferences[PreferencesKeys.HOME_ARCH_SONG_SHELVES] = enabled
+            preferences[PreferencesKeys.HOME_ARCH_ALBUM_CAROUSELS] = enabled
+            preferences[PreferencesKeys.HOME_ARCH_ARTIST_CAROUSELS] = enabled
+        }
+    }
+
+    suspend fun setHomeArchFeaturedMixes(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.HOME_ARCH_FEATURED_MIXES] = enabled
+        }
+    }
+
+    suspend fun setHomeArchSongShelves(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.HOME_ARCH_SONG_SHELVES] = enabled
+        }
+    }
+
+    suspend fun setHomeArchAlbumCarousels(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.HOME_ARCH_ALBUM_CAROUSELS] = enabled
+        }
+    }
+
+    suspend fun setHomeArchArtistCarousels(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.HOME_ARCH_ARTIST_CAROUSELS] = enabled
         }
     }
 

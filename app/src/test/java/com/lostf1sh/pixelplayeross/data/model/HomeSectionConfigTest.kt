@@ -34,4 +34,26 @@ class HomeSectionConfigTest {
         assertFalse(config.visibleSections.contains(HomeSectionId.RECENT_ARTISTS))
         assertTrue(config.visibleSections.contains(HomeSectionId.QUICK_ACTIONS))
     }
+
+    @Test
+    fun `default layout enables recently played songs and hides recently added and new oto sections`() {
+        val defaults = HomeLayoutConfig()
+
+        assertEquals(HomeSectionId.entries.size, HomeSectionId.DEFAULT_ORDER.size)
+        assertTrue(HomeSectionId.DEFAULT_ORDER.containsAll(HomeSectionId.entries))
+
+        assertTrue(defaults.isVisible(HomeSectionId.QUICK_ACTIONS))
+        assertTrue(defaults.isVisible(HomeSectionId.FEATURED_MIXES))
+        assertTrue(defaults.isVisible(HomeSectionId.RECENTLY_PLAYED_SONGS))
+        assertTrue(defaults.isVisible(HomeSectionId.RECENTLY_PLAYED_ALBUMS))
+        assertTrue(defaults.isVisible(HomeSectionId.RECENT_ARTISTS))
+        assertTrue(defaults.isVisible(HomeSectionId.LISTENING_STATS))
+
+        assertFalse(defaults.isVisible(HomeSectionId.RECENTLY_ADDED))
+        assertFalse(defaults.isVisible(HomeSectionId.ON_REPEAT))
+        assertFalse(defaults.isVisible(HomeSectionId.TOP_TRACKS))
+        assertFalse(defaults.isVisible(HomeSectionId.TOP_ALBUMS))
+        assertFalse(defaults.isVisible(HomeSectionId.TOP_ARTISTS))
+        assertFalse(defaults.isVisible(HomeSectionId.FAVORITES))
+    }
 }

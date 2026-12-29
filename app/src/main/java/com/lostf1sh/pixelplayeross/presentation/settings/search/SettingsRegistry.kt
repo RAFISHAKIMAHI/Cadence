@@ -955,6 +955,28 @@ object SettingsRegistry {
                 keywordsStatic = listOf("tablet", "player", "layout", "width", "proportion", "panel", "expanded", "side")
             ),
             SettingSpec(
+                id = "developer_tablet_player_auto_width",
+                itemKey = "item_developer_tablet_player_auto_width",
+                titleRes = R.string.setcat_tablet_player_auto_width_title,
+                subtitleRes = R.string.setcat_tablet_player_auto_width_subtitle,
+                category = SettingsCategory.DEVELOPER,
+                subscreenRoute = Screen.SettingsCategory.createRoute("developer"),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("tablet", "player", "auto", "width", "proportion", "height", "phone"),
+                getValue = { it.tabletPlayerAutoWidth },
+                onToggle = { viewModel, checked -> viewModel.setTabletPlayerAutoWidth(checked) }
+            ),
+            SettingSpec(
+                id = "developer_tablet_side_queue_placement",
+                itemKey = "item_developer_tablet_side_queue_placement",
+                titleRes = R.string.setcat_tablet_side_queue_placement_title,
+                subtitleRes = R.string.setcat_tablet_side_queue_placement_subtitle,
+                category = SettingsCategory.DEVELOPER,
+                subscreenRoute = Screen.SettingsCategory.createRoute("developer"),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("tablet", "queue", "panel", "docked", "left", "side", "player")
+            ),
+            SettingSpec(
                 id = "developer_tablet_overlay_sidebar_shadow",
                 itemKey = "item_developer_tablet_overlay_sidebar_shadow",
                 titleRes = R.string.setcat_tablet_overlay_sidebar_shadow_title,
@@ -965,6 +987,66 @@ object SettingsRegistry {
                 keywordsStatic = listOf("tablet", "sidebar", "overlay", "shadow", "elevation", "dock"),
                 getValue = { it.tabletOverlaySidebarShadow },
                 onToggle = { viewModel, checked -> viewModel.setTabletOverlaySidebarShadow(checked) }
+            ),
+            SettingSpec(
+                id = "developer_home_arch_all",
+                itemKey = "item_developer_home_arch_all",
+                titleRes = R.string.setcat_home_arch_all_title,
+                subtitleRes = R.string.setcat_home_arch_all_subtitle,
+                category = SettingsCategory.DEVELOPER,
+                subscreenRoute = Screen.SettingsCategory.createRoute("developer"),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("home", "arch", "clip", "curve", "carousel", "all"),
+                getValue = { it.homeArchEffectConfig.allEnabled },
+                onToggle = { viewModel, checked -> viewModel.setAllHomeArchEffects(checked) }
+            ),
+            SettingSpec(
+                id = "developer_home_arch_featured_mixes",
+                itemKey = "item_developer_home_arch_featured_mixes",
+                titleRes = R.string.setcat_home_arch_featured_mixes_title,
+                subtitleRes = R.string.setcat_home_arch_featured_mixes_subtitle,
+                category = SettingsCategory.DEVELOPER,
+                subscreenRoute = Screen.SettingsCategory.createRoute("developer"),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("home", "arch", "featured", "mixes", "clip"),
+                getValue = { it.homeArchEffectConfig.featuredMixes },
+                onToggle = { viewModel, checked -> viewModel.setHomeArchFeaturedMixes(checked) }
+            ),
+            SettingSpec(
+                id = "developer_home_arch_song_shelves",
+                itemKey = "item_developer_home_arch_song_shelves",
+                titleRes = R.string.setcat_home_arch_song_shelves_title,
+                subtitleRes = R.string.setcat_home_arch_song_shelves_subtitle,
+                category = SettingsCategory.DEVELOPER,
+                subscreenRoute = Screen.SettingsCategory.createRoute("developer"),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("home", "arch", "songs", "shelf", "recent", "repeat"),
+                getValue = { it.homeArchEffectConfig.songShelves },
+                onToggle = { viewModel, checked -> viewModel.setHomeArchSongShelves(checked) }
+            ),
+            SettingSpec(
+                id = "developer_home_arch_album_carousels",
+                itemKey = "item_developer_home_arch_album_carousels",
+                titleRes = R.string.setcat_home_arch_album_carousels_title,
+                subtitleRes = R.string.setcat_home_arch_album_carousels_subtitle,
+                category = SettingsCategory.DEVELOPER,
+                subscreenRoute = Screen.SettingsCategory.createRoute("developer"),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("home", "arch", "albums", "favorites", "carousel"),
+                getValue = { it.homeArchEffectConfig.albumCarousels },
+                onToggle = { viewModel, checked -> viewModel.setHomeArchAlbumCarousels(checked) }
+            ),
+            SettingSpec(
+                id = "developer_home_arch_artist_carousels",
+                itemKey = "item_developer_home_arch_artist_carousels",
+                titleRes = R.string.setcat_home_arch_artist_carousels_title,
+                subtitleRes = R.string.setcat_home_arch_artist_carousels_subtitle,
+                category = SettingsCategory.DEVELOPER,
+                subscreenRoute = Screen.SettingsCategory.createRoute("developer"),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("home", "arch", "artists", "carousel"),
+                getValue = { it.homeArchEffectConfig.artistCarousels },
+                onToggle = { viewModel, checked -> viewModel.setHomeArchArtistCarousels(checked) }
             ),
             SettingSpec(
                 id = "appearance_songs_grid_columns",

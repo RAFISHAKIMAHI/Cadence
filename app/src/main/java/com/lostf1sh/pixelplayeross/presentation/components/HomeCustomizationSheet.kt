@@ -139,7 +139,7 @@ fun HomeCustomizationSheet(
                     onClick = {
                         orderedSections.clear()
                         orderedSections.addAll(HomeSectionId.DEFAULT_ORDER)
-                        hiddenSections = emptySet()
+                        hiddenSections = HomeSectionId.DEFAULT_HIDDEN
                         recentlyAddedSort = HomeRecentlyAddedSort.NEWEST_FIRST
                         recentlyAddedLimit = HomeLayoutConfig.DEFAULT_RECENTLY_ADDED_LIMIT
                         recentAlbumsSort = HomeAlbumsSort.RECENTLY_PLAYED
@@ -162,7 +162,7 @@ fun HomeCustomizationSheet(
                 state = lazyListState,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 440.dp),
+                    .heightIn(max = 520.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 contentPadding = PaddingValues(vertical = 4.dp)
             ) {
