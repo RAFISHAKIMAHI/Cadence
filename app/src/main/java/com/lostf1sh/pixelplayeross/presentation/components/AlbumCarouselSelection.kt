@@ -91,6 +91,7 @@ fun AlbumCarouselSection(
     // after the scroll that replaced it has already started.
     var ownScrollsInFlight by remember { mutableIntStateOf(0) }
     var lastSettledSongId by remember { mutableStateOf(currentSong?.id) }
+    var lastHandledTargetIndex by remember { mutableIntStateOf(initialIndex) }
 
     // A settle only picks a song after a scroll this section didn't start. User drags come
     // through the pager's interaction source. Accessibility page actions, keyboard and mouse-wheel
@@ -116,13 +117,20 @@ fun AlbumCarouselSection(
 
     // Snap synchronously on index-only queue shifts (e.g. shuffle on/off) so the pager never
     // renders a different song's artwork for a frame before LaunchedEffect runs.
-    val isShiftOnlyPending = !isUserDragging &&
-        currentSong?.id != null &&
-        currentSong.id == lastSettledSongId &&
-        requestedTargetIndex == null &&
-        pagerState.currentPage != effectiveTargetIndex
+    val isShiftOnlyPending = shouldSnapForQueueShift(
+        isUserDragging = isUserDragging,
+        isScrollInProgress = pagerState.isScrollInProgress,
+        userScrollSettlePending = userScrollSettlePending,
+        currentSongId = currentSong?.id,
+        lastSettledSongId = lastSettledSongId,
+        requestedTargetIndex = requestedTargetIndex,
+        currentPage = pagerState.currentPage,
+        effectiveTargetIndex = effectiveTargetIndex,
+        lastHandledTargetIndex = lastHandledTargetIndex
+    )
     SideEffect {
         if (isShiftOnlyPending) {
+            lastHandledTargetIndex = effectiveTargetIndex
             userScrollSettlePending = false
             pagerState.requestScrollToPage(effectiveTargetIndex)
         }
@@ -135,6 +143,9 @@ fun AlbumCarouselSection(
     LaunchedEffect(effectiveTargetIndex, requestedTargetIndex, queue) {
         if (isUserDragging) {
             snapshotFlow { isUserDragging }.first { !it }
+        }
+        if (userScrollSettlePending && effectiveTargetIndex == lastHandledTargetIndex) {
+            return@LaunchedEffect
         }
 
         val currentPage = pagerState.currentPage
@@ -161,6 +172,7 @@ fun AlbumCarouselSection(
                 ownScrollsInFlight--
             }
         }
+        lastHandledTargetIndex = effectiveTargetIndex
         lastSettledSongId = currentSong?.id
     }
 
@@ -243,6 +255,27 @@ private fun resolveCurrentQueueIndex(
         ?: queue.indexOf(currentSong)
             .takeIf { it >= 0 }
         ?: 0
+}
+
+internal fun shouldSnapForQueueShift(
+    isUserDragging: Boolean,
+    isScrollInProgress: Boolean,
+    userScrollSettlePending: Boolean,
+    currentSongId: String?,
+    lastSettledSongId: String?,
+    requestedTargetIndex: Int?,
+    currentPage: Int,
+    effectiveTargetIndex: Int,
+    lastHandledTargetIndex: Int
+): Boolean {
+    return !isUserDragging &&
+        !isScrollInProgress &&
+        !userScrollSettlePending &&
+        currentSongId != null &&
+        currentSongId == lastSettledSongId &&
+        requestedTargetIndex == null &&
+        effectiveTargetIndex != lastHandledTargetIndex &&
+        currentPage != effectiveTargetIndex
 }
 
 private fun buildQueueOccurrenceKeys(queue: ImmutableList<Song>): List<String> {

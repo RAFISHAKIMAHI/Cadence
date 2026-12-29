@@ -1494,6 +1494,14 @@ fun SettingsCategoryScreen(
                                     leadingIcon = { Icon(Icons.Rounded.GridView, null, tint = MaterialTheme.colorScheme.primary) },
                                     modifier = Modifier.settingHighlight("item_developer_tablet_interface_style", highlightKey)
                                 )
+                                SwitchSettingItem(
+                                    title = stringResource(R.string.setcat_tablet_overlay_sidebar_shadow_title),
+                                    subtitle = stringResource(R.string.setcat_tablet_overlay_sidebar_shadow_subtitle),
+                                    checked = uiState.tabletOverlaySidebarShadow,
+                                    onCheckedChange = settingsViewModel::setTabletOverlaySidebarShadow,
+                                    leadingIcon = { Icon(Icons.Rounded.Menu, null, tint = MaterialTheme.colorScheme.secondary) },
+                                    modifier = Modifier.settingHighlight("item_developer_tablet_overlay_sidebar_shadow", highlightKey)
+                                )
                             }
 
                             SettingsSubsection(title = stringResource(R.string.setcat_developer_player_layout_section)) {

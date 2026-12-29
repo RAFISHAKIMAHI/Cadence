@@ -932,6 +932,8 @@ class MainActivity : ComponentActivity() {
             .collectAsStateWithLifecycle(
                 initialValue = com.lostf1sh.pixelplayeross.data.preferences.DEFAULT_TABLET_PLAYER_WIDTH_PERCENT
             )
+        val tabletOverlaySidebarShadow by userPreferencesRepository.tabletOverlaySidebarShadowFlow
+            .collectAsStateWithLifecycle(initialValue = false)
         val isTabletRedesignedEligible =
             com.lostf1sh.pixelplayeross.presentation.utils.rememberIsTabletRedesignedEligible()
         val useRedesignedTablet = isTabletRedesignedEligible &&
@@ -1321,7 +1323,8 @@ class MainActivity : ComponentActivity() {
                         enabledShortcuts = sidebarShortcuts,
                         currentRoute = currentRoute,
                         onDismiss = { isTabletSidebarOverlayOpen = false },
-                        onSearchIconDoubleTap = onSearchIconDoubleTap
+                        onSearchIconDoubleTap = onSearchIconDoubleTap,
+                        showShadow = tabletOverlaySidebarShadow
                     )
 
                     com.lostf1sh.pixelplayeross.presentation.components.TabletResponsivePlayerHost(

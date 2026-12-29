@@ -87,6 +87,7 @@ data class SettingsUiState(
     val homeHeaderSpacingDp: Int = com.lostf1sh.pixelplayeross.data.preferences.DEFAULT_HOME_HEADER_SPACING_DP,
     val tabletInterfaceStyle: String = com.lostf1sh.pixelplayeross.data.preferences.TabletInterfaceStyle.REDESIGNED,
     val tabletPlayerWidthPercent: Int = com.lostf1sh.pixelplayeross.data.preferences.DEFAULT_TABLET_PLAYER_WIDTH_PERCENT,
+    val tabletOverlaySidebarShadow: Boolean = false,
     val sidebarShortcuts: Set<String> = com.lostf1sh.pixelplayeross.data.preferences.SidebarShortcutKeys.DEFAULT,
     val appIconVariant: com.lostf1sh.pixelplayeross.data.preferences.AppIconVariant =
         com.lostf1sh.pixelplayeross.data.preferences.AppIconVariant.DEFAULT,
@@ -322,6 +323,12 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             userPreferencesRepository.tabletPlayerWidthPercentFlow.collect { percent ->
                 _uiState.update { it.copy(tabletPlayerWidthPercent = percent) }
+            }
+        }
+
+        viewModelScope.launch {
+            userPreferencesRepository.tabletOverlaySidebarShadowFlow.collect { enabled ->
+                _uiState.update { it.copy(tabletOverlaySidebarShadow = enabled) }
             }
         }
 
@@ -1154,6 +1161,10 @@ class SettingsViewModel @Inject constructor(
 
     fun setTabletPlayerWidthPercent(percent: Int) {
         viewModelScope.launch { userPreferencesRepository.setTabletPlayerWidthPercent(percent) }
+    }
+
+    fun setTabletOverlaySidebarShadow(enabled: Boolean) {
+        viewModelScope.launch { userPreferencesRepository.setTabletOverlaySidebarShadow(enabled) }
     }
     /**
      * Triggers a test crash to verify the crash handler is working correctly.

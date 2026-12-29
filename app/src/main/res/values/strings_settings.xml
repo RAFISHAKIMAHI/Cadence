@@ -380,4 +380,6 @@
     <string name="setcat_developer_player_layout_section">Player Layout</string>
     <string name="setcat_tablet_player_width_title">Expanded player width</string>
     <string name="setcat_tablet_player_width_subtitle">Adjust the width proportion of the right-side expanded player panel on tablets</string>
+    <string name="setcat_tablet_overlay_sidebar_shadow_title">Overlay sidebar shadow</string>
+    <string name="setcat_tablet_overlay_sidebar_shadow_subtitle">Add a drop shadow when the tablet navigation sidebar opens as an overlay</string>
 </resources>

@@ -15,7 +15,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -25,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
@@ -279,6 +282,171 @@ fun EqualizerScreen(
         (defaultPresets + EqualizerPreset.custom(List(10) { 0 })).toImmutableList()
     }
     val volume by equalizerViewModel.systemVolume.collectAsStateWithLifecycle()
+
+    if (isWideAdaptive && !isCompactLandscape) {
+        val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.surface)
+                .graphicsLayer {
+                    alpha = contentAlpha
+                    translationY = contentOffset.toPx()
+                }
+        ) {
+            val tabletAvailableWidth = maxWidth
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    top = statusBarHeight + 12.dp,
+                    bottom = MiniPlayerHeight + navBarBottom + 28.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                item(key = "tablet_eq_header") {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        FilledIconButton(
+                            onClick = { navController.popBackStack() },
+                            colors = IconButtonDefaults.filledIconButtonColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                contentColor = MaterialTheme.colorScheme.onSurface
+                            ),
+                            modifier = Modifier.size(42.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = stringResource(R.string.auth_cd_back)
+                            )
+                        }
+
+                        Text(
+                            text = stringResource(R.string.settings_category_equalizer_title),
+                            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+
+                        FilledIconButton(
+                            onClick = { equalizerViewModel.cycleViewMode() },
+                            colors = IconButtonDefaults.filledIconButtonColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                                contentColor = MaterialTheme.colorScheme.onSurface
+                            ),
+                            modifier = Modifier.size(42.dp)
+                        ) {
+                            Icon(
+                                imageVector = when (uiState.viewMode) {
+                                    EqualizerViewMode.SLIDERS -> Icons.Rounded.GraphicEq
+                                    EqualizerViewMode.GRAPH -> Icons.AutoMirrored.Rounded.ShowChart
+                                    EqualizerViewMode.HYBRID -> Icons.AutoMirrored.Rounded.ViewQuilt
+                                },
+                                contentDescription = stringResource(R.string.presentation_batch_d_eq_change_view_mode_cd)
+                            )
+                        }
+
+                        val isEnabled = uiState.isEnabled
+                        val powerButtonCorner by animateIntAsState(
+                            targetValue = if (isEnabled) 50 else 12,
+                            label = "PowerButtonShapeTablet"
+                        )
+                        FilledIconToggleButton(
+                            checked = isEnabled,
+                            onCheckedChange = { equalizerViewModel.toggleEqualizer() },
+                            shape = RoundedCornerShape(powerButtonCorner),
+                            colors = IconButtonDefaults.filledIconToggleButtonColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                                contentColor = MaterialTheme.colorScheme.onSurface,
+                                checkedContainerColor = MaterialTheme.colorScheme.primary,
+                                checkedContentColor = MaterialTheme.colorScheme.onPrimary
+                            ),
+                            modifier = Modifier.size(42.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.PowerSettingsNew,
+                                contentDescription = if (isEnabled) {
+                                    stringResource(R.string.presentation_batch_d_eq_disable_cd)
+                                } else {
+                                    stringResource(R.string.presentation_batch_d_eq_enable_cd)
+                                }
+                            )
+                        }
+                    }
+                }
+
+                item(key = "tablet_preset_tabs") {
+                    PresetTabsRow(
+                        presets = visiblePresets,
+                        selectedPreset = uiState.currentPreset,
+                        onPresetSelected = { equalizerViewModel.selectPreset(it) },
+                        onEditClick = { showReorderSheet = true }
+                    )
+                }
+
+                item(key = "tablet_band_sliders") {
+                    BandSlidersSection(
+                        bandLevels = uiState.bandLevels,
+                        isEnabled = uiState.isEnabled,
+                        currentPreset = uiState.currentPreset,
+                        editingPresetName = uiState.editingPresetName,
+                        onEnableEqualizer = { equalizerViewModel.setEnabled(true) },
+                        onBandLevelChanged = { bandId, level ->
+                            equalizerViewModel.setBandLevel(bandId, level)
+                        },
+                        viewMode = uiState.viewMode,
+                        onSaveClick = { showSaveDialog = true },
+                        onUpdateClick = {
+                            uiState.editingPresetName?.let { equalizerViewModel.updateCustomPresetBands(it) }
+                        },
+                        onPresetsListClick = { showCustomPresetsSheet = true },
+                        onUnpinClick = { }
+                    )
+                }
+
+                item(key = "tablet_effect_controls") {
+                    TabletEffectControlsSection(
+                        availableWidth = tabletAvailableWidth,
+                        bassBoostEnabled = uiState.bassBoostEnabled,
+                        bassBoostStrength = uiState.bassBoostStrength,
+                        virtualizerEnabled = uiState.virtualizerEnabled,
+                        virtualizerStrength = uiState.virtualizerStrength,
+                        loudnessEnabled = uiState.loudnessEnhancerEnabled,
+                        loudnessStrength = uiState.loudnessEnhancerStrength,
+                        isBassBoostSupported = uiState.isBassBoostSupported,
+                        isVirtualizerSupported = uiState.isVirtualizerSupported,
+                        isLoudnessEnhancerSupported = uiState.isLoudnessEnhancerSupported,
+                        isBassBoostDismissed = uiState.isBassBoostDismissed,
+                        isVirtualizerDismissed = uiState.isVirtualizerDismissed,
+                        isLoudnessDismissed = uiState.isLoudnessDismissed,
+                        onBassBoostEnabledChange = { equalizerViewModel.setBassBoostEnabled(it) },
+                        onBassBoostStrengthChange = { equalizerViewModel.setBassBoostStrength(it.roundToInt()) },
+                        onVirtualizerEnabledChange = { equalizerViewModel.setVirtualizerEnabled(it) },
+                        onVirtualizerStrengthChange = { equalizerViewModel.setVirtualizerStrength(it.roundToInt()) },
+                        onLoudnessEnabledChange = { equalizerViewModel.setLoudnessEnhancerEnabled(it) },
+                        onLoudnessStrengthChange = { equalizerViewModel.setLoudnessEnhancerStrength(it.roundToInt()) },
+                        onDismissBassBoost = { equalizerViewModel.setBassBoostDismissed(true) },
+                        onDismissVirtualizer = { equalizerViewModel.setVirtualizerDismissed(true) },
+                        onDismissLoudness = { equalizerViewModel.setLoudnessDismissed(true) }
+                    )
+                }
+
+                item(key = "tablet_volume_control") {
+                    VolumeControlCard(
+                        volume = volume,
+                        onVolumeChange = { equalizerViewModel.setSystemVolume(it) }
+                    )
+                }
+            }
+        }
+        return
+    }
 
     if (isWideAdaptive) {
         val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -860,50 +1028,73 @@ private fun BandSlidersSection(
                     )
                 }
                 EqualizerViewMode.SLIDERS -> {
-                    val pagerState = rememberPagerState(pageCount = { 2 })
-
-                    HorizontalPager(
-                        state = pagerState,
-                        modifier = Modifier.fillMaxWidth()
-                    ) { page ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(270.dp),
-                            horizontalArrangement = Arrangement.SpaceEvenly
-                        ) {
-                            val start = page * 5
-                            val end = minOf(start + 5, bandLevels.size)
-
-                            for (index in start until end) {
-                                val level = bandLevels.getOrElse(index) { 0 }
-                                VerticalBandSlider(
-                                    frequency = frequencies.getOrElse(index) { "${index * 1000}Hz" },
-                                    level = level,
-                                    isEnabled = isEnabled,
-                                    onLevelChanged = { newLevel -> onBandLevelChanged(index, newLevel) }
-                                )
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        repeat(pagerState.pageCount) { iteration ->
-                             val color = if (pagerState.currentPage == iteration) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest
-                            Box(
+                    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                        if (maxWidth >= 600.dp) {
+                            Row(
                                 modifier = Modifier
-                                    .padding(4.dp)
-                                    .clip(CircleShape)
-                                    .background(color)
-                                    .size(if (pagerState.currentPage == iteration) 10.dp else 8.dp)
-                            )
+                                    .fillMaxWidth()
+                                    .height(270.dp)
+                                    .padding(horizontal = 8.dp),
+                                horizontalArrangement = Arrangement.SpaceEvenly
+                            ) {
+                                for (index in 0 until bandLevels.size) {
+                                    val level = bandLevels.getOrElse(index) { 0 }
+                                    VerticalBandSlider(
+                                        frequency = frequencies.getOrElse(index) { "${index * 1000}Hz" },
+                                        level = level,
+                                        isEnabled = isEnabled,
+                                        onLevelChanged = { newLevel -> onBandLevelChanged(index, newLevel) }
+                                    )
+                                }
+                            }
+                        } else {
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                val pagerState = rememberPagerState(pageCount = { 2 })
+
+                                HorizontalPager(
+                                    state = pagerState,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) { page ->
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(270.dp),
+                                        horizontalArrangement = Arrangement.SpaceEvenly
+                                    ) {
+                                        val start = page * 5
+                                        val end = minOf(start + 5, bandLevels.size)
+
+                                        for (index in start until end) {
+                                            val level = bandLevels.getOrElse(index) { 0 }
+                                            VerticalBandSlider(
+                                                frequency = frequencies.getOrElse(index) { "${index * 1000}Hz" },
+                                                level = level,
+                                                isEnabled = isEnabled,
+                                                onLevelChanged = { newLevel -> onBandLevelChanged(index, newLevel) }
+                                            )
+                                        }
+                                    }
+                                }
+
+                                Spacer(modifier = Modifier.height(16.dp))
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.Center,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    repeat(pagerState.pageCount) { iteration ->
+                                        val color = if (pagerState.currentPage == iteration) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest
+                                        Box(
+                                            modifier = Modifier
+                                                .padding(4.dp)
+                                                .clip(CircleShape)
+                                                .background(color)
+                                                .size(if (pagerState.currentPage == iteration) 10.dp else 8.dp)
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -1318,6 +1509,150 @@ private fun CustomVerticalSlider(
 }
 
 @Composable
+private fun TabletEffectControlsSection(
+    availableWidth: androidx.compose.ui.unit.Dp,
+    bassBoostEnabled: Boolean,
+    bassBoostStrength: Float,
+    virtualizerEnabled: Boolean,
+    virtualizerStrength: Float,
+    loudnessEnabled: Boolean,
+    loudnessStrength: Float,
+    isBassBoostSupported: Boolean,
+    isVirtualizerSupported: Boolean,
+    isLoudnessEnhancerSupported: Boolean,
+    isBassBoostDismissed: Boolean = false,
+    isVirtualizerDismissed: Boolean = false,
+    isLoudnessDismissed: Boolean = false,
+    onBassBoostEnabledChange: (Boolean) -> Unit,
+    onBassBoostStrengthChange: (Float) -> Unit,
+    onVirtualizerEnabledChange: (Boolean) -> Unit,
+    onVirtualizerStrengthChange: (Float) -> Unit,
+    onLoudnessEnabledChange: (Boolean) -> Unit,
+    onLoudnessStrengthChange: (Float) -> Unit,
+    onDismissBassBoost: () -> Unit,
+    onDismissVirtualizer: () -> Unit,
+    onDismissLoudness: () -> Unit
+) {
+    val bassBoostTitle = stringResource(R.string.presentation_batch_d_eq_bass_boost)
+    val virtualizerTitle = stringResource(R.string.presentation_batch_d_eq_virtualizer)
+    val loudnessTitle = stringResource(R.string.presentation_batch_d_eq_loudness)
+
+    val visibleEffects = buildList<@Composable (Modifier) -> Unit> {
+        if (isBassBoostSupported) {
+            add { cardModifier ->
+                EffectCard(
+                    title = bassBoostTitle,
+                    value = bassBoostStrength,
+                    valueRange = 0f..1000f,
+                    isEnabled = bassBoostEnabled,
+                    onValueChange = onBassBoostStrengthChange,
+                    onEnabledChange = onBassBoostEnabledChange,
+                    isLarge = true,
+                    modifier = cardModifier
+                )
+            }
+        } else if (!isBassBoostDismissed) {
+            add { cardModifier ->
+                UnsupportedEffectCard(
+                    title = bassBoostTitle,
+                    onDismiss = onDismissBassBoost,
+                    isLarge = true,
+                    modifier = cardModifier
+                )
+            }
+        }
+
+        if (isVirtualizerSupported) {
+            add { cardModifier ->
+                EffectCard(
+                    title = virtualizerTitle,
+                    value = virtualizerStrength,
+                    valueRange = 0f..1000f,
+                    isEnabled = virtualizerEnabled,
+                    onValueChange = onVirtualizerStrengthChange,
+                    onEnabledChange = onVirtualizerEnabledChange,
+                    isLarge = true,
+                    modifier = cardModifier
+                )
+            }
+        } else if (!isVirtualizerDismissed) {
+            add { cardModifier ->
+                UnsupportedEffectCard(
+                    title = virtualizerTitle,
+                    onDismiss = onDismissVirtualizer,
+                    isLarge = true,
+                    modifier = cardModifier
+                )
+            }
+        }
+
+        if (isLoudnessEnhancerSupported) {
+            add { cardModifier ->
+                EffectCard(
+                    title = loudnessTitle,
+                    value = loudnessStrength,
+                    valueRange = 0f..1000f,
+                    isEnabled = loudnessEnabled,
+                    onValueChange = onLoudnessStrengthChange,
+                    onEnabledChange = onLoudnessEnabledChange,
+                    isLarge = true,
+                    modifier = cardModifier
+                )
+            }
+        } else if (!isLoudnessDismissed) {
+            add { cardModifier ->
+                UnsupportedEffectCard(
+                    title = loudnessTitle,
+                    onDismiss = onDismissLoudness,
+                    isLarge = true,
+                    modifier = cardModifier
+                )
+            }
+        }
+    }
+
+    if (visibleEffects.isEmpty()) return
+
+    val useSingleRow = availableWidth >= 560.dp
+    if (useSingleRow) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Max)
+                .padding(horizontal = 16.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            visibleEffects.forEach { card ->
+                card(Modifier.weight(1f).fillMaxHeight())
+            }
+        }
+    } else {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            visibleEffects.chunked(2).forEach { rowCards ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Max),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    rowCards.forEach { card ->
+                        card(Modifier.weight(1f).fillMaxHeight())
+                    }
+                    if (rowCards.size == 1) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun EffectControlsSection(
     bassBoostEnabled: Boolean,
     bassBoostStrength: Float,
@@ -1345,7 +1680,7 @@ private fun EffectControlsSection(
         modifier = Modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
-            .height(androidx.compose.foundation.layout.IntrinsicSize.Max)
+            .height(IntrinsicSize.Max)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -1406,30 +1741,38 @@ private fun EffectCard(
     valueRange: ClosedFloatingPointRange<Float>,
     isEnabled: Boolean,
     onValueChange: (Float) -> Unit,
-    onEnabledChange: (Boolean) -> Unit
+    onEnabledChange: (Boolean) -> Unit,
+    isLarge: Boolean = false,
+    modifier: Modifier = Modifier.width(150.dp).fillMaxHeight()
 ) {
+    val arcBoxWidth = if (isLarge) 168.dp else 150.dp
+    val arcBoxHeight = if (isLarge) 128.dp else 110.dp
+    val arcSize = if (isLarge) 168.dp else 150.dp
+
     Card(
-        modifier = Modifier.width(150.dp).fillMaxHeight(),
+        modifier = modifier.then(if (isLarge) Modifier.heightIn(min = 216.dp) else Modifier),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ),
         shape = RoundedCornerShape(24.dp)
     ) {
         Column(
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = if (isLarge) 16.dp else 12.dp, vertical = if (isLarge) 16.dp else 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            verticalArrangement = Arrangement.spacedBy(if (isLarge) 6.dp else 4.dp)
         ) {
 
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .width(150.dp)
-                    .height(110.dp) 
+                    .width(arcBoxWidth)
+                    .height(arcBoxHeight)
             ) {
                 Box(
                     modifier = Modifier
-                        .requiredSize(150.dp)
+                        .requiredSize(arcSize)
                         .offset(y = (5).dp),
                     contentAlignment = Alignment.Center
                 ) {
@@ -1447,7 +1790,7 @@ private fun EffectCard(
                     val percentage = ((value - valueRange.start) / (valueRange.endInclusive - valueRange.start) * 100).toInt()
                     Text(
                         text = stringResource(R.string.ui_format_percent_d, percentage),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = if (isLarge) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium,
                         color = if (isEnabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -1456,12 +1799,12 @@ private fun EffectCard(
             Switch(
                 checked = isEnabled,
                 onCheckedChange = onEnabledChange,
-                modifier = Modifier.scale(0.8f) 
+                modifier = Modifier.scale(if (isLarge) 0.92f else 0.8f)
             )
             
             Text(
                 text = title,
-                style = MaterialTheme.typography.labelLarge,
+                style = if (isLarge) MaterialTheme.typography.titleSmall else MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1
             )
@@ -1472,10 +1815,12 @@ private fun EffectCard(
 @Composable
 private fun UnsupportedEffectCard(
     title: String,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    isLarge: Boolean = false,
+    modifier: Modifier = Modifier.width(150.dp).fillMaxHeight()
 ) {
      Card(
-        modifier = Modifier.width(150.dp).fillMaxHeight(),
+        modifier = modifier.then(if (isLarge) Modifier.heightIn(min = 216.dp) else Modifier),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.3f)
         ),
