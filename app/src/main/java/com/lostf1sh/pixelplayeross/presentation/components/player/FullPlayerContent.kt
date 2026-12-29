@@ -255,7 +255,9 @@ fun FullPlayerContent(
     onFavoriteToggle: () -> Unit,
     onSongInfoClick: (Song) -> Unit = {},
     layoutMode: FullPlayerLayoutMode = FullPlayerLayoutMode.AUTO,
-    onToggleFullScreen: (() -> Unit)? = null
+    onToggleFullScreen: (() -> Unit)? = null,
+    isSidePanelRetracted: Boolean = false,
+    controlsReferenceWidth: Dp? = null
 ) {
     var retainedSong by remember { mutableStateOf(currentSong) }
     LaunchedEffect(currentSong?.id) {
@@ -641,7 +643,8 @@ fun FullPlayerContent(
             onShuffleToggle = onShuffleToggle,
             onRepeatToggle = onRepeatToggle,
             onFavoriteToggle = onFavoriteToggle,
-            compactMode = false
+            compactMode = false,
+            controlsReferenceWidth = controlsReferenceWidth
         )
     }
 
@@ -1409,7 +1412,9 @@ fun FullPlayerContent(
                     songMetadataSection = portraitSongMetadataSection,
                     playerProgressSection = playerProgressSection,
                     controlsSection = controlsSection,
-                    isSidePanel = isPortraitPanel
+                    isSidePanel = isPortraitPanel,
+                    isSidePanelRetracted = isSidePanelRetracted,
+                    controlsReferenceWidth = controlsReferenceWidth
                 )
             }
         }
@@ -1629,7 +1634,8 @@ private fun FullPlayerControlsSection(
     onShuffleToggle: () -> Unit,
     onRepeatToggle: () -> Unit,
     onFavoriteToggle: () -> Unit,
-    compactMode: Boolean = false
+    compactMode: Boolean = false,
+    controlsReferenceWidth: Dp? = null
 ) {
     val stableControlAnimationSpec = remember {
         spring<Float>(dampingRatio = 0.72f, stiffness = 400f)
@@ -1644,6 +1650,10 @@ private fun FullPlayerControlsSection(
         // buttons NEVER stretch horizontally on wide tablets/landscape and NEVER squish on compact widths.
         val scale = if (compactMode) {
             (maxWidth / 340.dp).coerceIn(0.72f, 0.90f)
+        } else if (controlsReferenceWidth != null) {
+            val desiredScale = (controlsReferenceWidth / 340.dp).coerceIn(0.78f, 1.48f)
+            val fitScale = (maxWidth / 316.dp).coerceAtLeast(0.70f)
+            minOf(desiredScale, fitScale)
         } else {
             (maxWidth / 340.dp).coerceIn(0.78f, 1.48f)
         }
@@ -1910,7 +1920,9 @@ private fun FullPlayerPortraitContent(
     songMetadataSection: @Composable () -> Unit,
     playerProgressSection: @Composable () -> Unit,
     controlsSection: @Composable () -> Unit,
-    isSidePanel: Boolean = false
+    isSidePanel: Boolean = false,
+    isSidePanelRetracted: Boolean = false,
+    controlsReferenceWidth: Dp? = null
 ) {
     if (isSidePanel) {
         BoxWithConstraints(
@@ -1918,9 +1930,18 @@ private fun FullPlayerPortraitContent(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            val scale = ((maxWidth - 48.dp) / 340.dp).coerceIn(0.75f, 1.25f)
-            val sectionGap = (18.dp * scale).coerceIn(14.dp, 24.dp)
-            val coverMaxHeight = if (maxHeight < 620.dp) (maxHeight * 0.44f).coerceAtLeast(160.dp) else Dp.Unspecified
+            val referenceWidth = controlsReferenceWidth ?: maxWidth
+            val scale = ((referenceWidth - 48.dp) / 340.dp).coerceIn(0.75f, 1.25f)
+            val sectionGap = if (isSidePanelRetracted) 12.dp else (16.dp * scale).coerceIn(12.dp, 22.dp)
+            val horizontalPadding = if (isSidePanelRetracted) 12.dp else 24.dp
+            val widthArtCap = (maxWidth - 48.dp).coerceAtLeast(120.dp)
+            val coverMaxHeight = if (isSidePanelRetracted) {
+                val heightBudget = (maxHeight - 280.dp).coerceAtLeast(120.dp)
+                minOf(minOf(widthArtCap, 164.dp), heightBudget)
+            } else {
+                val heightBudget = (maxHeight - 296.dp).coerceAtLeast(140.dp)
+                minOf(widthArtCap, heightBudget)
+            }
             val scrollState = rememberScrollState()
 
             Column(
@@ -1930,16 +1951,12 @@ private fun FullPlayerPortraitContent(
                         state = scrollState,
                         enabled = scrollState.maxValue > 0
                     )
-                    .padding(horizontal = 24.dp, vertical = 12.dp),
+                    .padding(horizontal = horizontalPadding, vertical = 10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(sectionGap, Alignment.CenterVertically)
             ) {
                 albumCoverSection(
-                    if (coverMaxHeight != Dp.Unspecified) {
-                        Modifier.heightIn(max = coverMaxHeight)
-                    } else {
-                        Modifier
-                    }
+                    Modifier.heightIn(max = coverMaxHeight)
                 )
 
                 Column(

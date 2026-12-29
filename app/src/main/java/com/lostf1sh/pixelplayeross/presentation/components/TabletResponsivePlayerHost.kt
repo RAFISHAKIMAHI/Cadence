@@ -6,11 +6,18 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.OptIn
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.MutatorMutex
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -22,8 +29,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -34,9 +43,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -47,6 +60,9 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -58,13 +74,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavHostController
+import com.lostf1sh.pixelplayeross.data.preferences.TabletSideQueuePlacement
+import com.lostf1sh.pixelplayeross.presentation.components.player.EmbeddedQueuePane
 import com.lostf1sh.pixelplayeross.presentation.components.player.FullPlayerContent
 import com.lostf1sh.pixelplayeross.presentation.components.player.FullPlayerLayoutMode
 import com.lostf1sh.pixelplayeross.presentation.components.scoped.PlayerAlbumNavigationEffect
 import com.lostf1sh.pixelplayeross.presentation.components.scoped.PlayerArtistNavigationEffect
 import com.lostf1sh.pixelplayeross.presentation.components.scoped.QueueSheetRuntimeEffects
 import com.lostf1sh.pixelplayeross.presentation.components.scoped.SheetMotionController
-import com.lostf1sh.pixelplayeross.presentation.components.scoped.computeShouldRenderQueueHost
 import com.lostf1sh.pixelplayeross.presentation.components.scoped.rememberQueueSheetState
 import com.lostf1sh.pixelplayeross.presentation.components.scoped.rememberSheetActionHandlers
 import com.lostf1sh.pixelplayeross.presentation.components.scoped.rememberSheetModalOverlayController
@@ -83,6 +100,32 @@ enum class TabletPlayerMode {
     MINI,
     SIDE_PANEL,
     FULL_SCREEN
+}
+
+internal fun computeTabletSidePanelWidthDp(
+    containerWidthDp: Float,
+    panelHeightDp: Float,
+    autoWidth: Boolean,
+    manualWidthPercent: Int,
+    isRetracted: Boolean
+): Float {
+    val maxCap = (containerWidthDp * 0.48f).coerceAtLeast(268f)
+    val baseWidth = if (autoWidth) {
+        val upper = minOf(440f, maxCap)
+        val lower = minOf(320f, upper)
+        (panelHeightDp * 0.50f).coerceIn(lower, upper)
+    } else {
+        val upper = minOf(540f, maxCap)
+        val lower = minOf(300f, upper)
+        (containerWidthDp * (manualWidthPercent / 100f)).coerceIn(lower, upper)
+    }
+    return if (isRetracted) {
+        val upper = minOf(332f, baseWidth)
+        val lower = minOf(280f, upper)
+        (baseWidth * 0.82f).coerceIn(lower, upper)
+    } else {
+        baseWidth
+    }
 }
 
 /**
@@ -107,6 +150,10 @@ fun TabletResponsivePlayerHost(
     containerHeight: Dp,
     sidebarOccupiedWidth: Dp,
     targetSidePanelWidth: Dp,
+    unretractedSidePanelWidth: Dp = targetSidePanelWidth,
+    isSidePanelRetracted: Boolean = false,
+    onToggleSidePanelRetracted: () -> Unit = {},
+    sideQueuePlacement: String = TabletSideQueuePlacement.INSIDE_PANEL,
     sidePanelPushesContent: Boolean,
     playerMode: TabletPlayerMode,
     onPlayerModeChange: (TabletPlayerMode) -> Unit,
@@ -333,11 +380,19 @@ fun TabletResponsivePlayerHost(
         }
     )
 
-    LaunchedEffect(queueSheetState.showQueueSheet) {
-        playerViewModel.updateQueueSheetVisibility(queueSheetState.showQueueSheet)
+    var isSidePanelQueueOpen by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(playerMode, hasSong) {
+        if (!hasSong || playerMode != TabletPlayerMode.SIDE_PANEL) {
+            isSidePanelQueueOpen = false
+        }
+    }
+
+    LaunchedEffect(queueSheetState.showQueueSheet, isSidePanelQueueOpen) {
+        playerViewModel.updateQueueSheetVisibility(queueSheetState.showQueueSheet || isSidePanelQueueOpen)
     }
     val isHandlingBack = hasSong && (
-        queueSheetState.showQueueSheet ||
+        isSidePanelQueueOpen ||
+            queueSheetState.showQueueSheet ||
             playerMode == TabletPlayerMode.FULL_SCREEN ||
             (!sidePanelPushesContent && playerMode == TabletPlayerMode.SIDE_PANEL)
         )
@@ -351,14 +406,18 @@ fun TabletResponsivePlayerHost(
         }
     }
 
-    BackHandler(enabled = queueSheetState.showQueueSheet) {
+    BackHandler(enabled = isSidePanelQueueOpen) {
+        isSidePanelQueueOpen = false
+    }
+    BackHandler(enabled = !isSidePanelQueueOpen && queueSheetState.showQueueSheet) {
         scope.launch { queueSheetState.queueSheetController.animateTo(false) }
     }
-    BackHandler(enabled = !queueSheetState.showQueueSheet && playerMode == TabletPlayerMode.FULL_SCREEN) {
+    BackHandler(enabled = !isSidePanelQueueOpen && !queueSheetState.showQueueSheet && playerMode == TabletPlayerMode.FULL_SCREEN) {
         onPlayerModeChange(TabletPlayerMode.SIDE_PANEL)
     }
     BackHandler(
-        enabled = !queueSheetState.showQueueSheet &&
+        enabled = !isSidePanelQueueOpen &&
+            !queueSheetState.showQueueSheet &&
             !sidePanelPushesContent &&
             playerMode == TabletPlayerMode.SIDE_PANEL
     ) {
@@ -547,13 +606,36 @@ fun TabletResponsivePlayerHost(
                             onNext = onNext,
                             onPrevious = onPrevious,
                             onCollapse = {
+                                isSidePanelQueueOpen = false
                                 onPlayerModeChange(TabletPlayerMode.MINI)
                                 playerViewModel.collapsePlayerSheet()
                             },
-                            onShowQueueClicked = sheetActionHandlers.openQueueSheet,
-                            onQueueDragStart = sheetActionHandlers.beginQueueDrag,
-                            onQueueDrag = sheetActionHandlers.dragQueueBy,
-                            onQueueRelease = sheetActionHandlers.endQueueDrag,
+                            onShowQueueClicked = {
+                                if (playerMode == TabletPlayerMode.SIDE_PANEL) {
+                                    isSidePanelQueueOpen = !isSidePanelQueueOpen
+                                } else {
+                                    sheetActionHandlers.openQueueSheet()
+                                }
+                            },
+                            onQueueDragStart = {
+                                if (playerMode != TabletPlayerMode.SIDE_PANEL) {
+                                    sheetActionHandlers.beginQueueDrag()
+                                }
+                            },
+                            onQueueDrag = { delta ->
+                                if (playerMode != TabletPlayerMode.SIDE_PANEL) {
+                                    sheetActionHandlers.dragQueueBy(delta)
+                                }
+                            },
+                            onQueueRelease = { totalDrag, velocity ->
+                                if (playerMode == TabletPlayerMode.SIDE_PANEL) {
+                                    if (totalDrag < -72f || velocity < -600f) {
+                                        isSidePanelQueueOpen = true
+                                    }
+                                } else {
+                                    sheetActionHandlers.endQueueDrag(totalDrag, velocity)
+                                }
+                            },
                             onShuffleToggle = onShuffleToggle,
                             onRepeatToggle = onRepeatToggle,
                             onFavoriteToggle = onFavoriteToggle,
@@ -563,34 +645,175 @@ fun TabletResponsivePlayerHost(
                                 if (playerMode == TabletPlayerMode.FULL_SCREEN) {
                                     onPlayerModeChange(TabletPlayerMode.SIDE_PANEL)
                                 } else {
+                                    isSidePanelQueueOpen = false
                                     if (queueSheetState.showQueueSheet) {
                                         scope.launch { queueSheetState.queueSheetController.animateTo(false) }
                                     }
                                     onPlayerModeChange(TabletPlayerMode.FULL_SCREEN)
                                 }
-                            }
+                            },
+                            isSidePanelRetracted = isSidePanelRetracted && effectiveLayoutMode == FullPlayerLayoutMode.PORTRAIT_PANEL,
+                            controlsReferenceWidth = (unretractedSidePanelWidth - 48.dp).coerceAtLeast(240.dp)
                         )
+                    }
+                }
+            }
+
+            // Touchable left-edge pill handle to retract/expand the tablet side player
+            if (playerMode == TabletPlayerMode.SIDE_PANEL && morph > 0.85f && fs < 0.05f && !isSidePanelQueueOpen) {
+                val handleDescription = if (isSidePanelRetracted) "Expand side player" else "Retract side player"
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .width(24.dp)
+                        .height(76.dp)
+                        .zIndex(5f)
+                        .semantics { contentDescription = handleDescription }
+                        .clickable(
+                            role = Role.Button,
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = {
+                                hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onToggleSidePanelRetracted()
+                            }
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(4.dp)
+                            .height(44.dp)
+                            .clip(CircleShape)
+                            .background(albumColorScheme.onPrimaryContainer.copy(alpha = 0.42f))
+                    )
+                }
+            }
+
+            // Queue option A (default): slide up inside the right-side player panel
+            if (sideQueuePlacement == TabletSideQueuePlacement.INSIDE_PANEL) {
+                AnimatedVisibility(
+                    visible = isSidePanelQueueOpen && playerMode == TabletPlayerMode.SIDE_PANEL && morph > 0.5f && fs < 0.05f,
+                    enter = slideInVertically(
+                        initialOffsetY = { it },
+                        animationSpec = spring(dampingRatio = 0.86f, stiffness = 340f)
+                    ) + fadeIn(animationSpec = tween(180)),
+                    exit = slideOutVertically(
+                        targetOffsetY = { it },
+                        animationSpec = spring(dampingRatio = 0.90f, stiffness = 380f)
+                    ) + fadeOut(animationSpec = tween(140)),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .zIndex(6f)
+                ) {
+                    CompositionLocalProvider(LocalMaterialTheme provides albumColorScheme) {
+                        Surface(
+                            modifier = Modifier.fillMaxSize(),
+                            shape = RoundedCornerShape(currentCorner),
+                            color = albumColorScheme.surfaceContainerLowest
+                        ) {
+                            EmbeddedQueuePane(
+                                queue = currentPlaybackQueue,
+                                currentQueueSourceName = currentQueueSourceName,
+                                currentSongId = currentSongNonNull.id,
+                                currentMediaItemIndex = infrequentPlayerState.currentMediaItemIndex,
+                                isPlaying = infrequentPlayerState.isPlaying,
+                                onPlaySong = { song, index ->
+                                    playerViewModel.showAndPlaySong(
+                                        song = song,
+                                        contextSongs = currentPlaybackQueue,
+                                        queueName = currentQueueSourceName,
+                                        indexInQueue = index
+                                    )
+                                },
+                                onRemoveSong = { songId -> playerViewModel.removeSongFromQueue(songId) },
+                                onReorder = { from, to -> playerViewModel.reorderQueueItem(from, to) },
+                                onSongInfoClick = { song -> sheetActionHandlers.onSelectedSongForInfoChange(song) },
+                                onClose = { isSidePanelQueueOpen = false },
+                                isShuffleOn = infrequentPlayerState.isShuffleEnabled,
+                                repeatMode = infrequentPlayerState.repeatMode,
+                                onToggleShuffle = { playerViewModel.toggleShuffle() },
+                                onToggleRepeat = { playerViewModel.cycleRepeatMode() },
+                                playerViewModel = playerViewModel,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
                     }
                 }
             }
         }
     }
 
-    val shouldRenderQueueHost = computeShouldRenderQueueHost(
-        isKeyboardVisible = sheetOverlayState.internalIsKeyboardVisible,
-        isQueueShown = queueSheetState.showQueueSheet,
-        isSongInfoShown = sheetModalOverlayController.selectedSongForInfo != null
-    )
+    // Queue option B (Developer Option): dock cleanly in the left slot beside sidebar & player
+    if (sideQueuePlacement == TabletSideQueuePlacement.DOCKED_LEFT) {
+        val dockLeft = sidebarOccupiedWidth + 8.dp
+        val dockWidth = (panelLeft - dockLeft - 12.dp).coerceAtLeast(260.dp)
+        val dockLeftPx = with(density) { dockLeft.toPx().roundToInt() }
+        val dockTopPx = with(density) { panelTop.toPx().roundToInt() }
+        AnimatedVisibility(
+            visible = isSidePanelQueueOpen && playerMode == TabletPlayerMode.SIDE_PANEL && morph > 0.5f && fs < 0.05f,
+            enter = slideInHorizontally(
+                initialOffsetX = { it / 3 },
+                animationSpec = spring(dampingRatio = 0.86f, stiffness = 340f)
+            ) + fadeIn(animationSpec = tween(180)),
+            exit = slideOutHorizontally(
+                targetOffsetX = { it / 3 },
+                animationSpec = spring(dampingRatio = 0.90f, stiffness = 380f)
+            ) + fadeOut(animationSpec = tween(140)),
+            modifier = Modifier
+                .offset { IntOffset(dockLeftPx, dockTopPx) }
+                .width(dockWidth)
+                .height(panelHeight)
+                .zIndex(5f)
+        ) {
+            CompositionLocalProvider(LocalMaterialTheme provides albumColorScheme) {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    shape = RoundedCornerShape(panelCorner),
+                    color = albumColorScheme.surfaceContainerLowest,
+                    shadowElevation = 4.dp
+                ) {
+                    EmbeddedQueuePane(
+                        queue = currentPlaybackQueue,
+                        currentQueueSourceName = currentQueueSourceName,
+                        currentSongId = currentSongNonNull.id,
+                        currentMediaItemIndex = infrequentPlayerState.currentMediaItemIndex,
+                        isPlaying = infrequentPlayerState.isPlaying,
+                        onPlaySong = { song, index ->
+                            playerViewModel.showAndPlaySong(
+                                song = song,
+                                contextSongs = currentPlaybackQueue,
+                                queueName = currentQueueSourceName,
+                                indexInQueue = index
+                            )
+                        },
+                        onRemoveSong = { songId -> playerViewModel.removeSongFromQueue(songId) },
+                        onReorder = { from, to -> playerViewModel.reorderQueueItem(from, to) },
+                        onSongInfoClick = { song -> sheetActionHandlers.onSelectedSongForInfoChange(song) },
+                        onClose = { isSidePanelQueueOpen = false },
+                        isShuffleOn = infrequentPlayerState.isShuffleEnabled,
+                        repeatMode = infrequentPlayerState.repeatMode,
+                        onToggleShuffle = { playerViewModel.toggleShuffle() },
+                        onToggleRepeat = { playerViewModel.cycleRepeatMode() },
+                        playerViewModel = playerViewModel,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            }
+        }
+    }
+
+    val shouldRenderSongInfoHost = !sheetOverlayState.internalIsKeyboardVisible &&
+        sheetModalOverlayController.selectedSongForInfo != null
 
     UnifiedPlayerQueueAndSongInfoHost(
-        shouldRenderHost = shouldRenderQueueHost,
-        keepQueueSheetWarm = playerMode == TabletPlayerMode.SIDE_PANEL &&
-            !sheetOverlayState.internalIsKeyboardVisible,
-        isQueueTelemetryActive = queueSheetState.showQueueSheet,
+        shouldRenderHost = shouldRenderSongInfoHost,
+        keepQueueSheetWarm = false,
+        isQueueTelemetryActive = false,
         albumColorScheme = albumColorScheme,
         queueScrimAlphaProvider = sheetOverlayState.queueScrimAlphaProvider,
-        showQueueScrim = sheetOverlayState.showQueueScrim && playerMode != TabletPlayerMode.FULL_SCREEN,
-        showQueueSheet = queueSheetState.showQueueSheet && playerMode != TabletPlayerMode.FULL_SCREEN,
+        showQueueScrim = false,
+        showQueueSheet = false,
         queueHiddenOffsetPx = queueSheetState.queueHiddenOffsetPx,
         queueSheetOffset = queueSheetState.queueSheetOffset,
         queuePredictiveBackProgress = queuePredictiveBackProgress,

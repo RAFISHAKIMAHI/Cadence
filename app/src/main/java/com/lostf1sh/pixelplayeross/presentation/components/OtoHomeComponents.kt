@@ -6,6 +6,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,9 +22,11 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -107,7 +110,6 @@ import kotlinx.collections.immutable.ImmutableList
 
 private val OtoMixCardWidth = 190.dp
 private val OtoMixCardHeight = 250.dp
-private val OtoRecentSongTileWidth = 188.dp
 private val OtoAlbumCardSize = 158.dp
 private val OtoArtistAvatarSize = 144.dp
 private val OtoCompactArtSize = Size(240, 240)
@@ -521,6 +523,7 @@ fun OtoFeaturedMixesCarousel(
     onPinnedPlaylistClick: (com.lostf1sh.pixelplayeross.data.model.Playlist) -> Unit = {},
     onPinnedPlaylistLongClick: (com.lostf1sh.pixelplayeross.data.model.Playlist) -> Unit = {},
     cardWidth: Dp = OtoMixCardWidth,
+    archEffectEnabled: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val currentTime = remember { LocalTime.now() }
@@ -533,12 +536,18 @@ fun OtoFeaturedMixesCarousel(
         }
     }
 
-    LazyRow(
-        modifier = modifier
+    val rowModifier = if (archEffectEnabled) {
+        modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .clip(RoundedCornerShape(28.dp)),
-        contentPadding = PaddingValues(0.dp),
+            .clip(RoundedCornerShape(28.dp))
+    } else {
+        modifier.fillMaxWidth()
+    }
+
+    LazyRow(
+        modifier = rowModifier,
+        contentPadding = if (archEffectEnabled) PaddingValues(0.dp) else PaddingValues(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         if (hasDailyMix) {
@@ -1529,49 +1538,96 @@ fun OtoSectionHeader(
 }
 
 /**
- * 2-row horizontally scrollable grid of compact rounded song tiles matching
- * Horizontal shelf of recently added songs.
+ * Builds an arch clipping shape that rounds ONLY the upper artwork band and leaves
+ * the lower label band square (CornerRadius.Zero) so text below artwork is never clipped.
  */
 @Composable
-fun OtoRecentlyAddedSection(
+private fun rememberTopBandArchShape(
+    topBandHeight: Dp,
+    topCornerRadius: Dp
+): GenericShape {
+    val density = LocalDensity.current
+    return remember(density, topBandHeight, topCornerRadius) {
+        val topBandHeightPx = with(density) { topBandHeight.toPx() }
+        val topCornerPx = with(density) { topCornerRadius.toPx() }
+        GenericShape { size, _ ->
+            val clampedTopHeight = topBandHeightPx.coerceAtMost(size.height)
+            val effectiveRadius = topCornerPx.coerceAtMost(clampedTopHeight / 2f)
+            val topBand = Path().apply {
+                addRoundRect(
+                    RoundRect(
+                        rect = Rect(0f, 0f, size.width, clampedTopHeight),
+                        cornerRadius = CornerRadius(effectiveRadius, effectiveRadius)
+                    )
+                )
+            }
+            val labelTop = (clampedTopHeight - 2f).coerceAtLeast(0f)
+            if (size.height > labelTop + 1f) {
+                val labelBand = Path().apply {
+                    addRoundRect(
+                        RoundRect(
+                            rect = Rect(0f, labelTop, size.width, size.height),
+                            cornerRadius = CornerRadius.Zero
+                        )
+                    )
+                }
+                op(topBand, labelBand, PathOperation.Union)
+            } else {
+                addPath(topBand)
+            }
+        }
+    }
+}
+
+/**
+ * 2-row horizontally scrollable shelf of variable-width compact rounded song pills
+ * matching Oto Music's adaptive pill sizing.
+ */
+@Composable
+fun OtoVariableWidthSongShelfSection(
+    title: String,
     songs: ImmutableList<Song>,
     currentSongId: String?,
     onSongClick: (Song) -> Unit,
     onSongLongClick: (Song) -> Unit,
     onSeeAllClick: () -> Unit,
+    archEffectEnabled: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val visibleSongs = remember(songs) { songs.take(20) }
     if (visibleSongs.isEmpty()) return
 
-    val columns = remember(visibleSongs) { visibleSongs.chunked(2) }
+    val topRow = remember(visibleSongs) { visibleSongs.filterIndexed { idx, _ -> idx % 2 == 0 } }
+    val bottomRow = remember(visibleSongs) { visibleSongs.filterIndexed { idx, _ -> idx % 2 == 1 } }
+    val scrollState = rememberScrollState()
 
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         OtoSectionHeader(
-            title = stringResource(R.string.home_oto_recently_added_songs),
+            title = title,
             onActionClick = onSeeAllClick
         )
 
-        LazyRow(
-            modifier = Modifier
+        val viewportModifier = if (archEffectEnabled) {
+            Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
-                .clip(RoundedCornerShape(16.dp)),
-            contentPadding = PaddingValues(0.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            items(
-                items = columns,
-                key = { column -> column.joinToString(separator = "_") { it.id } },
-                contentType = { "oto_recent_song_column" }
-            ) { columnSongs ->
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    columnSongs.forEach { song ->
+                .clip(RoundedCornerShape(18.dp))
+        } else {
+            Modifier.fillMaxWidth()
+        }
+
+        Box(modifier = viewportModifier) {
+            Column(
+                modifier = Modifier
+                    .horizontalScroll(scrollState)
+                    .padding(horizontal = if (archEffectEnabled) 0.dp else 16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    topRow.forEach { song ->
                         OtoCompactSongTile(
                             song = song,
                             isCurrentSong = currentSongId == song.id,
@@ -1580,9 +1636,46 @@ fun OtoRecentlyAddedSection(
                         )
                     }
                 }
+                if (bottomRow.isNotEmpty()) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        bottomRow.forEach { song ->
+                            OtoCompactSongTile(
+                                song = song,
+                                isCurrentSong = currentSongId == song.id,
+                                onClick = { onSongClick(song) },
+                                onLongClick = { onSongLongClick(song) }
+                            )
+                        }
+                    }
+                }
             }
         }
     }
+}
+
+/**
+ * 2-row horizontally scrollable shelf of recently added songs.
+ */
+@Composable
+fun OtoRecentlyAddedSection(
+    songs: ImmutableList<Song>,
+    currentSongId: String?,
+    onSongClick: (Song) -> Unit,
+    onSongLongClick: (Song) -> Unit,
+    onSeeAllClick: () -> Unit,
+    archEffectEnabled: Boolean = false,
+    modifier: Modifier = Modifier
+) {
+    OtoVariableWidthSongShelfSection(
+        title = stringResource(R.string.home_oto_recently_added_songs),
+        songs = songs,
+        currentSongId = currentSongId,
+        onSongClick = onSongClick,
+        onSongLongClick = onSongLongClick,
+        onSeeAllClick = onSeeAllClick,
+        archEffectEnabled = archEffectEnabled,
+        modifier = modifier
+    )
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -1593,7 +1686,7 @@ private fun OtoCompactSongTile(
     onClick: () -> Unit,
     onLongClick: () -> Unit
 ) {
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(18.dp)
     val containerColor = if (isCurrentSong) {
         MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f)
     } else {
@@ -1612,7 +1705,7 @@ private fun OtoCompactSongTile(
 
     Card(
         modifier = Modifier
-            .width(OtoRecentSongTileWidth)
+            .widthIn(min = 164.dp, max = 268.dp)
             .clip(shape)
             .combinedClickable(
                 onClick = onClick,
@@ -1625,8 +1718,7 @@ private fun OtoCompactSongTile(
     ) {
         Row(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(8.dp),
+                .padding(start = 8.dp, top = 8.dp, bottom = 8.dp, end = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -1635,11 +1727,11 @@ private fun OtoCompactSongTile(
                 contentDescription = stringResource(R.string.cd_album_art_for_title, song.title),
                 targetSize = OtoCompactArtSize,
                 contentScale = ContentScale.Crop,
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(11.dp),
                 modifier = Modifier.size(46.dp)
             )
             Column(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.widthIn(max = 190.dp),
                 verticalArrangement = Arrangement.Center
             ) {
                 Text(
@@ -1676,9 +1768,15 @@ fun OtoRecentlyPlayedAlbumsSection(
     onPlayAlbumClick: (Album) -> Unit,
     onAlbumOptionsClick: (Album) -> Unit,
     onSeeAllClick: () -> Unit,
+    archEffectEnabled: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     if (albums.isEmpty()) return
+
+    val albumArchShape = rememberTopBandArchShape(
+        topBandHeight = OtoAlbumCardSize,
+        topCornerRadius = 18.dp
+    )
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -1689,12 +1787,18 @@ fun OtoRecentlyPlayedAlbumsSection(
             onActionClick = onSeeAllClick
         )
 
-        LazyRow(
-            modifier = Modifier
+        val rowModifier = if (archEffectEnabled) {
+            Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
-                .clip(RoundedCornerShape(18.dp)),
-            contentPadding = PaddingValues(0.dp),
+                .clip(albumArchShape)
+        } else {
+            Modifier.fillMaxWidth()
+        }
+
+        LazyRow(
+            modifier = rowModifier,
+            contentPadding = if (archEffectEnabled) PaddingValues(0.dp) else PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             items(
@@ -1708,6 +1812,212 @@ fun OtoRecentlyPlayedAlbumsSection(
                     onPlayClick = { onPlayAlbumClick(album) },
                     onMoreClick = { onAlbumOptionsClick(album) }
                 )
+            }
+        }
+    }
+}
+
+/**
+ * Wide banner carousel matching Oto Music's "Top albums" section.
+ */
+@Composable
+fun OtoTopAlbumsBannerSection(
+    albums: ImmutableList<Album>,
+    onAlbumClick: (Album) -> Unit,
+    onSeeAllClick: () -> Unit,
+    archEffectEnabled: Boolean = false,
+    modifier: Modifier = Modifier
+) {
+    if (albums.isEmpty()) return
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        OtoSectionHeader(
+            title = stringResource(R.string.home_oto_top_albums),
+            onActionClick = onSeeAllClick
+        )
+
+        val rowModifier = if (archEffectEnabled) {
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .clip(RoundedCornerShape(22.dp))
+        } else {
+            Modifier.fillMaxWidth()
+        }
+
+        LazyRow(
+            modifier = rowModifier,
+            contentPadding = if (archEffectEnabled) PaddingValues(0.dp) else PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            items(
+                items = albums,
+                key = { "top_album_${it.id}" },
+                contentType = { "oto_top_album_banner" }
+            ) { album ->
+                OtoTopAlbumBannerCard(
+                    album = album,
+                    onClick = { onAlbumClick(album) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun OtoTopAlbumBannerCard(
+    album: Album,
+    onClick: () -> Unit
+) {
+    val shape = RoundedCornerShape(22.dp)
+    Box(
+        modifier = Modifier
+            .width(276.dp)
+            .height(164.dp)
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .clickable(onClick = onClick)
+    ) {
+        SmartImage(
+            model = album.albumArtUriString,
+            contentDescription = stringResource(R.string.cd_album_art_for_title, album.title),
+            targetSize = OtoAlbumArtSize,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        0.0f to Color.Transparent,
+                        0.45f to Color.Black.copy(alpha = 0.12f),
+                        1.0f to Color.Black.copy(alpha = 0.72f)
+                    )
+                )
+        )
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = album.title,
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 17.sp
+                ),
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = album.artist,
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                color = Color.White.copy(alpha = 0.82f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+/**
+ * Square song cards carousel matching Oto Music's "Favorites" section.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun OtoFavoritesSection(
+    songs: ImmutableList<Song>,
+    currentSongId: String?,
+    onSongClick: (Song) -> Unit,
+    onSongLongClick: (Song) -> Unit,
+    onSeeAllClick: () -> Unit,
+    archEffectEnabled: Boolean = false,
+    modifier: Modifier = Modifier
+) {
+    if (songs.isEmpty()) return
+
+    val favoritesArchShape = rememberTopBandArchShape(
+        topBandHeight = OtoAlbumCardSize,
+        topCornerRadius = 18.dp
+    )
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        OtoSectionHeader(
+            title = stringResource(R.string.home_oto_favorites),
+            onActionClick = onSeeAllClick
+        )
+
+        val rowModifier = if (archEffectEnabled) {
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .clip(favoritesArchShape)
+        } else {
+            Modifier.fillMaxWidth()
+        }
+
+        LazyRow(
+            modifier = rowModifier,
+            contentPadding = if (archEffectEnabled) PaddingValues(0.dp) else PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            items(
+                items = songs,
+                key = { "fav_song_${it.id}" },
+                contentType = { "oto_favorite_song_card" }
+            ) { song ->
+                val isCurrent = currentSongId == song.id
+                Column(
+                    modifier = Modifier
+                        .width(OtoAlbumCardSize)
+                        .combinedClickable(
+                            onClick = { onSongClick(song) },
+                            onLongClick = { onSongLongClick(song) }
+                        )
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(OtoAlbumCardSize)
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    ) {
+                        SmartImage(
+                            model = song.albumArtUriString,
+                            contentDescription = stringResource(R.string.cd_album_art_for_title, song.title),
+                            targetSize = OtoAlbumArtSize,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = song.title,
+                        style = MaterialTheme.typography.bodyLarge.copy(
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Medium
+                        ),
+                        color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(modifier = Modifier.height(1.dp))
+                    Text(
+                        text = song.displayArtist,
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
     }
@@ -1822,57 +2132,77 @@ fun OtoRecentArtistsSection(
     artists: ImmutableList<Artist>,
     onArtistClick: (Artist) -> Unit,
     onSeeAllClick: () -> Unit,
+    archEffectEnabled: Boolean = false,
+    modifier: Modifier = Modifier
+) {
+    OtoArtistsCarouselSection(
+        title = stringResource(R.string.home_oto_recent_artists),
+        artists = artists,
+        onArtistClick = onArtistClick,
+        onSeeAllClick = onSeeAllClick,
+        archEffectEnabled = archEffectEnabled,
+        modifier = modifier
+    )
+}
+
+/**
+ * Horizontal carousel of circular artist avatars for Oto Music's "Top artists" section.
+ */
+@Composable
+fun OtoTopArtistsSection(
+    artists: ImmutableList<Artist>,
+    onArtistClick: (Artist) -> Unit,
+    onSeeAllClick: () -> Unit,
+    archEffectEnabled: Boolean = false,
+    modifier: Modifier = Modifier
+) {
+    OtoArtistsCarouselSection(
+        title = stringResource(R.string.home_oto_top_artists),
+        artists = artists,
+        onArtistClick = onArtistClick,
+        onSeeAllClick = onSeeAllClick,
+        archEffectEnabled = archEffectEnabled,
+        modifier = modifier
+    )
+}
+
+@Composable
+private fun OtoArtistsCarouselSection(
+    title: String,
+    artists: ImmutableList<Artist>,
+    onArtistClick: (Artist) -> Unit,
+    onSeeAllClick: () -> Unit,
+    archEffectEnabled: Boolean,
     modifier: Modifier = Modifier
 ) {
     if (artists.isEmpty()) return
+
+    val circularArtistArchShape = rememberTopBandArchShape(
+        topBandHeight = OtoArtistAvatarSize,
+        topCornerRadius = OtoArtistAvatarSize / 2
+    )
 
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         OtoSectionHeader(
-            title = stringResource(R.string.home_oto_recent_artists),
+            title = title,
             onActionClick = onSeeAllClick
         )
 
-        val density = LocalDensity.current
-        val circularArtistArchShape = remember(density) {
-            val avatarDiameterPx = with(density) { OtoArtistAvatarSize.toPx() }
-            val labelCornerPx = with(density) { 8.dp.toPx() }
-            GenericShape { size, _ ->
-                val avatarHeight = avatarDiameterPx.coerceAtMost(size.height)
-                val avatarRadius = CornerRadius(avatarHeight / 2f, avatarHeight / 2f)
-                val avatarBand = Path().apply {
-                    addRoundRect(
-                        RoundRect(
-                            rect = Rect(0f, 0f, size.width, avatarHeight),
-                            cornerRadius = avatarRadius
-                        )
-                    )
-                }
-                val labelTop = (avatarHeight - 2f).coerceAtLeast(0f)
-                if (size.height > labelTop + 1f) {
-                    val labelBand = Path().apply {
-                        addRoundRect(
-                            RoundRect(
-                                rect = Rect(0f, labelTop, size.width, size.height),
-                                cornerRadius = CornerRadius(labelCornerPx, labelCornerPx)
-                            )
-                        )
-                    }
-                    op(avatarBand, labelBand, PathOperation.Union)
-                } else {
-                    addPath(avatarBand)
-                }
-            }
+        val rowModifier = if (archEffectEnabled) {
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .clip(circularArtistArchShape)
+        } else {
+            Modifier.fillMaxWidth()
         }
 
         LazyRow(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .clip(circularArtistArchShape),
-            contentPadding = PaddingValues(0.dp),
+            modifier = rowModifier,
+            contentPadding = if (archEffectEnabled) PaddingValues(0.dp) else PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             items(

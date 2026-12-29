@@ -87,7 +87,11 @@ data class SettingsUiState(
     val homeHeaderSpacingDp: Int = com.lostf1sh.pixelplayeross.data.preferences.DEFAULT_HOME_HEADER_SPACING_DP,
     val tabletInterfaceStyle: String = com.lostf1sh.pixelplayeross.data.preferences.TabletInterfaceStyle.REDESIGNED,
     val tabletPlayerWidthPercent: Int = com.lostf1sh.pixelplayeross.data.preferences.DEFAULT_TABLET_PLAYER_WIDTH_PERCENT,
+    val tabletPlayerAutoWidth: Boolean = true,
+    val tabletSideQueuePlacement: String = com.lostf1sh.pixelplayeross.data.preferences.TabletSideQueuePlacement.INSIDE_PANEL,
     val tabletOverlaySidebarShadow: Boolean = false,
+    val homeArchEffectConfig: com.lostf1sh.pixelplayeross.data.preferences.HomeArchEffectConfig =
+        com.lostf1sh.pixelplayeross.data.preferences.HomeArchEffectConfig(),
     val sidebarShortcuts: Set<String> = com.lostf1sh.pixelplayeross.data.preferences.SidebarShortcutKeys.DEFAULT,
     val appIconVariant: com.lostf1sh.pixelplayeross.data.preferences.AppIconVariant =
         com.lostf1sh.pixelplayeross.data.preferences.AppIconVariant.DEFAULT,
@@ -329,6 +333,24 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             userPreferencesRepository.tabletOverlaySidebarShadowFlow.collect { enabled ->
                 _uiState.update { it.copy(tabletOverlaySidebarShadow = enabled) }
+            }
+        }
+
+        viewModelScope.launch {
+            userPreferencesRepository.tabletPlayerAutoWidthFlow.collect { enabled ->
+                _uiState.update { it.copy(tabletPlayerAutoWidth = enabled) }
+            }
+        }
+
+        viewModelScope.launch {
+            userPreferencesRepository.tabletSideQueuePlacementFlow.collect { placement ->
+                _uiState.update { it.copy(tabletSideQueuePlacement = placement) }
+            }
+        }
+
+        viewModelScope.launch {
+            userPreferencesRepository.homeArchEffectConfigFlow.collect { config ->
+                _uiState.update { it.copy(homeArchEffectConfig = config) }
             }
         }
 
@@ -1165,6 +1187,34 @@ class SettingsViewModel @Inject constructor(
 
     fun setTabletOverlaySidebarShadow(enabled: Boolean) {
         viewModelScope.launch { userPreferencesRepository.setTabletOverlaySidebarShadow(enabled) }
+    }
+
+    fun setTabletPlayerAutoWidth(enabled: Boolean) {
+        viewModelScope.launch { userPreferencesRepository.setTabletPlayerAutoWidth(enabled) }
+    }
+
+    fun setTabletSideQueuePlacement(placement: String) {
+        viewModelScope.launch { userPreferencesRepository.setTabletSideQueuePlacement(placement) }
+    }
+
+    fun setAllHomeArchEffects(enabled: Boolean) {
+        viewModelScope.launch { userPreferencesRepository.setAllHomeArchEffects(enabled) }
+    }
+
+    fun setHomeArchFeaturedMixes(enabled: Boolean) {
+        viewModelScope.launch { userPreferencesRepository.setHomeArchFeaturedMixes(enabled) }
+    }
+
+    fun setHomeArchSongShelves(enabled: Boolean) {
+        viewModelScope.launch { userPreferencesRepository.setHomeArchSongShelves(enabled) }
+    }
+
+    fun setHomeArchAlbumCarousels(enabled: Boolean) {
+        viewModelScope.launch { userPreferencesRepository.setHomeArchAlbumCarousels(enabled) }
+    }
+
+    fun setHomeArchArtistCarousels(enabled: Boolean) {
+        viewModelScope.launch { userPreferencesRepository.setHomeArchArtistCarousels(enabled) }
     }
     /**
      * Triggers a test crash to verify the crash handler is working correctly.

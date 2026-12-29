@@ -34,10 +34,16 @@ import timber.log.Timber
 
 @Immutable
 data class HomeOtoUiState(
+    val recentlyPlayedSongs: ImmutableList<Song> = persistentListOf(),
     val recentlyPlayedAlbums: ImmutableList<Album> = persistentListOf(),
     val recentArtists: ImmutableList<Artist> = persistentListOf(),
     val rediscoverSongs: ImmutableList<Song> = persistentListOf(),
     val mostPlayedSongs: ImmutableList<Song> = persistentListOf(),
+    val onRepeatSongs: ImmutableList<Song> = persistentListOf(),
+    val topTracks: ImmutableList<Song> = persistentListOf(),
+    val topAlbums: ImmutableList<Album> = persistentListOf(),
+    val topArtists: ImmutableList<Artist> = persistentListOf(),
+    val favoriteSongs: ImmutableList<Song> = persistentListOf(),
     val isLoading: Boolean = true
 )
 
@@ -110,8 +116,17 @@ class HomeOtoViewModel @Inject constructor(
 
         val songsById = allSongs.associateBy { it.id }
         val albumsById = allAlbums.associateBy { it.id }
+        val albumsByTitleLower = allAlbums.associateBy { it.title.trim().lowercase() }
         val artistsById = allArtists.associateBy { it.id }
         val artistsByNameLower = allArtists.associateBy { it.name.trim().lowercase() }
+
+        val recentSongsMap = LinkedHashMap<String, Song>()
+        for (entry in history) {
+            val song = songsById[entry.songId] ?: continue
+            if (recentSongsMap.putIfAbsent(song.id, song) == null && recentSongsMap.size >= MAX_HOME_SONGS) {
+                break
+            }
+        }
 
         val recentAlbums = LinkedHashMap<Long, Album>()
         for (entry in history) {
@@ -151,15 +166,74 @@ class HomeOtoViewModel @Inject constructor(
                 }
         }
 
+        val rediscoverSongs = buildRediscoverMix(allSongs = allSongs, history = history)
+
+        val monthSummary = runCatching {
+            playbackStatsRepository.loadSummary(StatsTimeRange.MONTH, allSongs)
+        }.getOrNull()
+        val allTimeSummary = runCatching {
+            playbackStatsRepository.loadSummary(StatsTimeRange.ALL, allSongs)
+        }.getOrNull()
+
+        val mostPlayed = allTimeSummary?.topSongs
+            ?.mapNotNull { songsById[it.songId] }
+            ?.take(MAX_MIX_SONGS)
+            .orEmpty()
+
+        val topTracks = allTimeSummary?.topSongs
+            ?.mapNotNull { songsById[it.songId] }
+            ?.take(MAX_HOME_SONGS)
+            .orEmpty()
+
+        val onRepeatList = LinkedHashMap<String, Song>()
+        monthSummary?.topSongs?.forEach { summary ->
+            val song = songsById[summary.songId] ?: return@forEach
+            if (onRepeatList.size < MAX_HOME_SONGS) {
+                onRepeatList.putIfAbsent(song.id, song)
+            }
+        }
+        if (onRepeatList.size < MIN_FALLBACK_REPEAT_SONGS) {
+            allTimeSummary?.topSongs?.forEach { summary ->
+                val song = songsById[summary.songId] ?: return@forEach
+                if (onRepeatList.size < MAX_HOME_SONGS) {
+                    onRepeatList.putIfAbsent(song.id, song)
+                }
+            }
+        }
+
+        val topAlbumsMap = LinkedHashMap<Long, Album>()
+        allTimeSummary?.topAlbums?.forEach { summary ->
+            val key = summary.album.trim().lowercase()
+            val album = albumsByTitleLower[key]
+                ?: if (!summary.albumArtUri.isNullOrBlank()) {
+                    allAlbums.firstOrNull { it.albumArtUriString == summary.albumArtUri }
+                } else {
+                    null
+                }
+                ?: return@forEach
+            if (topAlbumsMap.size < MAX_HOME_ALBUMS) {
+                topAlbumsMap.putIfAbsent(album.id, album)
+            }
+        }
+
+        val topArtistsMap = LinkedHashMap<Long, Artist>()
+        allTimeSummary?.topArtists?.forEach { summary ->
+            val artist = artistsByNameLower[summary.artist.trim().lowercase()] ?: return@forEach
+            if (topArtistsMap.size < MAX_HOME_ARTISTS) {
+                topArtistsMap.putIfAbsent(artist.id, artist)
+            }
+        }
+
+        val artistNamesToResolve = (recentArtistsMap.values.map { it.name } + topArtistsMap.values.map { it.name }).distinct()
         val resolvedArtistImages = runCatching {
             resolveStatsArtistImages(
-                names = recentArtistsMap.values.map { it.name },
+                names = artistNamesToResolve,
                 musicRepository = musicRepository,
                 artistImageRepository = artistImageRepository
             )
         }.getOrDefault(emptyMap())
 
-        val hydratedArtists = recentArtistsMap.values.map { artist ->
+        val hydrateArtist: (Artist) -> Artist = { artist ->
             if (artist.effectiveImageUrl != null) {
                 artist
             } else {
@@ -168,21 +242,24 @@ class HomeOtoViewModel @Inject constructor(
             }
         }
 
-        val rediscoverSongs = buildRediscoverMix(allSongs = allSongs, history = history)
+        val hydratedRecentArtists = recentArtistsMap.values.map(hydrateArtist)
+        val hydratedTopArtists = topArtistsMap.values.map(hydrateArtist)
 
-        val allTimeSummary = runCatching {
-            playbackStatsRepository.loadSummary(StatsTimeRange.ALL, allSongs)
-        }.getOrNull()
-        val mostPlayed = allTimeSummary?.topSongs
-            ?.mapNotNull { songsById[it.songId] }
-            ?.take(MAX_MIX_SONGS)
-            .orEmpty()
+        val favoriteSongs = runCatching {
+            musicRepository.getFavoriteSongsOnce().take(MAX_HOME_SONGS)
+        }.getOrDefault(emptyList())
 
         return HomeOtoUiState(
+            recentlyPlayedSongs = recentSongsMap.values.toImmutableList(),
             recentlyPlayedAlbums = recentAlbums.values.toImmutableList(),
-            recentArtists = hydratedArtists.toImmutableList(),
+            recentArtists = hydratedRecentArtists.toImmutableList(),
             rediscoverSongs = rediscoverSongs.toImmutableList(),
             mostPlayedSongs = mostPlayed.toImmutableList(),
+            onRepeatSongs = onRepeatList.values.toImmutableList(),
+            topTracks = topTracks.toImmutableList(),
+            topAlbums = topAlbumsMap.values.toImmutableList(),
+            topArtists = hydratedTopArtists.toImmutableList(),
+            favoriteSongs = favoriteSongs.toImmutableList(),
             isLoading = false
         )
     }
@@ -239,6 +316,8 @@ class HomeOtoViewModel @Inject constructor(
 
     private companion object {
         const val HISTORY_SCAN_LIMIT = 250
+        const val MAX_HOME_SONGS = 20
+        const val MIN_FALLBACK_REPEAT_SONGS = 4
         const val MAX_HOME_ALBUMS = 12
         const val MIN_FALLBACK_ALBUMS = 4
         const val MAX_HOME_ARTISTS = 12
