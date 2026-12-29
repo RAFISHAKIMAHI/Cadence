@@ -4,7 +4,7 @@ hs_err_pid*.log
 *.salive
 *.apk
 *.aab
-**.jks
+*.jks
 
 .idea/
 
@@ -12,17 +12,8 @@ hs_err_pid*.log
 .gradle-local/
 .gradle-temp/
 .kotlin/
-/local.properties
 local.properties
 keystore.properties
-
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
-/.idea/planningMode.xml
 
 /build
 /captures
@@ -32,16 +23,8 @@ benchmark-results/
 
 app/build/
 app/release/
-wear/build/
-wear/release/
-shared/build/
 baselineprofile/build/
 
 misc.xml
-CLAUDE.md
 markdown.xml
 .vscode/
-.agents/
-/AGENTS.md
-
-graphify-out/

@@ -64,9 +64,8 @@ import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
 /**
- * Oto-inspired Tab Bar customization bottom sheet.
- * Lets the user pin between [AppTabId.MIN_PINNED] and [AppTabId.MAX_PINNED] tabs
- * to the bottom bar and drag-reorder them; unpinned tabs move to the side drawer.
+ * Bottom sheet for pinning between [AppTabId.MIN_PINNED] and [AppTabId.MAX_PINNED] tabs
+ * to the navigation bar and reordering them; unpinned tabs appear in the side drawer.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable

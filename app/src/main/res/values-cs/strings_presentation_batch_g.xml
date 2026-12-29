@@ -170,7 +170,6 @@
     <string name="presentation_batch_g_artist_rescan">Znovu prohledat</string>
     <string name="presentation_batch_g_topbar_build_stable">Stabilní</string>
     <string name="presentation_batch_g_topbar_build_debug">Ladicí verze</string>
-    <string name="presentation_batch_g_topbar_cd_changelog">Přehled změn</string>
     <string name="presentation_batch_g_lyrics_mode_synced">Synchronizovaný</string>
     <string name="presentation_batch_g_lyrics_mode_static">Statický</string>
     <string name="presentation_batch_g_lyrics_cd_options">Možnosti textu skladby</string>
@@ -229,8 +228,6 @@
     <string name="presentation_batch_g_genre_sort_artist">Interpret</string>
     <string name="presentation_batch_g_genre_sort_title_opt">Název</string>
     <string name="presentation_batch_g_cd_selected">Vybráno</string>
-    <string name="presentation_batch_g_changelog_title">Přehled změn</string>
-    <string name="presentation_batch_g_changelog_view_github">Zobrazit na GitHubu</string>
     <string name="presentation_batch_g_presets_saved_title">Uložené předvolby</string>
     <string name="presentation_batch_g_presets_empty">Zatím nebyly uloženy žádné vlastní předvolby.</string>
     <string name="presentation_batch_g_presets_cd_unpin">Odepnout</string>
@@ -345,11 +342,4 @@
     <string name="presentation_batch_g_player_cd_collapse">Sbalit přehrávač</string>
     <string name="presentation_batch_g_player_cd_queue">Fronta</string>
     <string name="presentation_batch_g_player_cd_lyrics">Text skladby</string>
-    <string name="presentation_batch_g_changelog_sec_initial_release">První vydání</string>
-    <string name="presentation_batch_g_changelog_sec_removed_for_foss">Odebráno ve svobodné verzi</string>
-    <string name="presentation_batch_g_changelog_sec_release_readiness">Příprava na vydání</string>
-    <string name="presentation_batch_g_changelog_sec_security_privacy">Zabezpečení a soukromí</string>
-    <string name="presentation_batch_g_changelog_sec_whats_new">Novinky</string>
-    <string name="presentation_batch_g_changelog_sec_improvements">Vylepšení</string>
-    <string name="presentation_batch_g_changelog_sec_under_the_hood">Technické změny</string>
 </resources>

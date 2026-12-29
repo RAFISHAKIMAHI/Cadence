@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.collectLatest
 
 /**
  * Hosts lifecycle effects for queue sheet synchronization and haptic feedback.
- * Behavior mirrors the previous inline effects in UnifiedPlayerSheet.
  */
 @Composable
 internal fun QueueSheetRuntimeEffects(

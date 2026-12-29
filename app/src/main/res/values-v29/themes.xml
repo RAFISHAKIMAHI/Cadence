@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Base.V29.Theme.PixelPlayer" parent="Base.Theme.PixelPlayer">
+    <style name="Base.V29.Theme.Cadence" parent="Base.Theme.Cadence">
         <item name="android:enforceStatusBarContrast">false</item>
         <item name="android:enforceNavigationBarContrast">false</item>
         <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
     </style>
 
-    <style name="Theme.PixelPlayer" parent="Base.V29.Theme.PixelPlayer" />
+    <style name="Theme.Cadence" parent="Base.V29.Theme.Cadence" />
 
-    <style name="Theme.PixelPlayer.ExternalPlayer" parent="Base.Theme.PixelPlayer.ExternalPlayer">
+    <style name="Theme.Cadence.ExternalPlayer" parent="Base.Theme.Cadence.ExternalPlayer">
         <item name="android:enforceStatusBarContrast">false</item>
         <item name="android:enforceNavigationBarContrast">false</item>
     </style>

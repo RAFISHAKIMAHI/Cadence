@@ -11,7 +11,7 @@ class ThirdPartyNoticesTest {
     private val sample = """
         # Third-Party Notices
 
-        PixelPlayerOSS is licensed under the GPL-3.0.
+        Cadence is licensed under the GPL-3.0.
 
         Bundled fonts:
 
@@ -79,7 +79,11 @@ class ThirdPartyNoticesTest {
         val notices = parseThirdPartyNotices(asset.readText())
 
         assertTrue(notices.isNotEmpty())
+        assertTrue(notices.any { it.category == LicenseCategory.CONTRIBUTORS })
         assertTrue(notices.any { it.category == LicenseCategory.FONTS })
+        assertTrue(notices.any { it.name.contains("PixelPlayer Contributors") })
+        assertTrue(notices.any { it.name == "PixelPlayerOSS" })
+        assertTrue(notices.any { it.name == "Cadence" })
         notices.forEach { notice ->
             assertTrue(notice.name.isNotBlank(), "name of $notice")
             assertTrue(notice.licenseName.isNotBlank(), "license of $notice")
@@ -92,9 +96,18 @@ class ThirdPartyNoticesTest {
         fun notice(license: String, category: LicenseCategory = LicenseCategory.LIBRARIES) =
             LicenseNotice("id", "name", "", license, "section", category)
 
+        assertEquals(
+            "licenses/PIXELPLAYER_CONTRIBUTORS.txt",
+            notice("MIT License", LicenseCategory.CONTRIBUTORS).licenseTextAssetPath(),
+        )
         assertEquals("licenses/texts/Apache-2.0.txt", notice("Apache 2.0").licenseTextAssetPath())
         assertEquals("licenses/texts/LGPL-2.1.txt", notice("LGPL-2.1").licenseTextAssetPath())
+        assertEquals(
+            "licenses/texts/GPL-2.0-Classpath-Exception.txt",
+            notice("GPL-2.0 with Classpath Exception").licenseTextAssetPath(),
+        )
         assertEquals("licenses/texts/GPL-3.0.txt", notice("GPL-3.0").licenseTextAssetPath())
+        assertEquals("licenses/texts/ICOT-IPADIC.txt", notice("ICOT / NAIST Notice").licenseTextAssetPath())
         assertEquals("licenses/texts/MIT.txt", notice("MIT License").licenseTextAssetPath())
         assertEquals("licenses/texts/OFL-1.1.txt", notice("SIL Open Font License 1.1").licenseTextAssetPath())
         assertEquals(null, notice("Proprietary").licenseTextAssetPath())

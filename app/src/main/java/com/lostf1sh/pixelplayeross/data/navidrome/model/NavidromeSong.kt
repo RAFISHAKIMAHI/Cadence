@@ -9,24 +9,6 @@ import kotlinx.parcelize.Parcelize
  *
  * Based on the Subsonic API "Child" entity.
  *
- * @property id The unique identifier of the song on the server
- * @property title The song title
- * @property artist The artist name
- * @property artistId The artist ID on the server (optional)
- * @property album The album name
- * @property albumId The album ID on the server (optional)
- * @property coverArt The cover art ID (used to construct cover art URL)
- * @property duration The duration in milliseconds
- * @property trackNumber The track number (optional)
- * @property discNumber The disc number (optional)
- * @property year The release year (optional)
- * @property genre The genre (optional)
- * @property bitRate The bitrate in kbps (optional)
- * @property contentType The MIME type (e.g., "audio/mpeg")
- * @property suffix The file suffix (e.g., "mp3", "flac")
- * @property path The file path on the server
- * @property size The file size in bytes (optional)
- * @property playCount The play count (optional)
  * @property created When the song was added to the server library, in epoch milliseconds (0 if unknown)
  */
 @Immutable

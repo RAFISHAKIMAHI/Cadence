@@ -43,9 +43,7 @@ import com.lostf1sh.pixelplayeross.utils.formatListeningDurationCompact
 private enum class OverviewContentKey { Loading, Empty, Ready }
 
 /**
- * Home entry point to the Stats screen, styled in the clean Oto Music card aesthetic:
- * uppercase eyebrow, bold title, two-column headline numerals, and top-track highlight.
- * Shown in every state so Stats always remains reachable.
+ * Home entry card for the Stats screen. Shown in every state so Stats remains reachable.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

@@ -99,7 +99,7 @@ internal fun parseBestEmbeddedLyricsField(propertyMap: Map<String, Array<String>
 }
 
 /**
- * LyricsData for JSON disk cache (matches Rhythm's format)
+ * LyricsData for JSON disk cache
  */
 private data class LyricsData(
     val plainLyrics: String?,
@@ -294,7 +294,7 @@ class LyricsRepositoryImpl @Inject constructor(
     }
 
     /**
-     * Calculate delay needed before next API call (matching Rhythm)
+     * Calculate delay needed before next API call
      */
     private data class RateLimitWindow(
         val windowStartMillis: Long,
@@ -329,7 +329,7 @@ class LyricsRepositoryImpl @Inject constructor(
     }
 
     /**
-     * Update last API call timestamp (matching Rhythm)
+     * Update last API call timestamp
      */
     private fun updateLastApiCall(apiName: String, timestamp: Long) {
         lastApiCalls[apiName] = timestamp
@@ -347,7 +347,7 @@ class LyricsRepositoryImpl @Inject constructor(
     }
 
     /**
-     * Main lyrics fetching method with source preference support (matching Rhythm)
+     * Main lyrics fetching method with source preference support
      */
     override suspend fun getLyrics(
         song: Song,
@@ -438,7 +438,7 @@ class LyricsRepositoryImpl @Inject constructor(
     }
 
     /**
-     * Fetches lyrics from LRCLIB API with rate limiting (matching Rhythm)
+     * Fetches lyrics from LRCLIB API with rate limiting
      */
     private suspend fun fetchLyricsFromAPI(song: Song): Lyrics? = withContext(Dispatchers.IO) {
         val cachedJson = loadLocalLyricsJson(song)
@@ -880,7 +880,7 @@ class LyricsRepositoryImpl @Inject constructor(
             .replace("&#39;", "'")
 
     /**
-     * Find local .lrc file next to the music file (matching Rhythm)
+     * Find local .lrc file next to the music file
      */
     private suspend fun findLocalLyricsFile(song: Song): Lyrics? = withContext(Dispatchers.IO) {
         try {
@@ -928,7 +928,7 @@ class LyricsRepositoryImpl @Inject constructor(
     }
 
     /**
-     * Save lyrics to JSON disk cache (matching Rhythm)
+     * Save lyrics to JSON disk cache
      */
     private fun saveLocalLyricsJson(song: Song, lyrics: Lyrics) {
         try {
@@ -956,7 +956,7 @@ class LyricsRepositoryImpl @Inject constructor(
     }
 
     /**
-     * Load lyrics from JSON disk cache (matching Rhythm)
+     * Load lyrics from JSON disk cache
      */
     private suspend fun loadLocalLyricsJson(song: Song): Lyrics? {
         try {

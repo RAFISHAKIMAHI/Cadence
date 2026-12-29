@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name_change_title">Tên ứng dụng đã thay đổi</string>
-    <string name="app_name_change_message">Ứng dụng này hiện là Cadence. Tiếp tục thưởng thức âm nhạc nhé!</string>
     <string name="do_not_show_again">Không hiển thị lại</string>
     <string name="dismiss">Bỏ qua</string>
     <string name="all_files_access_title">Cần cấp quyền đặc biệt</string>

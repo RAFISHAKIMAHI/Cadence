@@ -29,46 +29,55 @@ jobs:
 
       - name: Compute release version
         id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           BASE_VERSION="$(grep '^APP_VERSION_NAME=' gradle.properties | cut -d= -f2)"
           BASE_CODE="$(grep '^APP_VERSION_CODE=' gradle.properties | cut -d= -f2)"
+          TAG="v$BASE_VERSION"
           echo "name=$BASE_VERSION" >> "$GITHUB_OUTPUT"
           echo "code=$BASE_CODE" >> "$GITHUB_OUTPUT"
-          echo "tag=v$BASE_VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Release $TAG already exists; skipping release build."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Set up JDK 21
+        if: steps.version.outputs.exists == 'false'
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
 
       - name: Setup Gradle
+        if: steps.version.outputs.exists == 'false'
         uses: gradle/actions/setup-gradle@v6.2.0
 
-      # Dedicated permanent Cadence release signing keystore stored in repo secrets so
-      # every release installs seamlessly over previous releases.
+      # Require the permanent Cadence release signing keystore so releases always
+      # upgrade cleanly over previous versions.
       - name: Set up Cadence signing keystore
+        if: steps.version.outputs.exists == 'false'
         env:
           CADENCE_KEYSTORE_B64: ${{ secrets.CADENCE_KEYSTORE_B64 }}
           CADENCE_KEYSTORE_PASSWORD: ${{ secrets.CADENCE_KEYSTORE_PASSWORD }}
         run: |
-          if [ -n "$CADENCE_KEYSTORE_B64" ] && [ -n "$CADENCE_KEYSTORE_PASSWORD" ]; then
-            KEYSTORE_PASSWORD="$CADENCE_KEYSTORE_PASSWORD"
-            printf '%s' "$CADENCE_KEYSTORE_B64" | base64 -d > cadence-release.jks
-          else
-            KEYSTORE_PASSWORD="$(openssl rand -hex 24)"
-            keytool -genkey -v -keystore cadence-release.jks -alias cadence-release-key -keyalg RSA -keysize 4096 -validity 10000 \
-              -storepass "$KEYSTORE_PASSWORD" -keypass "$KEYSTORE_PASSWORD" \
-              -dname "CN=Cadence, OU=Music, O=RAFISHAKIMAHI, L=Dhaka, S=Dhaka, C=BD"
+          if [ -z "$CADENCE_KEYSTORE_B64" ] || [ -z "$CADENCE_KEYSTORE_PASSWORD" ]; then
+            echo "::error::Missing CADENCE_KEYSTORE_B64 or CADENCE_KEYSTORE_PASSWORD secret. Refusing to publish an inconsistently signed release."
+            exit 1
           fi
+          printf '%s' "$CADENCE_KEYSTORE_B64" | base64 -d > cadence-release.jks
           {
             echo "storeFile=cadence-release.jks"
-            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "storePassword=$CADENCE_KEYSTORE_PASSWORD"
             echo "keyAlias=cadence-release-key"
-            echo "keyPassword=$KEYSTORE_PASSWORD"
+            echo "keyPassword=$CADENCE_KEYSTORE_PASSWORD"
           } > keystore.properties
 
       - name: Build universal release APK
+        if: steps.version.outputs.exists == 'false'
         run: >
           ./gradlew :app:assembleRelease
           -Pcadence.enableAbiSplits=false
@@ -76,6 +85,7 @@ jobs:
           -PAPP_VERSION_CODE=${{ steps.version.outputs.code }}
 
       - name: Verify and rename universal APK
+        if: steps.version.outputs.exists == 'false'
         run: |
           BUILD_TOOLS_VERSION="$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
           mkdir -p release-apks
@@ -85,6 +95,7 @@ jobs:
           cp "$apk" "release-apks/Cadence-${{ steps.version.outputs.name }}.apk"
 
       - name: Create GitHub release
+        if: steps.version.outputs.exists == 'false'
         env:
           GH_TOKEN: ${{ github.token }}
         run: >

@@ -154,7 +154,6 @@ class BaselineProfileGenerator {
             "Appearance|Apariencia",
             "Playback|Reproducci[oó]n",
             "Behavior|Comportamiento",
-            "AI Integration|Integraci[oó]n",
             "Backup|Restore|Copia|Restaurar",
             "Developer Options|Opciones de desarrollador",
             "Device Capabilities|Capacidades",

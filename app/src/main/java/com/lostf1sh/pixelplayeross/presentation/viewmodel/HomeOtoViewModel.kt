@@ -42,8 +42,8 @@ data class HomeOtoUiState(
 )
 
 /**
- * Provides the Oto-style Home feed data: recently played albums, recent artists with resolved
- * portraits, a daily "Rediscover" selection from older/unplayed tracks, and most-played tracks.
+ * Supplies Home feed data: recently played albums, recent artists with resolved portraits,
+ * a daily Rediscover selection, and most-played tracks.
  */
 @HiltViewModel
 class HomeOtoViewModel @Inject constructor(
@@ -88,7 +88,7 @@ class HomeOtoViewModel @Inject constructor(
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (throwable: Exception) {
-                Timber.e(throwable, "Failed to load Oto home feed")
+                Timber.e(throwable, "Failed to load home feed")
                 _uiState.value = _uiState.value.copy(isLoading = false)
             }
         }
@@ -113,7 +113,6 @@ class HomeOtoViewModel @Inject constructor(
         val artistsById = allArtists.associateBy { it.id }
         val artistsByNameLower = allArtists.associateBy { it.name.trim().lowercase() }
 
-        // 1. Recently played albums in play-recency order, padded with newest albums when needed.
         val recentAlbums = LinkedHashMap<Long, Album>()
         for (entry in history) {
             val song = songsById[entry.songId] ?: continue
@@ -132,7 +131,6 @@ class HomeOtoViewModel @Inject constructor(
                 }
         }
 
-        // 2. Recent artists in play-recency order, padded with top library artists when needed.
         val recentArtistsMap = LinkedHashMap<Long, Artist>()
         for (entry in history) {
             val song = songsById[entry.songId] ?: continue
@@ -170,10 +168,8 @@ class HomeOtoViewModel @Inject constructor(
             }
         }
 
-        // 3. Rediscover ("From your past"): tracks not played recently, favoring older additions.
         val rediscoverSongs = buildRediscoverMix(allSongs = allSongs, history = history)
 
-        // 4. Most played songs across all time for quick playback / shortcut support.
         val allTimeSummary = runCatching {
             playbackStatsRepository.loadSummary(StatsTimeRange.ALL, allSongs)
         }.getOrNull()

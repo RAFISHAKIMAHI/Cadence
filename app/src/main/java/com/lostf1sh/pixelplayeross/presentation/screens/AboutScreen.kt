@@ -1,14 +1,8 @@
 package com.lostf1sh.pixelplayeross.presentation.screens
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDp
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -81,7 +75,7 @@ import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import kotlin.math.roundToInt
 
 private const val CADENCE_AUTHOR_NAME = "RAFISHAKIMAHI"
-private const val CADENCE_AUTHOR_ROLE = "Creator & Maintainer"
+private const val CADENCE_AUTHOR_ROLE = "Maintainer"
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @Suppress("UNUSED_PARAMETER")
@@ -227,6 +221,16 @@ fun AboutScreen(
                 )
             }
 
+            item(key = "license_notice_card") {
+                AboutLicenseNoticeCard(
+                    onClick = { navController.navigateSafely(Screen.Licenses.route) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .padding(top = 12.dp),
+                )
+            }
+
             item(key = "bottom_spacer") {
                 Spacer(modifier = Modifier.height(24.dp))
             }
@@ -272,7 +276,7 @@ private fun AboutHeroCard(
                     color = MaterialTheme.colorScheme.primaryContainer,
                 ) {
                     Icon(
-                        painter = painterResource(R.drawable.pixelplayer_base_monochrome),
+                        painter = painterResource(R.drawable.monochrome_player),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier
@@ -504,6 +508,45 @@ private fun AboutActionCard(
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(22.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun AboutLicenseNoticeCard(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = AbsoluteSmoothCornerShape(24.dp, 60)
+    Surface(
+        modifier = modifier
+            .clip(shape)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = LocalIndication.current,
+                role = Role.Button,
+                onClick = onClick,
+            ),
+        shape = shape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = "GNU GPL v3.0 · No warranty",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = "Based on PixelPlayerOSS (lostf1sh) and PixelPlayer (Theo Vilardo). Modified by RAFISHAKIMAHI (Nov 2026–present). MIT-era PixelPlayer notices are preserved under Licenses & attribution.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.PixelPlayer" parent="Base.V29.Theme.PixelPlayer">
+    <style name="Theme.Cadence" parent="Base.V29.Theme.Cadence">
         <item name="android:windowLayoutInDisplayCutoutMode">always</item>
     </style>
 

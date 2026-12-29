@@ -224,7 +224,6 @@ class PlayerSheetSemanticsTest {
             "PlayerNavigationRail.kt",
             "player/BottomToggleRow.kt",
             "player/FullPlayerContent.kt",
-            "player/AddBookmarkDialog.kt",
             "subcomps/PlayerSeekBar.kt",
             "external/ExternalPlayerOverlay.kt",
         )

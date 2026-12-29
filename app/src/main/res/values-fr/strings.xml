@@ -28,7 +28,6 @@
     <string name="album_id_not_found">ID d\'album non trouvé</string>
     <string name="album_not_found">Album non trouvé</string>
     <string name="all_files_access_title">Autorisation spéciale requise</string>
-    <string name="app_name_change_title">Changement de nom de l\'application</string>
     <string name="artist_id_not_found">ID d\'artiste non trouvé</string>
     <string name="artist_picker_count_multiple">%1$d artistes</string>
     <string name="artist_picker_count_single">1 artiste</string>
@@ -229,7 +228,6 @@
     <string name="widget_bar_4x1_desc">Barre de lecture compacte</string>
     <string name="widget_control_4x2_desc">Contrôles complets avec mode aléatoire et répétition</string>
     <string name="widget_grid_2x2_desc">Lecteur carré minimaliste</string>
-    <string name="app_name_change_message">Cette application s\'appelle désormais Cadence. Bonne écoute !</string>
     <string name="all_files_access_description">Pour modifier les métadonnées des chansons (fichiers .mp3), Cadence a besoin d\'un accès spécial à tous les fichiers. Cela nous permet de modifier directement les balises des pistes. Veuillez accorder cette autorisation sur l\'écran suivant pour activer la modification des métadonnées.</string>
     <string name="cloud_download_action">Télécharger</string>
     <string name="cloud_download_queued">En attente</string>

@@ -250,18 +250,8 @@ interface MusicRepository {
     suspend fun deleteSearchHistoryItemByQuery(query: String)
     suspend fun clearSearchHistory()
 
-    /**
-     * Returns the list of songs for a specific genre (placeholder implementation).
-     * @param genreId The genre ID (e.g., "pop", "rock").
-     * @return Flow that emits a list of Song objects (simulated for this genre).
-     */
     fun getMusicByGenre(genreId: String): Flow<List<Song>>
 
-    /**
-     * Toggles the favorite status of a song.
-     * @param songId The song ID.
-     * @return The new favorite status (true if favorite, false otherwise).
-     */
     suspend fun toggleFavoriteStatus(songId: String): Boolean
 
     /**

@@ -1,12 +1,12 @@
 Bundled fonts
 
-Google Sans Flex
-Source and license evidence: https://fonts.google.com/specimen/Google+Sans+Flex/license?preview.script=Latn
+Google Sans Flex (gflex_variable.ttf)
+Copyright 2015 Google LLC. All Rights Reserved.
+Source: https://fonts.google.com/specimen/Google+Sans+Flex
 
-Roboto Flex
+Roboto Flex (genre_variable.ttf)
+Copyright 2017 The Roboto Flex Project Authors (https://github.com/TypeNetwork/Roboto-Flex)
 Source: https://github.com/googlefonts/roboto-flex
-
-Copyright 2011 The Roboto Flex Project Authors (https://github.com/googlefonts/roboto-flex)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

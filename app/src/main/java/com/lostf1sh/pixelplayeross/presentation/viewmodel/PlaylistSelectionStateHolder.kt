@@ -21,27 +21,14 @@ import kotlinx.collections.immutable.toImmutableList
 class PlaylistSelectionStateHolder @Inject constructor() {
 
     private val _selectedPlaylists = MutableStateFlow<ImmutableList<Playlist>>(persistentListOf())
-    
-    /**
-     * Immutable flow of selected playlists, preserving selection order.
-     */
     val selectedPlaylists: StateFlow<ImmutableList<Playlist>> = _selectedPlaylists.asStateFlow()
-    
-    /**
-     * Set of selected playlist IDs for efficient lookup.
-     */
+
     private val _selectedPlaylistIds = MutableStateFlow<Set<String>>(emptySet())
     val selectedPlaylistIds: StateFlow<Set<String>> = _selectedPlaylistIds.asStateFlow()
-    
-    /**
-     * Whether selection mode is currently active (at least one playlist selected).
-     */
+
     private val _isSelectionMode = MutableStateFlow(false)
     val isSelectionMode: StateFlow<Boolean> = _isSelectionMode.asStateFlow()
-    
-    /**
-     * Current count of selected playlists.
-     */
+
     private val _selectedCount = MutableStateFlow(0)
     val selectedCount: StateFlow<Int> = _selectedCount.asStateFlow()
 

@@ -9,16 +9,6 @@ import kotlinx.parcelize.Parcelize
  *
  * Based on the Subsonic API "AlbumID3" entity.
  *
- * @property id The unique identifier of the album on the server
- * @property name The album name
- * @property artist The artist name
- * @property artistId The artist ID on the server (optional)
- * @property coverArt The cover art ID (used to construct cover art URL)
- * @property songCount The number of songs in the album
- * @property duration The total duration in milliseconds
- * @property playCount The play count (optional)
- * @property year The release year (optional)
- * @property genre The genre (optional)
  */
 @Immutable
 @Parcelize

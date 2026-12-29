@@ -12,9 +12,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Clase de prueba para medir el rendimiento del inicio de la aplicación.
- * Compara el inicio sin optimizaciones ([CompilationMode.None]) frente al
- * inicio optimizado con Baseline Profiles ([CompilationMode.Partial]).
+ * Measures cold startup performance comparing unoptimized compilation ([CompilationMode.None])
+ * against Baseline Profile compilation ([CompilationMode.Partial]).
  */
 @RunWith(AndroidJUnit4::class)
 @LargeTest

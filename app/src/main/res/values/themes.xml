@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Base.Theme.PixelPlayer" parent="Theme.Material3.DynamicColors.DayNight">
+    <style name="Base.Theme.Cadence" parent="Theme.Material3.DynamicColors.DayNight">
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:windowActionBar">false</item>
@@ -11,9 +11,9 @@
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
 
-    <style name="Theme.PixelPlayer" parent="Base.Theme.PixelPlayer" />
+    <style name="Theme.Cadence" parent="Base.Theme.Cadence" />
 
-    <style name="Base.Theme.PixelPlayer.ExternalPlayer" parent="Theme.Material3.DynamicColors.DayNight">
+    <style name="Base.Theme.Cadence.ExternalPlayer" parent="Theme.Material3.DynamicColors.DayNight">
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
@@ -21,18 +21,18 @@
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
 
-    <style name="Theme.PixelPlayer.ExternalPlayer" parent="Base.Theme.PixelPlayer.ExternalPlayer" />
+    <style name="Theme.Cadence.ExternalPlayer" parent="Base.Theme.Cadence.ExternalPlayer" />
 
     <!--
       Launch theme for MainActivity: the system splash shows the monochrome mark on a flat
-      background, then PixelPlayerSplash takes over from the same frame and animates it.
+      background, then Cadence splash overlay takes over from the same frame and animates it.
       Explicitly clear system bar colors/scrims because Theme.SplashScreen on API 31+ inherits
       DeviceDefault.DayNight instead of Theme.SplashScreen.Common.
     -->
     <style name="Base.Theme.App.Starting" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/splash_background</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>
-        <item name="postSplashScreenTheme">@style/Theme.PixelPlayer</item>
+        <item name="postSplashScreenTheme">@style/Theme.Cadence</item>
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowDrawsSystemBarBackgrounds">true</item>

@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="about_contributions_format">%1$d Beiträge</string>
-    <string name="about_link_fdroid_subtitle">Im F-Droid-Katalog verfügbar</string>
     <string name="about_licenses_title">Lizenzen &amp; Namensnennung</string>
     <string name="about_licenses_subtitle">Open-Source-Bibliotheken, Schriftarten und mitgelieferte Daten</string>
     <string name="about_licenses_sheet_subtitle">Software, Schriftarten und Daten von Drittanbietern, die in dieser App enthalten sind.</string>
@@ -22,21 +21,11 @@
     <string name="licenses_toast_copied">Lizenztext in die Zwischenablage kopiert</string>
     <string name="licenses_cd_close">Schließen</string>
     <string name="licenses_cd_copy">Lizenztext kopieren</string>
-    <string name="about_link_fdroid_title">F-Droid</string>
     <string name="about_link_source_title">Quellcode</string>
     <string name="about_maintainer_subtitle">Betreuung der FOSS- und der ursprünglichen/nicht-FOSS-Version.</string>
     <string name="about_maintainer_title">Maintainer</string>
     <string name="about_project_subtitle">Quellcode, Releases und Einstiegspunkte für die Community.</string>
     <string name="about_project_title">Projekt</string>
-    <string name="about_signal_community_first">Community first</string>
-    <string name="about_signal_material3">Material 3 Expressiv</string>
-    <string name="about_signal_open_source">Open Source</string>
-    <string name="about_support_body">Hilf mit, die FOSS-Version gepflegt, geprüft und auf echten Android-Geräten getestet zu halten.</string>
-    <string name="about_support_chip_ci">CI und Releases</string>
-    <string name="about_support_chip_foss">FOSS-Pflege</string>
-    <string name="about_support_chip_streaming">Selbst gehostete Musik</string>
-    <string name="about_support_cta">Auf GitHub sponsern</string>
-    <string name="about_support_eyebrow">GitHub Sponsors</string>
     <string name="about_tagline">Lokale Musik zuerst, selbst gehostetes Streaming und Material-3-Handwerk in einem FOSS-Player.</string>
     <string name="about_version_format">Version v%1$s</string>
     <string name="accounts_unable_open_screen">Dieser Bildschirm ist gerade nicht verfügbar.</string>
@@ -87,7 +76,6 @@
     <string name="cd_next_step">Weiter</string>
     <string name="cd_no_search_results">Keine Ergebnisse</string>
     <string name="cd_open_github_profile">GitHub-Profil öffnen</string>
-    <string name="cd_open_telegram_profile">Telegram-Profil öffnen</string>
     <string name="cd_options">Optionen</string>
     <string name="cd_play_album">Album abspielen</string>
     <string name="cd_play_artist">Künstler abspielen</string>
@@ -281,7 +269,6 @@
     <string name="setup_theme_dark_description">Das standardmäßige dunkle Material-3-Design für Cadence.</string>
     <string name="home_empty_placeholder_subtitle">Dein Mix erscheint hier, sobald Cadence Songs findet oder eine Quelle synchronisiert.</string>
     <string name="crash_report_share_subject">Cadence-Absturzbericht</string>
-    <string name="about_support_title">Cadence unterstützen</string>
     <string name="dash_jellyfin_sync_favorites_title">Favoriten synchronisieren</string>
     <string name="dash_jellyfin_sync_favorites_subtitle">Beidseitige Synchronisierung von Favoriten mit Jellyfin</string>
     <string name="dash_jellyfin_sync_favorites_synced">Favoriten mit Jellyfin synchronisiert</string>

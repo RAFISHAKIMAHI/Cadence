@@ -108,7 +108,7 @@ private data class PlayerUiSheetSliceV2(
 )
 
 /**
- * V2 real host: no longer delegates to the legacy `UnifiedPlayerSheet`.
+ * Main player sheet host coordinating mini-player, full player, queue, and lyrics.
  *
  * This path keeps behavior parity, but now owns its own runtime wiring so we can
  * profile and optimize V2 independently while preserving the Experimental switch.

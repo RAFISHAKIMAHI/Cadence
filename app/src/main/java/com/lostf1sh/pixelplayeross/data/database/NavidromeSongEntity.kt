@@ -12,24 +12,6 @@ import com.lostf1sh.pixelplayeross.data.stream.CloudMusicUtils
 /**
  * Represents a song cached from a Navidrome/Subsonic server.
  *
- * @property id The composite ID (playlistId_songId)
- * @property navidromeId The unique song ID from the Subsonic server
- * @property playlistId The ID of the playlist this song belongs to
- * @property title The song title
- * @property artist The artist name
- * @property artistId The artist ID on the server (optional)
- * @property album The album name
- * @property albumId The album ID on the server (optional)
- * @property coverArtId The cover art ID used to construct the cover art URL
- * @property duration The duration in milliseconds
- * @property trackNumber The track number
- * @property discNumber The disc number
- * @property year The release year
- * @property genre The genre
- * @property bitRate The bitrate in kbps
- * @property mimeType The MIME type
- * @property suffix The file suffix (mp3, flac, etc.)
- * @property path The file path on the server
  * @property dateAdded When the song was added to the server library (epoch millis), falling back
  * to the time it was cached when the server does not report it
  */

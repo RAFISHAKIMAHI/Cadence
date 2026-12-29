@@ -32,7 +32,6 @@ import com.lostf1sh.pixelplayeross.utils.FolderArtworkSettingsCoordinator
 import com.lostf1sh.pixelplayeross.data.preferences.AlbumArtQuality
 import com.lostf1sh.pixelplayeross.data.preferences.AlbumArtColorAccuracy
 import com.lostf1sh.pixelplayeross.data.preferences.AlbumArtPaletteStyle
-import com.lostf1sh.pixelplayeross.data.preferences.CollagePattern
 import com.lostf1sh.pixelplayeross.data.preferences.FullPlayerLoadingTweaks
 import com.lostf1sh.pixelplayeross.data.preferences.ThemePreferencesRepository
 import com.lostf1sh.pixelplayeross.data.repository.LyricsRepository
@@ -109,7 +108,6 @@ data class SettingsUiState(
     val externalLyricsEnabled: Boolean = false,
     val externalArtistImagesEnabled: Boolean = false,
     val blockedDirectories: Set<String> = emptySet(),
-    val appRebrandDialogShown: Boolean = false,
     val fullPlayerLoadingTweaks: FullPlayerLoadingTweaks = FullPlayerLoadingTweaks(),
     val showPlayerFileInfo: Boolean = true,
     val albumArtQuality: AlbumArtQuality = AlbumArtQuality.MEDIUM,
@@ -168,7 +166,6 @@ data class LyricsRefreshProgress(
 
 private sealed interface SettingsUiUpdate {
     data class Group1(
-        val appRebrandDialogShown: Boolean,
         val appThemeMode: String,
         val playerThemePreference: String,
         val albumArtPaletteStyle: AlbumArtPaletteStyle,
@@ -346,7 +343,6 @@ class SettingsViewModel @Inject constructor(
 
         viewModelScope.launch {
             combine<Any?, SettingsUiUpdate.Group1>(
-                userPreferencesRepository.appRebrandDialogShownFlow,
                 themePreferencesRepository.appThemeModeFlow,
                 themePreferencesRepository.playerThemePreferenceFlow,
                 themePreferencesRepository.albumArtPaletteStyleFlow,
@@ -361,24 +357,22 @@ class SettingsViewModel @Inject constructor(
                 themePreferencesRepository.globalNowPlayingThemeEnabledFlow
             ) { values ->
                 SettingsUiUpdate.Group1(
-                    appRebrandDialogShown = values[0] as Boolean,
-                    appThemeMode = values[1] as String,
-                    playerThemePreference = values[2] as String,
-                    albumArtPaletteStyle = values[3] as AlbumArtPaletteStyle,
-                    albumArtColorAccuracy = values[4] as Int,
-                    mockGenresEnabled = values[5] as Boolean,
-                    navBarCornerRadius = values[6] as Int,
-                    navBarStyle = values[7] as String,
-                    navBarCompactMode = values[8] as Boolean,
-                    carouselStyle = values[9] as String,
-                    launchTab = values[10] as String,
-                    showPlayerFileInfo = values[11] as Boolean,
-                    globalNowPlayingThemeEnabled = values[12] as Boolean
+                    appThemeMode = values[0] as String,
+                    playerThemePreference = values[1] as String,
+                    albumArtPaletteStyle = values[2] as AlbumArtPaletteStyle,
+                    albumArtColorAccuracy = values[3] as Int,
+                    mockGenresEnabled = values[4] as Boolean,
+                    navBarCornerRadius = values[5] as Int,
+                    navBarStyle = values[6] as String,
+                    navBarCompactMode = values[7] as Boolean,
+                    carouselStyle = values[8] as String,
+                    launchTab = values[9] as String,
+                    showPlayerFileInfo = values[10] as Boolean,
+                    globalNowPlayingThemeEnabled = values[11] as Boolean
                 )
             }.collect { update ->
                 _uiState.update { state ->
                     state.copy(
-                        appRebrandDialogShown = update.appRebrandDialogShown,
                         appThemeMode = update.appThemeMode,
                         playerThemePreference = update.playerThemePreference,
                         albumArtPaletteStyle = update.albumArtPaletteStyle,
@@ -624,12 +618,6 @@ class SettingsViewModel @Inject constructor(
             userPreferencesRepository.replayGainUseAlbumGainFlow.collect { useAlbum ->
                 _uiState.update { it.copy(replayGainUseAlbumGain = useAlbum) }
             }
-        }
-    }
-
-    fun setAppRebrandDialogShown(wasShown: Boolean) {
-        viewModelScope.launch {
-            userPreferencesRepository.setAppRebrandDialogShown(wasShown)
         }
     }
 

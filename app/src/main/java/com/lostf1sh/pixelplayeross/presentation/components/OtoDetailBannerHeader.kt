@@ -79,7 +79,7 @@ private val BANNER_HEIGHT = 332.dp
 private val BANNER_ARTWORK_TARGET_SIZE = Size(180, 180)
 
 /**
- * Oto Music-inspired edge-to-edge slanted album-art banner with calm left-to-right drift,
+ * Edge-to-edge slanted album-art banner with subtle horizontal drift,
  * smooth fade into the surface background, bold title, and song count + duration subtitle.
  *
  * Used across Playlists, Favorites, and Home Mix screens (Daily Mix, Rediscover, Your Mix).
@@ -126,7 +126,7 @@ fun OtoDetailBannerHeader(
     // Keep as State<Float>? and read ONLY inside graphicsLayer so the 120fps drift never recomposes
     // the 30 BannerArtTile composables.
     val driftProgressState = if (bannerAnimationEnabled) {
-        val infiniteTransition = rememberInfiniteTransition(label = "OtoBannerDrift")
+        val infiniteTransition = rememberInfiniteTransition(label = "DetailBannerDrift")
         infiniteTransition.animateFloat(
             initialValue = 0f,
             targetValue = 1f,
@@ -134,7 +134,7 @@ fun OtoDetailBannerHeader(
                 animation = tween(durationMillis = BANNER_CYCLE_DURATION_MS, easing = LinearEasing),
                 repeatMode = RepeatMode.Restart
             ),
-            label = "OtoBannerDriftProgress"
+            label = "DetailBannerDriftProgress"
         )
     } else {
         null
@@ -259,7 +259,6 @@ fun OtoDetailBannerHeader(
                     .background(bottomFadeBrush)
             )
 
-            // Bold title anchored cleanly over the bottom fade, matching Oto Music proportions
             Text(
                 text = title,
                 style = MaterialTheme.typography.displaySmall.copy(
@@ -340,7 +339,7 @@ private fun BannerArtTile(
 }
 
 /**
- * Oto Music-style 3-button action row themed with Cadence's Material 3 color scheme:
+ * Three-button detail action row (primary, secondary, overflow):
  * Wide pill "Play all" + rounded-square "Shuffle" + rounded-square "⋮" (More options).
  */
 @Composable
@@ -428,7 +427,7 @@ fun OtoDetailActionRow(
     }
 }
 
-/** Clean floating top-left Back button matching Oto Music's minimal banner chrome. */
+/** Floating top-left back button overlaid on detail banners. */
 @Composable
 fun OtoDetailBackButton(
     onClick: () -> Unit,
@@ -453,10 +452,10 @@ fun OtoDetailBackButton(
 }
 
 /**
- * Locked-in adaptive Split Detail layout for Landscape Phones and Tablets:
+ * Two-pane split detail layout for landscape phones and tablets:
  * - Left (~42%): Slanted banner -> Title & metadata -> Play all / Shuffle / More buttons ->
  *   bottom inset reserved for the docked bottom-left Mini-Player (stack order: Buttons -> Player).
- * - Right (~58%): 100% pure unobstructed scrollable song list from top to bottom.
+ * - Right (~58%): scrollable song list.
  */
 @Composable
 fun OtoDetailSplitPaneLayout(

@@ -4908,7 +4908,6 @@ class PlayerViewModel @Inject constructor(
      */
     private suspend fun offerToRestoreInterruptedSaves() {
         metadataEditStateHolder.songsAwaitingWriteAccess.collectLatest { uris ->
-            if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R) return@collectLatest
             if (uris.all { it.toString() in askedInterruptedSaveRestoreUris }) return@collectLatest
             // A request emitted while the player sheet is not collecting would be dropped.
             _writePermissionRequest.subscriptionCount.first { it > 0 }
@@ -5221,19 +5220,19 @@ class PlayerViewModel @Inject constructor(
                 val songs = withContext(dispatchers.io) {
                     musicRepository.getAllSongsOnce()
                 }
-                Timber.tag("PixelPlayerBenchmark").i(
+                Timber.tag("CadenceBenchmark").i(
                     "prepare player attempt=$attempt controllerReady=$controllerReady songs=${songs.size}"
                 )
                 if (controllerReady && songs.isNotEmpty()) {
                     playSongs(songs, songs.first(), "Benchmark Player")
                     delay(700L)
                     collapsePlayerSheet()
-                    Timber.tag("PixelPlayerBenchmark").i("Benchmark player prepared with ${songs.first().title}")
+                    Timber.tag("CadenceBenchmark").i("Benchmark player prepared with ${songs.first().title}")
                     return@launch
                 }
                 delay(500L)
             }
-            Timber.tag("PixelPlayerBenchmark").w("Unable to prepare benchmark player from library")
+            Timber.tag("CadenceBenchmark").w("Unable to prepare benchmark player from library")
         }
     }
 

@@ -43,24 +43,19 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6.2.0
 
-      - name: Set up CI keystore
-        env:
-          CADENCE_KEYSTORE_B64: ${{ secrets.CADENCE_KEYSTORE_B64 }}
-          CADENCE_KEYSTORE_PASSWORD: ${{ secrets.CADENCE_KEYSTORE_PASSWORD }}
+      - name: Run unit tests
+        run: ./gradlew :app:testDebugUnitTest
+
+      - name: Generate ephemeral CI keystore
         run: |
-          if [ -n "$CADENCE_KEYSTORE_B64" ] && [ -n "$CADENCE_KEYSTORE_PASSWORD" ]; then
-            KEYSTORE_PASSWORD="$CADENCE_KEYSTORE_PASSWORD"
-            printf '%s' "$CADENCE_KEYSTORE_B64" | base64 -d > cadence-release.jks
-          else
-            KEYSTORE_PASSWORD="$(openssl rand -hex 24)"
-            keytool -genkey -v -keystore cadence-release.jks -alias cadence-release-key -keyalg RSA -keysize 4096 -validity 10000 \
-              -storepass "$KEYSTORE_PASSWORD" -keypass "$KEYSTORE_PASSWORD" \
-              -dname "CN=Cadence CI, OU=Music, O=RAFISHAKIMAHI, L=Dhaka, S=Dhaka, C=BD"
-          fi
+          KEYSTORE_PASSWORD="$(openssl rand -hex 24)"
+          keytool -genkey -v -keystore cadence-ci.jks -alias cadence-ci-key -keyalg RSA -keysize 4096 -validity 365 \
+            -storepass "$KEYSTORE_PASSWORD" -keypass "$KEYSTORE_PASSWORD" \
+            -dname "CN=Cadence CI, OU=Music, O=RAFISHAKIMAHI, L=Dhaka, S=Dhaka, C=BD"
           {
-            echo "storeFile=cadence-release.jks"
+            echo "storeFile=cadence-ci.jks"
             echo "storePassword=$KEYSTORE_PASSWORD"
-            echo "keyAlias=cadence-release-key"
+            echo "keyAlias=cadence-ci-key"
             echo "keyPassword=$KEYSTORE_PASSWORD"
           } > keystore.properties
 
@@ -95,6 +90,8 @@ jobs:
             echo "## Test APK"
             echo
             echo "Version \`${{ steps.version.outputs.name }}\` built from \`${{ steps.version.outputs.short-sha }}\`."
+            echo
+            echo "PR test APKs are signed with an ephemeral CI key and cannot upgrade over release builds."
             echo
             echo "Download the universal APK from the [run artifacts](${{ steps.upload.outputs.artifact-url }}), unzip, and install."
           } >> "$GITHUB_STEP_SUMMARY"

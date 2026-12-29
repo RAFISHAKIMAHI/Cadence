@@ -16,7 +16,6 @@
 -dontwarn javax.lang.model.**
 
 -keep class androidx.media3.decoder.ffmpeg.** { *; }
--keep class androidx.media3.exoplayer.ffmpeg.** { *; }
 
 -keep class androidx.media3.decoder.midi.** { *; }
 -keep class com.jsyn.** { *; }

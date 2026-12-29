@@ -14,6 +14,8 @@ data class LicenseNotice(
     val category: LicenseCategory,
 )
 
+internal const val ContributorsNoticeAssetPath = "licenses/PIXELPLAYER_CONTRIBUTORS.txt"
+
 private val TableSeparatorCell = Regex("^:?-{3,}:?$")
 
 /**
@@ -95,14 +97,16 @@ internal fun LicenseNotice.usesOpenFontLicense(): Boolean =
  */
 internal fun LicenseNotice.licenseTextAssetPath(): String? {
     val license = licenseName.lowercase()
+    if (category == LicenseCategory.CONTRIBUTORS && "mit" in license) return ContributorsNoticeAssetPath
     val fileName = when {
         "lgpl" in license -> "LGPL-2.1.txt"
+        "classpath" in license || "gpl-2.0" in license -> "GPL-2.0-Classpath-Exception.txt"
         "gpl" in license -> "GPL-3.0.txt"
+        "icot" in license || "naist" in license -> "ICOT-IPADIC.txt"
         "apache" in license -> "Apache-2.0.txt"
         "mit" in license -> "MIT.txt"
         "bsd" in license -> "BSD-3-Clause.txt"
         "cc0" in license -> "CC0-1.0.txt"
-        "jdom" in license -> "JDOM.txt"
         usesOpenFontLicense() -> "OFL-1.1.txt"
         else -> null
     }

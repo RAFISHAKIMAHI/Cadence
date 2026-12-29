@@ -283,7 +283,7 @@ fun OtoHomeSearchBar(
 }
 
 /**
- * Four tinted quick-action shortcuts matching Oto Music:
+ * Four quick-action shortcuts:
  * History, Favorites, Most played, and Shuffle.
  * Uses compact horizontal chips when [compactChips] is true (landscape phone & tablet).
  */
@@ -501,7 +501,7 @@ data class PinnedHomePlaylistCard(
 )
 
 /**
- * Horizontal carousel of Oto Music's signature tall gradient editorial mix cards:
+ * Horizontal carousel of tall gradient mix cards:
  * Time-of-day Mix (with live analog clock artwork), Rediscover (with vinyl artwork), Your Mix,
  * followed by any user-pinned playlists in the exact same tall rounded card shape.
  */
@@ -1144,10 +1144,8 @@ private fun OtoEditorialMixCard(
             )
             .clickable(onClick = onClick)
     ) {
-        // Decorative graphic bleeding past the right edge, matching Oto Music.
         artwork()
 
-        // Subtle bottom scrim so text stays effortlessly crisp over bright illustrations.
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -1485,7 +1483,7 @@ private fun PulseRingsMixArtwork(modifier: Modifier = Modifier) {
 }
 
 /**
- * Clean Oto Music section header: bold left title + subtle right arrow button.
+ * Section header with title and optional action arrow.
  */
 @Composable
 fun OtoSectionHeader(
@@ -1525,7 +1523,7 @@ fun OtoSectionHeader(
 
 /**
  * 2-row horizontally scrollable grid of compact rounded song tiles matching
- * Oto Music's "Recently added songs" shelf.
+ * Horizontal shelf of recently added songs.
  */
 @Composable
 fun OtoRecentlyAddedSection(
@@ -1659,7 +1657,7 @@ private fun OtoCompactSongTile(
 
 /**
  * Horizontal carousel of square album art cards with bottom-left quick play button
- * and top-right overflow icon, matching Oto Music's "Recently played albums".
+ * and top-right overflow icon for recently played albums.
  */
 @Composable
 fun OtoRecentlyPlayedAlbumsSection(
@@ -1804,7 +1802,7 @@ private fun OtoAlbumCard(
 
 /**
  * Horizontal carousel of circular artist avatars with clean person+note fallback,
- * matching Oto Music's "Recent Artists".
+ * for recently played artists.
  */
 @Composable
 fun OtoRecentArtistsSection(
@@ -1872,7 +1870,6 @@ private fun OtoArtistItem(
                     modifier = Modifier.fillMaxSize()
                 )
             } else {
-                // Clean Oto-style person + music note placeholder glyph
                 Box(
                     modifier = Modifier.size(72.dp),
                     contentAlignment = Alignment.Center

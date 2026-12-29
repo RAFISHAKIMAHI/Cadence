@@ -38,9 +38,7 @@ class QueueStateHolder @Inject constructor() {
         _originalQueuePlaylistIds = playlistIds?.takeIf { it.size == queue.size }?.toList()
     }
 
-    /**
-     * Check if original queue is empty.
-     */
+    /** Returns true when a pre-shuffle queue order has been saved. */
     fun hasOriginalQueue(): Boolean = _originalQueueOrder.isNotEmpty()
 
     /**

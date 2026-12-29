@@ -1,7 +1,4 @@
 <resources>
-    <string name="app_name" translatable="false">Cadence</string>
-    <string name="app_name_change_title">Alterar nome do aplicativo</string>
-    <string name="app_name_change_message">Este aplicativo agora é o Cadence. Continue ouvindo!</string>
     <string name="do_not_show_again">Não mostrar novamente</string>
     <string name="dismiss">Dispensar</string>
     <string name="all_files_access_title">Permissão especial necessária</string>
@@ -41,7 +38,6 @@
     <string name="lyrics">Letras</string>
     <string name="loading_lyrics">Carregando letras…</string>
     <string name="lyrics_provided_by">Letras fornecidas por</string>
-    <string name="lrclib_uri" translatable="false">https://lrclib.net/</string>
     <string name="lyrics_not_found">Letras não encontradas</string>
     <string name="search_lyrics_online_prompt">Deseja pesquisar letras na internet?</string>
     <string name="lyrics_custom_search_hint">Não foi possível encontrar a letra automaticamente. Você pode editar o título ou o artista e tentar pesquisar manualmente.</string>
@@ -128,7 +124,6 @@
     <string name="playlist_share_failed">Não foi possível compartilhar: %1$s</string>
     <string name="playlist_none_to_export">Não há playlists para exportar</string>
     <string name="playlist_export_failed">Falha ao exportar: %1$s</string>
-    <string name="playlist_export_folder_display" translatable="false">Music/Cadence Exports</string>
     <string name="error_unknown">Erro desconhecido</string>
 
 

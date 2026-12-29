@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name_change_title">Zmena názvu aplikácie</string>
-    <string name="app_name_change_message">Aplikácia sa teraz volá Cadence. Príjemné počúvanie!</string>
     <string name="do_not_show_again">Viac nezobrazovať</string>
     <string name="dismiss">Zavrieť</string>
     <string name="all_files_access_title">Vyžaduje sa osobitné povolenie</string>

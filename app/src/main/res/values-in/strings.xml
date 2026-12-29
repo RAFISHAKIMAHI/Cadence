@@ -28,7 +28,6 @@
     <string name="album_id_not_found">ID album tidak ditemukan</string>
     <string name="album_not_found">Album tidak ditemukan</string>
     <string name="all_files_access_title">Izin Khusus Diperlukan</string>
-    <string name="app_name_change_title">Perubahan Nama Aplikasi</string>
     <string name="artist_id_not_found">ID artis tidak ditemukan</string>
     <string name="artist_picker_count_multiple">%1$d artis</string>
     <string name="artist_picker_count_single">1 artis</string>
@@ -229,7 +228,6 @@
     <string name="widget_bar_4x1_desc">Bilah pemutar ringkas</string>
     <string name="widget_control_4x2_desc">Kontrol penuh dengan acak dan ulangi</string>
     <string name="widget_grid_2x2_desc">Pemutar kotak minimalis</string>
-    <string name="app_name_change_message">Aplikasi ini sekarang bernama Cadence. Selamat mendengarkan!</string>
     <string name="all_files_access_description">Untuk mengedit metadata lagu (file .mp3), Cadence memerlukan akses khusus ke semua file. Ini memungkinkan kami mengubah tag trek secara langsung. Harap berikan izin ini di layar berikutnya untuk mengaktifkan pengeditan metadata.</string>
     <string name="cloud_download_action">Unduh</string>
     <string name="cloud_download_queued">Dalam antrean</string>
