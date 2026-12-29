@@ -1,6 +1,6 @@
 # Cadence
 
-Cadence is an offline-first Android music player for Android 8.0+ (API 26+) built with Kotlin, Jetpack Compose, Material 3, and Media3. It plays local audio libraries directly from device storage and includes optional support for self-hosted Navidrome/Subsonic, Jellyfin, and ListenBrainz servers.
+Cadence is an offline-first Android music player for Android 8.0+ (API 26+) built with Kotlin, Jetpack Compose, Material 3, and Media3. It plays local audio libraries directly from device storage.
 
 ## Features
 
@@ -8,7 +8,6 @@ Cadence is an offline-first Android music player for Android 8.0+ (API 26+) buil
 - **Playback & Audio**: Media3 ExoPlayer playback with FFmpeg and MIDI decoders, gapless/crossfade transitions, ReplayGain, multi-band equalizer, sleep timer, and audio output selection.
 - **Lyrics**: Embedded, local `.lrc`/`.ttml`, and online LRCLIB lyric lookup with synchronized playback display.
 - **Adaptive Layouts**: Supports phone portrait, phone landscape, tablet portrait, and tablet landscape orientations with a side navigation rail in landscape and a bottom dock in portrait.
-- **Self-Hosted & Scrobbling**: Optional Navidrome/Subsonic and Jellyfin library browsing/offline caching, plus ListenBrainz scrobbling.
 - **Backup, Widgets & Tiles**: Local backup/restore, Glance home screen widgets, and Quick Settings tiles.
 
 ## Installation
