@@ -47,15 +47,20 @@ class SettingsMainListTest {
     )
 
     @Test
-    fun `main list ends with accounts followed by about`() {
+    fun `main list ends with device capabilities followed by about`() {
         assertEquals(MainSettingsEntry.Category(SettingsCategory.ABOUT), mainSettingsEntries.last())
-        assertEquals(MainSettingsEntry.Destination.ACCOUNTS, mainSettingsEntries[mainSettingsEntries.lastIndex - 1])
+        assertEquals(
+            MainSettingsEntry.Category(SettingsCategory.DEVICE_CAPABILITIES),
+            mainSettingsEntries[mainSettingsEntries.lastIndex - 1]
+        )
     }
 
     @Test
-    fun `main list shows every category and destination exactly once`() {
+    fun `main list shows every visible category and destination exactly once`() {
+        val visibleDestinations = MainSettingsEntry.Destination.entries
+            .filter { it != MainSettingsEntry.Destination.ACCOUNTS }
         val expected = SettingsCategory.entries.map { MainSettingsEntry.Category(it) } +
-            MainSettingsEntry.Destination.entries
+            visibleDestinations
 
         assertEquals(expected.size, mainSettingsEntries.size)
         assertEquals(expected.toSet(), mainSettingsEntries.toSet())
