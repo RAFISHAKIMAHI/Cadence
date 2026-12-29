@@ -292,11 +292,7 @@ private const val ENABLE_FOLDERS_SOURCE_TOGGLE = true
 private const val ENABLE_FOLDERS_STORAGE_FILTER = false
 
 /** Tabs whose header shows the quick source filter (all / cloud / on-device). */
-private fun LibraryTabId.hasStorageFilterButton(): Boolean = when (this) {
-    LibraryTabId.SONGS, LibraryTabId.ALBUMS, LibraryTabId.ARTISTS, LibraryTabId.LIKED -> true
-    LibraryTabId.FOLDERS -> ENABLE_FOLDERS_STORAGE_FILTER
-    LibraryTabId.PLAYLISTS, LibraryTabId.GENRES -> false
-}
+private fun LibraryTabId.hasStorageFilterButton(): Boolean = false
 
 private const val FOLDER_NAVIGATION_ROOT_KEY = "__folder_root__"
 private const val FOLDER_NAVIGATION_FORWARD = 1
@@ -929,39 +925,79 @@ fun LibraryScreen(
                             modifier = Modifier.weight(1f)
                         )
 
-                        // Compact flat circular main action button (Shuffle or + Add Playlist)
+                        // Main action button: labeled pill on tablets for Songs (Shuffle) & Playlists
+                        // (Add playlist); compact circular icon button on phone landscape & other tabs.
                         if (visibleCurrentTabId != LibraryTabId.FOLDERS) {
-                            FilledTonalIconButton(
-                                onClick = {
-                                    when (visibleCurrentTabId) {
-                                        LibraryTabId.PLAYLISTS -> showPlaylistCreationTypeDialog = true
-                                        LibraryTabId.LIKED -> playerViewModel.shuffleFavoriteSongs()
-                                        LibraryTabId.ALBUMS -> playerViewModel.playRandomAlbum()
-                                        LibraryTabId.ARTISTS -> playerViewModel.shuffleRandomArtist()
-                                        LibraryTabId.GENRES -> playerViewModel.shuffleRandomGenre()
-                                        else -> playerViewModel.shuffleAllSongs()
-                                    }
-                                },
-                                shape = CircleShape,
-                                colors = IconButtonDefaults.filledTonalIconButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                                ),
-                                modifier = Modifier.size(40.dp)
-                            ) {
-                                Icon(
-                                    imageVector = if (visibleCurrentTabId == LibraryTabId.PLAYLISTS) {
-                                        Icons.Rounded.Add
-                                    } else {
-                                        Icons.Rounded.Shuffle
-                                    },
-                                    contentDescription = if (visibleCurrentTabId == LibraryTabId.PLAYLISTS) {
-                                        stringResource(R.string.cd_create_new_playlist)
-                                    } else {
-                                        stringResource(R.string.shortcut_shuffle_short)
-                                    },
-                                    modifier = Modifier.size(20.dp)
-                                )
+                            val isTablet = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsTabletLayout()
+                            val showLabeledTabletPill = isTablet &&
+                                (visibleCurrentTabId == LibraryTabId.SONGS || visibleCurrentTabId == LibraryTabId.PLAYLISTS)
+                            val onPrimaryActionClick = {
+                                when (visibleCurrentTabId) {
+                                    LibraryTabId.PLAYLISTS -> showPlaylistCreationTypeDialog = true
+                                    LibraryTabId.LIKED -> playerViewModel.shuffleFavoriteSongs()
+                                    LibraryTabId.ALBUMS -> playerViewModel.playRandomAlbum()
+                                    LibraryTabId.ARTISTS -> playerViewModel.shuffleRandomArtist()
+                                    LibraryTabId.GENRES -> playerViewModel.shuffleRandomGenre()
+                                    else -> playerViewModel.shuffleAllSongs()
+                                }
+                            }
+                            if (showLabeledTabletPill) {
+                                FilledTonalButton(
+                                    onClick = onPrimaryActionClick,
+                                    shape = CircleShape,
+                                    colors = ButtonDefaults.filledTonalButtonColors(
+                                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                    ),
+                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
+                                    modifier = Modifier.height(40.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = if (visibleCurrentTabId == LibraryTabId.PLAYLISTS) {
+                                            Icons.Rounded.Add
+                                        } else {
+                                            Icons.Rounded.Shuffle
+                                        },
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = if (visibleCurrentTabId == LibraryTabId.PLAYLISTS) {
+                                            stringResource(R.string.library_action_add_playlist)
+                                        } else {
+                                            stringResource(R.string.shortcut_shuffle_short)
+                                        },
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
+                            } else {
+                                FilledTonalIconButton(
+                                    onClick = onPrimaryActionClick,
+                                    shape = CircleShape,
+                                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                    ),
+                                    modifier = Modifier.size(40.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = if (visibleCurrentTabId == LibraryTabId.PLAYLISTS) {
+                                            Icons.Rounded.Add
+                                        } else {
+                                            Icons.Rounded.Shuffle
+                                        },
+                                        contentDescription = if (visibleCurrentTabId == LibraryTabId.PLAYLISTS) {
+                                            stringResource(R.string.cd_create_new_playlist)
+                                        } else {
+                                            stringResource(R.string.shortcut_shuffle_short)
+                                        },
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
                             }
                         }
 

@@ -938,6 +938,16 @@ object SettingsRegistry {
                 keywordsStatic = listOf("home", "header", "music", "search", "bar", "pill", "top")
             ),
             SettingSpec(
+                id = "developer_navigation_menu_style",
+                itemKey = "item_developer_navigation_menu_style",
+                titleRes = R.string.setcat_navigation_menu_style_title,
+                subtitleRes = R.string.setcat_navigation_menu_style_subtitle,
+                category = SettingsCategory.DEVELOPER,
+                subscreenRoute = Screen.SettingsCategory.createRoute("developer"),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("menu", "drawer", "sidebar", "floating", "context", "portrait")
+            ),
+            SettingSpec(
                 id = "appearance_songs_grid_columns",
                 itemKey = "item_appearance_songs_grid_columns",
                 titleRes = R.string.setcat_songs_grid_columns_title,

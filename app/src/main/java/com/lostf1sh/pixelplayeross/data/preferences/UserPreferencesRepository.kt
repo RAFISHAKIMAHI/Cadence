@@ -65,6 +65,11 @@ object HomeTopBarStyle {
     const val SEARCH_PILL = "search_pill"
 }
 
+object NavigationMenuStyle {
+    const val FLOATING = "floating"
+    const val DRAWER = "drawer"
+}
+
 /**
  * Album art quality settings for developer options.
  * Controls maximum resolution for album artwork in player view.
@@ -196,6 +201,8 @@ constructor(
                 stringPreferencesKey("unpinned_home_playlist_ids")
         val HOME_TOP_BAR_STYLE =
                 stringPreferencesKey("home_top_bar_style")
+        val NAVIGATION_MENU_STYLE =
+                stringPreferencesKey("navigation_menu_style")
         val IS_CROSSFADE_ENABLED = booleanPreferencesKey("is_crossfade_enabled")
         val AUDIO_OUTPUT_MODE = stringPreferencesKey("audio_output_mode_v1")
         val SMART_CROSSFADE_ENABLED = booleanPreferencesKey("smart_crossfade_enabled")
@@ -1740,6 +1747,18 @@ constructor(
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.HOME_TOP_BAR_STYLE] =
                 if (style == HomeTopBarStyle.SEARCH_PILL) HomeTopBarStyle.SEARCH_PILL else HomeTopBarStyle.TITLE
+        }
+    }
+
+    val navigationMenuStyleFlow: Flow<String> =
+            dataStore.data.map { preferences ->
+                preferences[PreferencesKeys.NAVIGATION_MENU_STYLE] ?: NavigationMenuStyle.FLOATING
+            }.distinctUntilChanged()
+
+    suspend fun setNavigationMenuStyle(style: String) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.NAVIGATION_MENU_STYLE] =
+                if (style == NavigationMenuStyle.DRAWER) NavigationMenuStyle.DRAWER else NavigationMenuStyle.FLOATING
         }
     }
 

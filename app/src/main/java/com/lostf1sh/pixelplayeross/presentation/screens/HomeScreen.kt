@@ -643,7 +643,7 @@ fun HomeScreen(
                     },
                     showMenuButton = !hasNavigationRail,
                     horizontalPadding = 0.dp,
-                    barHeight = 56.dp
+                    barHeight = MiniPlayerHeight
                 )
             } else {
                 com.lostf1sh.pixelplayeross.presentation.components.OtoHomeTitleHeader(
@@ -655,6 +655,7 @@ fun HomeScreen(
                         showAudioOutputSheet = true
                     },
                     showMenuButton = !hasNavigationRail,
+                    isWideAdaptive = isWideAdaptive,
                     isCompactHeight = isCompactHeight
                 )
             }

@@ -77,6 +77,7 @@ import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Style
 import androidx.compose.material.icons.outlined.Warning
+import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
@@ -1445,6 +1446,22 @@ fun SettingsCategoryScreen(
                                     },
                                     leadingIcon = { Icon(Icons.Rounded.GridView, null, tint = MaterialTheme.colorScheme.secondary) },
                                     modifier = Modifier.settingHighlight("item_developer_home_top_bar_style", highlightKey)
+                                )
+                                ThemeSelectorItem(
+                                    label = stringResource(R.string.setcat_navigation_menu_style_title),
+                                    description = stringResource(R.string.setcat_navigation_menu_style_subtitle),
+                                    options = mapOf(
+                                        com.lostf1sh.pixelplayeross.data.preferences.NavigationMenuStyle.FLOATING to
+                                            stringResource(R.string.setcat_navigation_menu_style_floating_option),
+                                        com.lostf1sh.pixelplayeross.data.preferences.NavigationMenuStyle.DRAWER to
+                                            stringResource(R.string.setcat_navigation_menu_style_drawer_option)
+                                    ),
+                                    selectedKey = uiState.navigationMenuStyle,
+                                    onSelectionChanged = { style ->
+                                        settingsViewModel.setNavigationMenuStyle(style)
+                                    },
+                                    leadingIcon = { Icon(Icons.Rounded.Menu, null, tint = MaterialTheme.colorScheme.secondary) },
+                                    modifier = Modifier.settingHighlight("item_developer_navigation_menu_style", highlightKey)
                                 )
                             }
 
