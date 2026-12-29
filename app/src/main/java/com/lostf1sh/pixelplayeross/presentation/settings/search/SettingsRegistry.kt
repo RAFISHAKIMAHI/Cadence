@@ -370,20 +370,7 @@ object SettingsRegistry {
                 keywordsStatic = listOf("reset lyrics", "imported lyrics", "clear", "remove", "delete lyrics")
             ),
 
-            // --- ACCOUNTS (grouped under Library) ---
-            SettingSpec(
-                id = "accounts_hub",
-                itemKey = "item_accounts_hub",
-                titleRes = R.string.settings_accounts_row_title,
-                subtitleRes = R.string.settings_accounts_row_subtitle,
-                category = SettingsCategory.LIBRARY,
-                subscreenRoute = Screen.Accounts.createRoute(),
-                type = SettingType.NAVIGABLE_CARD,
-                keywordsStatic = listOf(
-                    "accounts", "navidrome", "jellyfin", "subsonic", "streaming",
-                    "server", "login", "favorites", "favourites", "sync"
-                )
-            ),
+            // --- CLOUD DOWNLOADS (grouped under Library; Accounts hub hidden for now) ---
             SettingSpec(
                 id = "cloud_downloads",
                 itemKey = "item_cloud_downloads",
@@ -394,16 +381,6 @@ object SettingsRegistry {
                 type = SettingType.ACTION,
                 keywordsStatic = listOf("downloads", "offline", "cloud", "storage", "navidrome", "jellyfin"),
                 onAction = { it.navigateSafely(Screen.CloudDownloads.route) }
-            ),
-            SettingSpec(
-                id = "accounts_listenbrainz",
-                itemKey = "item_accounts_listenbrainz",
-                titleRes = R.string.accounts_listenbrainz_title,
-                subtitleRes = R.string.accounts_listenbrainz_subtitle,
-                category = SettingsCategory.LIBRARY,
-                subscreenRoute = Screen.Accounts.createRoute(),
-                type = SettingType.NAVIGABLE_CARD,
-                keywordsStatic = listOf("scrobble", "scrobbling", "listens", "maloja", "last.fm", "history")
             ),
 
             // --- APPEARANCE CATEGORY ---
@@ -946,6 +923,16 @@ object SettingsRegistry {
                 subscreenRoute = Screen.SettingsCategory.createRoute("developer"),
                 type = SettingType.NAVIGABLE_CARD,
                 keywordsStatic = listOf("menu", "drawer", "sidebar", "floating", "context", "portrait")
+            ),
+            SettingSpec(
+                id = "developer_home_header_spacing",
+                itemKey = "item_developer_home_header_spacing",
+                titleRes = R.string.setcat_home_header_spacing_title,
+                subtitleRes = R.string.setcat_home_header_spacing_subtitle,
+                category = SettingsCategory.DEVELOPER,
+                subscreenRoute = Screen.SettingsCategory.createRoute("developer"),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("home", "header", "spacing", "gap", "padding", "top", "music")
             ),
             SettingSpec(
                 id = "appearance_songs_grid_columns",

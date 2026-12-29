@@ -196,9 +196,8 @@ fun OtoHomeTitleHeader(
 }
 
 /**
- * Unified full-height pill search bar (64.dp, matching MiniPlayerHeight):
- * [Search icon + "Search your music"] on the left, with a flush full-height attached pill
- * on the right holding [Speaker, 3-bar Menu (portrait only)].
+ * Pill search bar on the left with two separate circular action buttons on the right
+ * ([Speaker] and [3-bar Menu] in portrait), matching the normal circular icon style.
  */
 @Composable
 fun OtoHomeSearchBar(
@@ -210,26 +209,28 @@ fun OtoHomeSearchBar(
     horizontalPadding: Dp = 16.dp,
     barHeight: Dp = MiniPlayerHeight
 ) {
-    Surface(
+    val effectiveHeight = minOf(barHeight, 52.dp)
+    Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = horizontalPadding)
-            .height(barHeight)
-            .clip(CircleShape)
-            .clickable(onClick = onSearchClick),
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        tonalElevation = 2.dp
+            .padding(horizontal = horizontalPadding),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxSize(),
-            verticalAlignment = Alignment.CenterVertically
+        Surface(
+            modifier = Modifier
+                .weight(1f)
+                .height(effectiveHeight)
+                .clip(CircleShape)
+                .clickable(onClick = onSearchClick),
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            tonalElevation = 2.dp
         ) {
             Row(
                 modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .padding(start = 20.dp, end = 12.dp),
+                    .fillMaxSize()
+                    .padding(horizontal = 18.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -247,49 +248,35 @@ fun OtoHomeSearchBar(
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                modifier = Modifier.fillMaxHeight()
+        }
+        FilledIconButton(
+            onClick = onAudioOutputClick,
+            colors = IconButtonDefaults.filledIconButtonColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = MaterialTheme.colorScheme.onSurface
+            ),
+            modifier = Modifier.size(effectiveHeight)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Speaker,
+                contentDescription = stringResource(R.string.player_audio_output_title),
+                modifier = Modifier.size(21.dp)
+            )
+        }
+        if (showMenuButton) {
+            FilledIconButton(
+                onClick = onMenuClick,
+                colors = IconButtonDefaults.filledIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = MaterialTheme.colorScheme.onSurface
+                ),
+                modifier = Modifier.size(effectiveHeight)
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .padding(horizontal = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .clickable(onClick = onAudioOutputClick),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Speaker,
-                            contentDescription = stringResource(R.string.player_audio_output_title),
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(21.dp)
-                        )
-                    }
-                    if (showMenuButton) {
-                        Box(
-                            modifier = Modifier
-                                .size(44.dp)
-                                .clip(CircleShape)
-                                .clickable(onClick = onMenuClick),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Menu,
-                                contentDescription = stringResource(R.string.sidebar_open),
-                                tint = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-                    }
-                }
+                Icon(
+                    imageVector = Icons.Rounded.Menu,
+                    contentDescription = stringResource(R.string.sidebar_open),
+                    modifier = Modifier.size(22.dp)
+                )
             }
         }
     }
@@ -1348,7 +1335,7 @@ private fun ClockMixArtwork(
 
 @Composable
 private fun VinylMixArtwork(modifier: Modifier = Modifier) {
-    // Material 3 Expressive 8-petal soft-burst vinyl emblem with segmented arcs & tonearm pill
+    // Clean circular vinyl/CD emblem with segmented groove arcs and seated tonearm
     Canvas(modifier = modifier) {
         val baseRadius = size.width * 0.44f
         val center = Offset(size.width * 0.80f, size.height * 0.40f)
@@ -1363,20 +1350,15 @@ private fun VinylMixArtwork(modifier: Modifier = Modifier) {
             center = center
         )
 
-        val burstPath = buildScallopedPath(
-            center = center,
-            baseRadius = baseRadius,
-            amplitude = baseRadius * 0.11f,
-            lobes = 8,
-            rotationRad = 0.22f
-        )
-        drawPath(
-            path = burstPath,
+        // Clean circular outer rim (replaces scalloped flower shape)
+        drawCircle(
             brush = Brush.linearGradient(
                 colors = listOf(Color(0xFFEDE0FF), Color(0xFFCBB1F2), Color(0xFF9E7FD1)),
                 start = Offset(center.x - baseRadius, center.y - baseRadius),
                 end = Offset(center.x + baseRadius, center.y + baseRadius)
-            )
+            ),
+            radius = baseRadius,
+            center = center
         )
 
         // Sculpted dark vinyl inner disc
@@ -1412,27 +1394,39 @@ private fun VinylMixArtwork(modifier: Modifier = Modifier) {
             )
         }
 
-        // Expressive scalloped center label & spindle
-        val labelPath = buildScallopedPath(
-            center = center,
-            baseRadius = baseRadius * 0.28f,
-            amplitude = baseRadius * 0.03f,
-            lobes = 6
-        )
-        drawPath(path = labelPath, color = Color(0xFFF3E8FF))
-        drawCircle(color = Color(0xFF2B1F3D), radius = baseRadius * 0.09f, center = center)
+        // Clean circular center label & spindle
+        drawCircle(color = Color(0xFFF3E8FF), radius = baseRadius * 0.27f, center = center)
+        drawCircle(color = Color(0xFF2B1F3D), radius = baseRadius * 0.085f, center = center)
 
-        // Floating pill tonearm accent on upper-left of platter
-        val armPivot = Offset(center.x - baseRadius * 0.74f, center.y - baseRadius * 0.58f)
-        rotate(degrees = 32f, pivot = armPivot) {
+        // Tonearm anchored on the upper-left rim and resting cleanly across the vinyl grooves
+        val armPivot = Offset(center.x - baseRadius * 0.56f, center.y - baseRadius * 0.58f)
+        val armWidth = 6.dp.toPx()
+        val armLength = baseRadius * 0.68f
+        val headshellWidth = 10.dp.toPx()
+        val headshellHeight = 14.dp.toPx()
+
+        rotate(degrees = -12f, pivot = armPivot) {
             drawRoundRect(
                 color = Color(0xFFF7EEFF),
-                topLeft = Offset(armPivot.x - 3.5.dp.toPx(), armPivot.y),
-                size = ComposeSize(7.dp.toPx(), baseRadius * 0.72f),
-                cornerRadius = CornerRadius(3.5.dp.toPx(), 3.5.dp.toPx())
+                topLeft = Offset(armPivot.x - armWidth / 2f, armPivot.y),
+                size = ComposeSize(armWidth, armLength),
+                cornerRadius = CornerRadius(armWidth / 2f, armWidth / 2f)
+            )
+            // Cartridge / headshell resting on the grooves
+            drawRoundRect(
+                color = Color(0xFFF7EEFF),
+                topLeft = Offset(armPivot.x - headshellWidth / 2f, armPivot.y + armLength - headshellHeight * 0.6f),
+                size = ComposeSize(headshellWidth, headshellHeight),
+                cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx())
+            )
+            drawCircle(
+                color = Color(0xFF493B5B),
+                radius = 1.8.dp.toPx(),
+                center = Offset(armPivot.x, armPivot.y + armLength + headshellHeight * 0.1f)
             )
         }
-        drawCircle(color = Color(0xFFD9BEFF), radius = 6.dp.toPx(), center = armPivot)
+        drawCircle(color = Color(0xFFF7EEFF), radius = 6.5.dp.toPx(), center = armPivot)
+        drawCircle(color = Color(0xFF493B5B), radius = 3.dp.toPx(), center = armPivot)
     }
 }
 

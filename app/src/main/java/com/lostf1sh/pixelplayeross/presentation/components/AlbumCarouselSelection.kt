@@ -114,6 +114,19 @@ fun AlbumCarouselSection(
             .collect { userScrollSettlePending = true }
     }
 
+    // Snap synchronously on index-only queue shifts (e.g. shuffle on/off) so the pager never
+    // renders a different song's artwork for a frame before LaunchedEffect runs.
+    val isShiftOnlyPending = !isUserDragging &&
+        currentSong?.id != null &&
+        currentSong.id == lastSettledSongId &&
+        requestedTargetIndex == null &&
+        pagerState.currentPage != effectiveTargetIndex
+    SideEffect {
+        if (isShiftOnlyPending) {
+            pagerState.requestScrollToPage(effectiveTargetIndex)
+        }
+    }
+
     // Player -> Carousel. Each new target cancels the in-flight animation (the pager's
     // MutatorMutex) and animates on from the current position, so a burst of skips keeps moving.
     // Only an active user drag is waited for; waiting for our own just-cancelled scroll to go
@@ -233,9 +246,9 @@ private fun resolveCurrentQueueIndex(
 
 private fun buildQueueOccurrenceKeys(queue: ImmutableList<Song>): List<String> {
     val occurrencesBySongId = HashMap<String, Int>()
-    return queue.mapIndexed { index, song ->
+    return queue.map { song ->
         val occurrence = occurrencesBySongId.getOrDefault(song.id, 0)
         occurrencesBySongId[song.id] = occurrence + 1
-        "queue_carousel_${song.id}_${occurrence}_${song.albumArtUriString.orEmpty().hashCode()}_$index"
+        "queue_carousel_${song.id}_${occurrence}_${song.albumArtUriString.orEmpty().hashCode()}"
     }
 }

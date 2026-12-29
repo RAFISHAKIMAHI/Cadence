@@ -30,20 +30,20 @@ class LocalOnlyMediaNotificationProvider(
         actionFactory: MediaNotification.ActionFactory,
         callback: MediaNotification.Provider.Callback,
     ): MediaNotification {
-        val notification = delegate.createNotification(
+        val wrappedCallback = MediaNotification.Provider.Callback { updatedNotification ->
+            callback.onNotificationChanged(updatedNotification.markLocalOnly())
+        }
+        return delegate.createNotification(
             mediaSession,
             customLayout,
             actionFactory,
-            callback
-        )
-        val localOnlyNotification = runCatching {
-            Notification.Builder.recoverBuilder(context, notification.notification)
-                .setLocalOnly(true)
-                .build()
-        }.getOrElse {
-            notification.notification
-        }
-        return MediaNotification(notification.notificationId, localOnlyNotification)
+            wrappedCallback
+        ).markLocalOnly()
+    }
+
+    private fun MediaNotification.markLocalOnly(): MediaNotification {
+        notification.flags = notification.flags or Notification.FLAG_LOCAL_ONLY
+        return this
     }
 
     override fun handleCustomCommand(

@@ -85,6 +85,7 @@ data class SettingsUiState(
     val phoneLandscapeSongsGridColumns: Int = 2,
     val homeTopBarStyle: String = com.lostf1sh.pixelplayeross.data.preferences.HomeTopBarStyle.TITLE,
     val navigationMenuStyle: String = com.lostf1sh.pixelplayeross.data.preferences.NavigationMenuStyle.FLOATING,
+    val homeHeaderSpacingDp: Int = com.lostf1sh.pixelplayeross.data.preferences.DEFAULT_HOME_HEADER_SPACING_DP,
     val sidebarShortcuts: Set<String> = com.lostf1sh.pixelplayeross.data.preferences.SidebarShortcutKeys.DEFAULT,
     val appIconVariant: com.lostf1sh.pixelplayeross.data.preferences.AppIconVariant =
         com.lostf1sh.pixelplayeross.data.preferences.AppIconVariant.DEFAULT,
@@ -304,6 +305,12 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             userPreferencesRepository.navigationMenuStyleFlow.collect { style ->
                 _uiState.update { it.copy(navigationMenuStyle = style) }
+            }
+        }
+
+        viewModelScope.launch {
+            userPreferencesRepository.homeHeaderSpacingDpFlow.collect { spacingDp ->
+                _uiState.update { it.copy(homeHeaderSpacingDp = spacingDp) }
             }
         }
 
@@ -1133,6 +1140,10 @@ class SettingsViewModel @Inject constructor(
 
     fun setNavigationMenuStyle(style: String) {
         viewModelScope.launch { userPreferencesRepository.setNavigationMenuStyle(style) }
+    }
+
+    fun setHomeHeaderSpacingDp(spacingDp: Int) {
+        viewModelScope.launch { userPreferencesRepository.setHomeHeaderSpacingDp(spacingDp) }
     }
     /**
      * Triggers a test crash to verify the crash handler is working correctly.
