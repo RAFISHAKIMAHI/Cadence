@@ -1041,7 +1041,7 @@ fun FullPlayerContent(
                                             colorScheme = playerAlbumTheme,
                                             onSeekTo = { playerViewModel.seekTo(it) },
                                             onExpand = { showLyricsSheet = true },
-                                            onClose = null,
+                                            onClose = { fullScreenRightPane = FoldableRightPane.QUEUE },
                                             onSearchLyrics = { showFetchLyricsDialog = true },
                                             onImportLyrics = {
                                                 filePickerLauncher.launch(

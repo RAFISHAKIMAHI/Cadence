@@ -61,8 +61,11 @@ import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavHostController
 import com.lostf1sh.pixelplayeross.presentation.components.player.FullPlayerContent
 import com.lostf1sh.pixelplayeross.presentation.components.player.FullPlayerLayoutMode
+import com.lostf1sh.pixelplayeross.presentation.components.scoped.PlayerAlbumNavigationEffect
+import com.lostf1sh.pixelplayeross.presentation.components.scoped.PlayerArtistNavigationEffect
 import com.lostf1sh.pixelplayeross.presentation.components.scoped.QueueSheetRuntimeEffects
 import com.lostf1sh.pixelplayeross.presentation.components.scoped.SheetMotionController
+import com.lostf1sh.pixelplayeross.presentation.components.scoped.computeShouldRenderQueueHost
 import com.lostf1sh.pixelplayeross.presentation.components.scoped.rememberQueueSheetState
 import com.lostf1sh.pixelplayeross.presentation.components.scoped.rememberSheetActionHandlers
 import com.lostf1sh.pixelplayeross.presentation.components.scoped.rememberSheetModalOverlayController
@@ -350,7 +353,7 @@ fun TabletResponsivePlayerHost(
     }
 
     BackHandler(enabled = queueSheetState.showQueueSheet) {
-        queueSheetState.queueSheetController.animateTo(false)
+        scope.launch { queueSheetState.queueSheetController.animateTo(false) }
     }
     BackHandler(enabled = !queueSheetState.showQueueSheet && playerMode == TabletPlayerMode.FULL_SCREEN) {
         onPlayerModeChange(TabletPlayerMode.SIDE_PANEL)
@@ -567,7 +570,7 @@ fun TabletResponsivePlayerHost(
                                     onPlayerModeChange(TabletPlayerMode.SIDE_PANEL)
                                 } else {
                                     if (queueSheetState.showQueueSheet) {
-                                        queueSheetState.queueSheetController.animateTo(false)
+                                        scope.launch { queueSheetState.queueSheetController.animateTo(false) }
                                     }
                                     onPlayerModeChange(TabletPlayerMode.FULL_SCREEN)
                                 }
