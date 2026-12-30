@@ -277,24 +277,25 @@ fun LibrarySongsTab(
                     }
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
-                        val isWideAdaptive = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsWideAdaptiveLayout()
+                        val hasNavigationRail = com.lostf1sh.pixelplayeross.presentation.utils.rememberUseNavigationRail()
+                        val useRedesignedTablet = com.lostf1sh.pixelplayeross.presentation.utils.LocalUseRedesignedTabletInterface.current
                         val (liveWidthDp, liveHeightDp) = com.lostf1sh.pixelplayeross.presentation.utils.rememberLiveWindowDimensionsDp()
                         val tabletSongsGridColumns by playerViewModel.tabletSongsGridColumns.collectAsStateWithLifecycle()
                         val phoneLandscapeSongsGridColumns by playerViewModel.phoneLandscapeSongsGridColumns.collectAsStateWithLifecycle()
                         val isTabletDimensions = liveWidthDp >= 600f && liveHeightDp >= 520f
-                        val songGridColumns = (if (isTabletDimensions) tabletSongsGridColumns else phoneLandscapeSongsGridColumns).coerceIn(2, 6)
+                        val preferredSongColumns = (if (isTabletDimensions) tabletSongsGridColumns else phoneLandscapeSongsGridColumns).coerceIn(1, 6)
+                        val effectiveSongColumns = com.lostf1sh.pixelplayeross.presentation.utils.rememberResponsiveSongColumns(preferredSongColumns)
+                        val wideBottomClearance = if (useRedesignedTablet && hasCurrentSong) {
+                            bottomBarHeight + MiniPlayerHeight + 24.dp
+                        } else {
+                            bottomBarHeight + 24.dp
+                        }
                         val activeListState = if (songs.itemCount > 0) listState else dummyListState
-                        if (isWideAdaptive) {
-                            val useRedesignedTablet = com.lostf1sh.pixelplayeross.presentation.utils.LocalUseRedesignedTabletInterface.current
-                            val wideBottomClearance = if (useRedesignedTablet && hasCurrentSong) {
-                                bottomBarHeight + MiniPlayerHeight + 24.dp
-                            } else {
-                                bottomBarHeight + 24.dp
-                            }
+                        if (effectiveSongColumns >= 2) {
                             val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
                             val cardShape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp)
                             androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
-                                columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(songGridColumns),
+                                columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(effectiveSongColumns),
                                 state = gridState,
                                 modifier = Modifier
                                     .padding(horizontal = 12.dp, vertical = 4.dp)
@@ -351,6 +352,11 @@ fun LibrarySongsTab(
                                 }
                             }
                         } else {
+                            val listBottomClearance = if (useRedesignedTablet || hasNavigationRail) {
+                                wideBottomClearance
+                            } else {
+                                bottomBarHeight + MiniPlayerHeight + 30.dp
+                            }
                             LazyColumn(
                                 modifier = Modifier
                                     .padding(start = 12.dp, end = animatedScrollbarInset(LocalShowScrollbar.current && (activeListState.canScrollForward || activeListState.canScrollBackward), 22.dp, 12.dp), bottom = 6.dp)
@@ -366,7 +372,7 @@ fun LibrarySongsTab(
                                     ),
                                 state = activeListState,
                                 verticalArrangement = Arrangement.spacedBy(4.dp),
-                                contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + 30.dp)
+                                contentPadding = PaddingValues(bottom = listBottomClearance)
                             ) {
 
                                 items(

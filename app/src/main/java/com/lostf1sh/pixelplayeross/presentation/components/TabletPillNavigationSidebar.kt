@@ -254,8 +254,11 @@ private fun rememberSidebarSections(
                         Screen.Stats.route
                     ),
                     iconVector = Icons.Rounded.BarChart,
+                    isTopLevelTab = true,
                     onClick = {
-                        navController.navigateSafely(Screen.Stats.route)
+                        if (latestCurrentRoute != Screen.Stats.route) {
+                            navController.navigateToTopLevelSafely(Screen.Stats.route)
+                        }
                         latestOnItemActivated?.invoke()
                     }
                 )
@@ -268,8 +271,13 @@ private fun rememberSidebarSections(
                     route = Screen.Equalizer.route,
                     displayLabel = stringResource(R.string.settings_category_equalizer_title),
                     iconVector = Icons.Rounded.GraphicEq,
+                    isTopLevelTab = true,
                     onClick = {
-                        navController.navigateSafely(Screen.Equalizer.route)
+                        val isAlreadySelected = latestCurrentRoute == Screen.Equalizer.route ||
+                            latestCurrentRoute?.startsWith("equalizer") == true
+                        if (!isAlreadySelected) {
+                            navController.navigateToTopLevelSafely(Screen.Equalizer.createRoute())
+                        }
                         latestOnItemActivated?.invoke()
                     }
                 )
@@ -461,12 +469,17 @@ private fun TabletPillSidebarSurface(
 ) {
     val activeRoute = currentRoute ?: Screen.Home.route
     val isRouteMatch: (String) -> Boolean = { route ->
-        if (route == Screen.Settings.route) {
-            activeRoute == Screen.Settings.route ||
-                activeRoute.startsWith("settings_category/") ||
-                activeRoute.startsWith("settings_")
-        } else {
-            activeRoute == route
+        when {
+            route == Screen.Settings.route -> {
+                activeRoute == Screen.Settings.route ||
+                    activeRoute.startsWith("settings_category/") ||
+                    activeRoute.startsWith("settings_")
+            }
+            route == Screen.Equalizer.route -> {
+                activeRoute == Screen.Equalizer.route ||
+                    activeRoute.startsWith("equalizer")
+            }
+            else -> activeRoute == route
         }
     }
 

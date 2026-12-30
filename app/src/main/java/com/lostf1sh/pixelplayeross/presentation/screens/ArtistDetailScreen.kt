@@ -458,7 +458,7 @@ fun ArtistDetailScreen(
                         label = "artistScrollbarInset"
                     )
 
-                    val isWideAdaptive = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsWideAdaptiveLayout()
+                    val isWideAdaptive = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsContentPaneWide(minWidthDp = 620f)
                     val isCompactHeight = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsCompactHeightLandscape()
 
                     val artistAlbumSectionsContent: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {

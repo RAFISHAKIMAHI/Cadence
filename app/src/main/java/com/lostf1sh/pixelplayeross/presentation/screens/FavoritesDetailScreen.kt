@@ -135,7 +135,7 @@ fun FavoritesDetailScreen(
     var showSongInfoSheet by remember { mutableStateOf(false) }
     var showSongPlaylistSheet by remember { mutableStateOf(false) }
 
-    val isWideAdaptive = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsWideAdaptiveLayout()
+    val isWideAdaptive = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsContentPaneWide(minWidthDp = 620f)
     val statusBarInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val onPlayAllFavorites: () -> Unit = {
         if (favoriteSongs.isNotEmpty()) {

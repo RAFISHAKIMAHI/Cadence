@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -72,6 +73,7 @@ import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -85,13 +87,18 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
@@ -206,7 +213,7 @@ fun OtoPlaylistsTab(
         }
     }
 
-    val isWideAdaptive = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsWideAdaptiveLayout()
+    val isWideAdaptive = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsContentPaneWide(minWidthDp = 620f)
     val hasNavigationRail = com.lostf1sh.pixelplayeross.presentation.utils.rememberUseNavigationRail()
     val useRedesignedTablet = com.lostf1sh.pixelplayeross.presentation.utils.LocalUseRedesignedTabletInterface.current
     val hasSideNavigation = hasNavigationRail || useRedesignedTablet
@@ -258,6 +265,9 @@ fun OtoPlaylistsTab(
             bottomBarHeight + 8.dp
         }
 
+        val wideGridState = rememberLazyGridState()
+        val wideListState = rememberLazyListState()
+
         Row(
             modifier = Modifier
                 .fillMaxSize()
@@ -265,104 +275,97 @@ fun OtoPlaylistsTab(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // Left ~42%: Static quick cards + controls above arch-clipped scrollable playlists
-            Column(
+            BoxWithConstraints(
                 modifier = Modifier
                     .weight(0.42f)
-                    .fillMaxHeight(),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                    .fillMaxHeight()
             ) {
-                OtoPlaylistHeroShortcutsRow(
-                    onFavoritesClick = onFavoritesClick,
-                    onHistoryClick = onHistoryClick,
-                    modifier = Modifier.padding(top = 4.dp)
-                )
-
-                OtoPlaylistControlsRow(
-                    sortLabel = stringResource(currentSortOption.methodLabelRes),
-                    isGridView = isGridView,
-                    onSortClick = onSortClick,
-                    onSelectList = { onToggleGridView(false) },
-                    onSelectGrid = { onToggleGridView(true) }
-                )
-
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .clip(com.lostf1sh.pixelplayeross.presentation.utils.SegmentedItemShapeDefaults.LibraryContainerShape)
-                ) {
-                    if (isGridView) {
-                        LazyVerticalGrid(
-                            columns = GridCells.Fixed(2),
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(top = 4.dp, bottom = wideScrollBottomPadding),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(14.dp)
-                        ) {
-                            if (filteredPlaylists.isEmpty()) {
-                                item(key = "wide_playlist_empty", span = { GridItemSpan(2) }) {
-                                    OtoPlaylistsEmptyState()
-                                }
-                            } else {
-                                items(
-                                    items = filteredPlaylists,
-                                    key = { it.id },
-                                    contentType = { "wide_playlist_master_grid" }
-                                ) { playlist ->
-                                    val isActive = selectedPlaylist?.id == playlist.id
-                                    val songs = remember(playlist.songIds, previewSongsById) {
-                                        playlist.songIds.take(9).mapNotNull { previewSongsById[it] }.toImmutableList()
-                                    }
-                                    OtoPlaylistGridCard(
-                                        playlist = playlist,
-                                        coverSongs = songs,
-                                        isSelected = if (isSelectionMode) selectedPlaylistIds.contains(playlist.id) else isActive,
-                                        onClick = {
-                                            if (isSelectionMode) {
-                                                onPlaylistSelectionToggle(playlist)
-                                            } else if (isActive) {
-                                                navController.navigateSafely(Screen.PlaylistDetail.createRoute(playlist.id))
-                                            } else {
-                                                selectedPlaylistId = playlist.id
-                                            }
-                                        },
-                                        onLongClick = { onPlaylistLongPress(playlist) },
-                                        onPlayClick = { playPlaylist(playlist, false) },
-                                        onMoreClick = { playlistForOptions = playlist }
-                                    )
-                                }
-                            }
+                val leftPaneGridColumns = if (maxWidth < 250.dp) 1 else 2
+                val allowHeroCollapse = maxHeight < 520.dp
+                val density = LocalDensity.current
+                val maxCollapsePx = remember(density) { with(density) { (114.dp - 48.dp).toPx() } }
+                var collapseOffsetPx by remember { mutableFloatStateOf(0f) }
+                LaunchedEffect(allowHeroCollapse) {
+                    if (!allowHeroCollapse) collapseOffsetPx = 0f
+                }
+                val heroCollapseConnection = remember(allowHeroCollapse, isGridView, maxCollapsePx, wideGridState, wideListState) {
+                    object : NestedScrollConnection {
+                        override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                            if (!allowHeroCollapse || available.y >= 0f) return Offset.Zero
+                            val canScroll = if (isGridView) wideGridState.canScrollForward else wideListState.canScrollForward
+                            if (!canScroll && collapseOffsetPx <= 0f) return Offset.Zero
+                            val remaining = maxCollapsePx - collapseOffsetPx
+                            if (remaining <= 0f) return Offset.Zero
+                            val delta = (-available.y).coerceAtMost(remaining)
+                            collapseOffsetPx += delta
+                            return Offset(0f, -delta)
                         }
-                    } else {
-                        LazyColumn(
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(top = 4.dp, bottom = wideScrollBottomPadding),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            if (filteredPlaylists.isEmpty()) {
-                                item(key = "wide_playlist_empty") {
-                                    OtoPlaylistsEmptyState()
-                                }
-                            } else {
-                                items(
-                                    items = filteredPlaylists,
-                                    key = { it.id },
-                                    contentType = { "wide_playlist_master_row" }
-                                ) { playlist ->
-                                    val isActive = selectedPlaylist?.id == playlist.id
-                                    val songs = remember(playlist.songIds, previewSongsById) {
-                                        playlist.songIds.take(9).mapNotNull { previewSongsById[it] }.toImmutableList()
+
+                        override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                            if (!allowHeroCollapse || available.y <= 0f || collapseOffsetPx <= 0f) return Offset.Zero
+                            val delta = available.y.coerceAtMost(collapseOffsetPx)
+                            collapseOffsetPx -= delta
+                            return Offset(0f, delta)
+                        }
+                    }
+                }
+                val heroCollapseFraction = if (allowHeroCollapse) {
+                    computeHeroCollapseFraction(collapseOffsetPx, maxCollapsePx)
+                } else {
+                    0f
+                }
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .nestedScroll(heroCollapseConnection),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OtoPlaylistHeroShortcutsRow(
+                        onFavoritesClick = onFavoritesClick,
+                        onHistoryClick = onHistoryClick,
+                        collapseFraction = heroCollapseFraction,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+
+                    OtoPlaylistControlsRow(
+                        sortLabel = stringResource(currentSortOption.methodLabelRes),
+                        isGridView = isGridView,
+                        onSortClick = onSortClick,
+                        onSelectList = { onToggleGridView(false) },
+                        onSelectGrid = { onToggleGridView(true) }
+                    )
+
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .clip(com.lostf1sh.pixelplayeross.presentation.utils.SegmentedItemShapeDefaults.LibraryContainerShape)
+                    ) {
+                        if (isGridView) {
+                            LazyVerticalGrid(
+                                state = wideGridState,
+                                columns = GridCells.Fixed(leftPaneGridColumns),
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(top = 4.dp, bottom = wideScrollBottomPadding),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(14.dp)
+                            ) {
+                                if (filteredPlaylists.isEmpty()) {
+                                    item(key = "wide_playlist_empty", span = { GridItemSpan(leftPaneGridColumns) }) {
+                                        OtoPlaylistsEmptyState()
                                     }
-                                    Surface(
-                                        shape = RoundedCornerShape(18.dp),
-                                        color = if (isActive) {
-                                            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.72f)
-                                        } else {
-                                            Color.Transparent
-                                        },
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        OtoPlaylistListRow(
+                                } else {
+                                    items(
+                                        items = filteredPlaylists,
+                                        key = { it.id },
+                                        contentType = { "wide_playlist_master_grid" }
+                                    ) { playlist ->
+                                        val isActive = selectedPlaylist?.id == playlist.id
+                                        val songs = remember(playlist.songIds, previewSongsById) {
+                                            playlist.songIds.take(9).mapNotNull { previewSongsById[it] }.toImmutableList()
+                                        }
+                                        OtoPlaylistGridCard(
                                             playlist = playlist,
                                             coverSongs = songs,
                                             isSelected = if (isSelectionMode) selectedPlaylistIds.contains(playlist.id) else isActive,
@@ -376,8 +379,59 @@ fun OtoPlaylistsTab(
                                                 }
                                             },
                                             onLongClick = { onPlaylistLongPress(playlist) },
+                                            onPlayClick = { playPlaylist(playlist, false) },
                                             onMoreClick = { playlistForOptions = playlist }
                                         )
+                                    }
+                                }
+                            }
+                        } else {
+                            LazyColumn(
+                                state = wideListState,
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(top = 4.dp, bottom = wideScrollBottomPadding),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                if (filteredPlaylists.isEmpty()) {
+                                    item(key = "wide_playlist_empty") {
+                                        OtoPlaylistsEmptyState()
+                                    }
+                                } else {
+                                    items(
+                                        items = filteredPlaylists,
+                                        key = { it.id },
+                                        contentType = { "wide_playlist_master_row" }
+                                    ) { playlist ->
+                                        val isActive = selectedPlaylist?.id == playlist.id
+                                        val songs = remember(playlist.songIds, previewSongsById) {
+                                            playlist.songIds.take(9).mapNotNull { previewSongsById[it] }.toImmutableList()
+                                        }
+                                        Surface(
+                                            shape = RoundedCornerShape(18.dp),
+                                            color = if (isActive) {
+                                                MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.72f)
+                                            } else {
+                                                Color.Transparent
+                                            },
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            OtoPlaylistListRow(
+                                                playlist = playlist,
+                                                coverSongs = songs,
+                                                isSelected = if (isSelectionMode) selectedPlaylistIds.contains(playlist.id) else isActive,
+                                                onClick = {
+                                                    if (isSelectionMode) {
+                                                        onPlaylistSelectionToggle(playlist)
+                                                    } else if (isActive) {
+                                                        navController.navigateSafely(Screen.PlaylistDetail.createRoute(playlist.id))
+                                                    } else {
+                                                        selectedPlaylistId = playlist.id
+                                                    }
+                                                },
+                                                onLongClick = { onPlaylistLongPress(playlist) },
+                                                onMoreClick = { playlistForOptions = playlist }
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -626,136 +680,177 @@ fun OtoPlaylistsTab(
                     ContainedLoadingIndicator()
                 }
             } else {
-                Column(
+                val singleGridState = rememberLazyGridState()
+                val singleListState = rememberLazyListState()
+                BoxWithConstraints(
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    Spacer(modifier = Modifier.height(6.dp))
-                    OtoPlaylistHeroShortcutsRow(
-                        onFavoritesClick = onFavoritesClick,
-                        onHistoryClick = onHistoryClick,
-                        modifier = Modifier.padding(horizontal = 16.dp)
-                    )
-                    Spacer(modifier = Modifier.height(14.dp))
-                    OtoPlaylistControlsRow(
-                        sortLabel = stringResource(currentSortOption.methodLabelRes),
-                        isGridView = isGridView,
-                        onSortClick = onSortClick,
-                        onSelectList = { onToggleGridView(false) },
-                        onSelectGrid = { onToggleGridView(true) },
-                        modifier = Modifier.padding(horizontal = 16.dp)
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
+                    val allowHeroCollapse = maxHeight < 520.dp
+                    val density = LocalDensity.current
+                    val maxCollapsePx = remember(density) { with(density) { (114.dp - 48.dp).toPx() } }
+                    var collapseOffsetPx by remember { mutableFloatStateOf(0f) }
+                    LaunchedEffect(allowHeroCollapse) {
+                        if (!allowHeroCollapse) collapseOffsetPx = 0f
+                    }
+                    val heroCollapseConnection = remember(allowHeroCollapse, isGridView, maxCollapsePx, singleGridState, singleListState) {
+                        object : NestedScrollConnection {
+                            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                                if (!allowHeroCollapse || available.y >= 0f) return Offset.Zero
+                                val canScroll = if (isGridView) singleGridState.canScrollForward else singleListState.canScrollForward
+                                if (!canScroll && collapseOffsetPx <= 0f) return Offset.Zero
+                                val remaining = maxCollapsePx - collapseOffsetPx
+                                if (remaining <= 0f) return Offset.Zero
+                                val delta = (-available.y).coerceAtMost(remaining)
+                                collapseOffsetPx += delta
+                                return Offset(0f, -delta)
+                            }
 
-                    Box(
+                            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                                if (!allowHeroCollapse || available.y <= 0f || collapseOffsetPx <= 0f) return Offset.Zero
+                                val delta = available.y.coerceAtMost(collapseOffsetPx)
+                                collapseOffsetPx -= delta
+                                return Offset(0f, delta)
+                            }
+                        }
+                    }
+                    val heroCollapseFraction = if (allowHeroCollapse) {
+                        computeHeroCollapseFraction(collapseOffsetPx, maxCollapsePx)
+                    } else {
+                        0f
+                    }
+
+                    Column(
                         modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth()
+                            .fillMaxSize()
+                            .nestedScroll(heroCollapseConnection)
                     ) {
-                        if (isGridView) {
-                            val gridState = rememberLazyGridState()
-                            LazyVerticalGrid(
-                                state = gridState,
-                                columns = GridCells.Fixed(2),
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(horizontal = 16.dp)
-                                    .clip(com.lostf1sh.pixelplayeross.presentation.utils.SegmentedItemShapeDefaults.LibraryContainerShape),
-                                contentPadding = PaddingValues(
-                                    top = 2.dp,
-                                    bottom = contentBottomPadding
-                                ),
-                                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                                verticalArrangement = Arrangement.spacedBy(18.dp)
-                            ) {
-                                if (filteredPlaylists.isEmpty()) {
-                                    item(key = "oto_playlist_empty", span = { GridItemSpan(2) }) {
-                                        OtoPlaylistsEmptyState()
-                                    }
-                                } else {
-                                    items(
-                                        items = filteredPlaylists,
-                                        key = { it.id },
-                                        contentType = { "oto_playlist_grid_card" }
-                                    ) { playlist ->
-                                        val songs = remember(playlist.songIds, previewSongsById) {
-                                            playlist.songIds.take(9).mapNotNull { previewSongsById[it] }.toImmutableList()
+                        Spacer(modifier = Modifier.height(6.dp))
+                        OtoPlaylistHeroShortcutsRow(
+                            onFavoritesClick = onFavoritesClick,
+                            onHistoryClick = onHistoryClick,
+                            collapseFraction = heroCollapseFraction,
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
+                        Spacer(modifier = Modifier.height(14.dp))
+                        OtoPlaylistControlsRow(
+                            sortLabel = stringResource(currentSortOption.methodLabelRes),
+                            isGridView = isGridView,
+                            onSortClick = onSortClick,
+                            onSelectList = { onToggleGridView(false) },
+                            onSelectGrid = { onToggleGridView(true) },
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                        ) {
+                            if (isGridView) {
+                                LazyVerticalGrid(
+                                    state = singleGridState,
+                                    columns = GridCells.Fixed(2),
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(horizontal = 16.dp)
+                                        .clip(com.lostf1sh.pixelplayeross.presentation.utils.SegmentedItemShapeDefaults.LibraryContainerShape),
+                                    contentPadding = PaddingValues(
+                                        top = 2.dp,
+                                        bottom = contentBottomPadding
+                                    ),
+                                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                    verticalArrangement = Arrangement.spacedBy(18.dp)
+                                ) {
+                                    if (filteredPlaylists.isEmpty()) {
+                                        item(key = "oto_playlist_empty", span = { GridItemSpan(2) }) {
+                                            OtoPlaylistsEmptyState()
                                         }
-                                        OtoPlaylistGridCard(
-                                            playlist = playlist,
-                                            coverSongs = songs,
-                                            isSelected = selectedPlaylistIds.contains(playlist.id),
-                                            onClick = {
-                                                if (isSelectionMode) {
-                                                    onPlaylistSelectionToggle(playlist)
-                                                } else {
-                                                    navController.navigateSafely(Screen.PlaylistDetail.createRoute(playlist.id))
-                                                }
-                                            },
-                                            onLongClick = { onPlaylistLongPress(playlist) },
-                                            onPlayClick = { playPlaylist(playlist, false) },
-                                            onMoreClick = { playlistForOptions = playlist }
-                                        )
+                                    } else {
+                                        items(
+                                            items = filteredPlaylists,
+                                            key = { it.id },
+                                            contentType = { "oto_playlist_grid_card" }
+                                        ) { playlist ->
+                                            val songs = remember(playlist.songIds, previewSongsById) {
+                                                playlist.songIds.take(9).mapNotNull { previewSongsById[it] }.toImmutableList()
+                                            }
+                                            OtoPlaylistGridCard(
+                                                playlist = playlist,
+                                                coverSongs = songs,
+                                                isSelected = selectedPlaylistIds.contains(playlist.id),
+                                                onClick = {
+                                                    if (isSelectionMode) {
+                                                        onPlaylistSelectionToggle(playlist)
+                                                    } else {
+                                                        navController.navigateSafely(Screen.PlaylistDetail.createRoute(playlist.id))
+                                                    }
+                                                },
+                                                onLongClick = { onPlaylistLongPress(playlist) },
+                                                onPlayClick = { playPlaylist(playlist, false) },
+                                                onMoreClick = { playlistForOptions = playlist }
+                                            )
+                                        }
                                     }
                                 }
-                            }
 
-                            ExpressiveScrollBar(
-                                modifier = Modifier
-                                    .align(Alignment.CenterEnd)
-                                    .padding(end = 0.dp, top = 12.dp, bottom = contentBottomPadding),
-                                gridState = gridState
-                            )
-                        } else {
-                            val listState = rememberLazyListState()
-                            LazyColumn(
-                                state = listState,
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(horizontal = 16.dp)
-                                    .clip(com.lostf1sh.pixelplayeross.presentation.utils.SegmentedItemShapeDefaults.LibraryContainerShape),
-                                contentPadding = PaddingValues(
-                                    top = 2.dp,
-                                    bottom = contentBottomPadding
-                                ),
-                                verticalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                if (filteredPlaylists.isEmpty()) {
-                                    item(key = "oto_playlist_empty") {
-                                        OtoPlaylistsEmptyState()
-                                    }
-                                } else {
-                                    items(
-                                        items = filteredPlaylists,
-                                        key = { it.id },
-                                        contentType = { "oto_playlist_list_row" }
-                                    ) { playlist ->
-                                        val songs = remember(playlist.songIds, previewSongsById) {
-                                            playlist.songIds.take(9).mapNotNull { previewSongsById[it] }.toImmutableList()
+                                ExpressiveScrollBar(
+                                    modifier = Modifier
+                                        .align(Alignment.CenterEnd)
+                                        .padding(end = 0.dp, top = 12.dp, bottom = contentBottomPadding),
+                                    gridState = singleGridState
+                                )
+                            } else {
+                                LazyColumn(
+                                    state = singleListState,
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(horizontal = 16.dp)
+                                        .clip(com.lostf1sh.pixelplayeross.presentation.utils.SegmentedItemShapeDefaults.LibraryContainerShape),
+                                    contentPadding = PaddingValues(
+                                        top = 2.dp,
+                                        bottom = contentBottomPadding
+                                    ),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    if (filteredPlaylists.isEmpty()) {
+                                        item(key = "oto_playlist_empty") {
+                                            OtoPlaylistsEmptyState()
                                         }
-                                        OtoPlaylistListRow(
-                                            playlist = playlist,
-                                            coverSongs = songs,
-                                            isSelected = selectedPlaylistIds.contains(playlist.id),
-                                            onClick = {
-                                                if (isSelectionMode) {
-                                                    onPlaylistSelectionToggle(playlist)
-                                                } else {
-                                                    navController.navigateSafely(Screen.PlaylistDetail.createRoute(playlist.id))
-                                                }
-                                            },
-                                            onLongClick = { onPlaylistLongPress(playlist) },
-                                            onMoreClick = { playlistForOptions = playlist }
-                                        )
+                                    } else {
+                                        items(
+                                            items = filteredPlaylists,
+                                            key = { it.id },
+                                            contentType = { "oto_playlist_list_row" }
+                                        ) { playlist ->
+                                            val songs = remember(playlist.songIds, previewSongsById) {
+                                                playlist.songIds.take(9).mapNotNull { previewSongsById[it] }.toImmutableList()
+                                            }
+                                            OtoPlaylistListRow(
+                                                playlist = playlist,
+                                                coverSongs = songs,
+                                                isSelected = selectedPlaylistIds.contains(playlist.id),
+                                                onClick = {
+                                                    if (isSelectionMode) {
+                                                        onPlaylistSelectionToggle(playlist)
+                                                    } else {
+                                                        navController.navigateSafely(Screen.PlaylistDetail.createRoute(playlist.id))
+                                                    }
+                                                },
+                                                onLongClick = { onPlaylistLongPress(playlist) },
+                                                onMoreClick = { playlistForOptions = playlist }
+                                            )
+                                        }
                                     }
                                 }
-                            }
 
-                            ExpressiveScrollBar(
-                                modifier = Modifier
-                                    .align(Alignment.CenterEnd)
-                                    .padding(end = 0.dp, top = 12.dp, bottom = contentBottomPadding),
-                                listState = listState
-                            )
+                                ExpressiveScrollBar(
+                                    modifier = Modifier
+                                        .align(Alignment.CenterEnd)
+                                        .padding(end = 0.dp, top = 12.dp, bottom = contentBottomPadding),
+                                    listState = singleListState
+                                )
+                            }
                         }
                     }
                 }
@@ -829,10 +924,19 @@ fun OtoPlaylistsTab(
     }
 }
 
+internal fun computeHeroCollapseFraction(
+    collapseOffsetPx: Float,
+    maxCollapsePx: Float
+): Float {
+    if (maxCollapsePx <= 0f) return 0f
+    return (collapseOffsetPx / maxCollapsePx).coerceIn(0f, 1f)
+}
+
 @Composable
 private fun OtoPlaylistHeroShortcutsRow(
     onFavoritesClick: () -> Unit,
     onHistoryClick: () -> Unit,
+    collapseFraction: Float = 0f,
     modifier: Modifier = Modifier
 ) {
     val isDark = LocalPixelPlayerDarkTheme.current
@@ -861,6 +965,7 @@ private fun OtoPlaylistHeroShortcutsRow(
             badgeIconTint = favBadgeIcon,
             titleColor = favText,
             watermarkColor = favWatermark,
+            collapseFraction = collapseFraction,
             onClick = onFavoritesClick,
             modifier = Modifier.weight(1f)
         )
@@ -872,6 +977,7 @@ private fun OtoPlaylistHeroShortcutsRow(
             badgeIconTint = histBadgeIcon,
             titleColor = histText,
             watermarkColor = histWatermark,
+            collapseFraction = collapseFraction,
             onClick = onHistoryClick,
             modifier = Modifier.weight(1f)
         )
@@ -887,58 +993,105 @@ private fun OtoPlaylistHeroShortcutCard(
     badgeIconTint: Color,
     titleColor: Color,
     watermarkColor: Color,
+    collapseFraction: Float = 0f,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val shape = RoundedCornerShape(22.dp)
+    val clampedCollapse = collapseFraction.coerceIn(0f, 1f)
+    val cardHeight = lerp(114.dp, 48.dp, clampedCollapse)
+    val cornerRadius = lerp(22.dp, 16.dp, clampedCollapse)
+    val shape = RoundedCornerShape(cornerRadius)
+    val watermarkAlpha = (1f - clampedCollapse * 1.6f).coerceIn(0f, 1f)
+    val stackedAlpha = (1f - clampedCollapse * 2f).coerceIn(0f, 1f)
+    val compactAlpha = ((clampedCollapse - 0.5f) * 2f).coerceIn(0f, 1f)
+
     Box(
         modifier = modifier
-            .height(114.dp)
+            .height(cardHeight)
             .clip(shape)
             .background(backgroundColor)
             .clickable(onClick = onClick)
     ) {
-        // Large subtle watermark icon bleeding off the bottom-right corner
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = watermarkColor,
-            modifier = Modifier
-                .size(86.dp)
-                .align(Alignment.BottomEnd)
-                .offset(x = 14.dp, y = 16.dp)
-        )
-
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            Box(
+        if (watermarkAlpha > 0.01f) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = watermarkColor,
                 modifier = Modifier
-                    .size(34.dp)
-                    .clip(CircleShape)
-                    .background(badgeBackgroundColor),
-                contentAlignment = Alignment.Center
+                    .size(86.dp)
+                    .align(Alignment.BottomEnd)
+                    .offset(x = 14.dp, y = 16.dp)
+                    .graphicsLayer { alpha = watermarkAlpha }
+            )
+        }
+
+        if (clampedCollapse < 0.5f) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { alpha = stackedAlpha }
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.SpaceBetween
             ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = badgeIconTint,
-                    modifier = Modifier.size(18.dp)
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(badgeBackgroundColor),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = badgeIconTint,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold
+                    ),
+                    color = titleColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold
-                ),
-                color = titleColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { alpha = compactAlpha }
+                    .padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .background(badgeBackgroundColor),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = badgeIconTint,
+                        modifier = Modifier.size(15.dp)
+                    )
+                }
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold
+                    ),
+                    color = titleColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 }

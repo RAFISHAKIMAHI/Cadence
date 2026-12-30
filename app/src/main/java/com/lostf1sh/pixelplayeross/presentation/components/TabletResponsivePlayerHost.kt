@@ -7,9 +7,11 @@ import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -21,6 +23,8 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.MutatorMutex
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -56,6 +60,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp as lerpColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -128,6 +133,28 @@ internal fun computeTabletSidePanelWidthDp(
     }
 }
 
+internal val TabletSidePanelGutterWidth = 18.dp
+
+internal data class TabletSidePanelDragBounds(
+    val minWidthDp: Float,
+    val maxWidthDp: Float
+)
+
+internal fun computeTabletSidePanelDragBoundsDp(
+    containerWidthDp: Float,
+    sidebarWidthDp: Float,
+    pushesContent: Boolean
+): TabletSidePanelDragBounds {
+    val minW = 272f
+    val maxW = if (pushesContent) {
+        val maxLeavingContent = containerWidthDp - sidebarWidthDp - 30f - 320f
+        minOf(560f, containerWidthDp * 0.56f, maxLeavingContent).coerceAtLeast(minW)
+    } else {
+        minOf(520f, containerWidthDp - 24f).coerceAtLeast(minW)
+    }
+    return TabletSidePanelDragBounds(minWidthDp = minW, maxWidthDp = maxW)
+}
+
 /**
  * Responsive player host for the redesigned tablet interface:
  *
@@ -150,9 +177,11 @@ fun TabletResponsivePlayerHost(
     containerHeight: Dp,
     sidebarOccupiedWidth: Dp,
     targetSidePanelWidth: Dp,
-    unretractedSidePanelWidth: Dp = targetSidePanelWidth,
-    isSidePanelRetracted: Boolean = false,
-    onToggleSidePanelRetracted: () -> Unit = {},
+    isDraggingSidePanel: Boolean = false,
+    onDragSidePanelStart: () -> Unit = {},
+    onDragSidePanelDeltaDp: (Float) -> Unit = {},
+    onDragSidePanelEnd: () -> Unit = {},
+    onResetSidePanelWidth: () -> Unit = {},
     sideQueuePlacement: String = TabletSideQueuePlacement.INSIDE_PANEL,
     sidePanelPushesContent: Boolean,
     playerMode: TabletPlayerMode,
@@ -652,41 +681,10 @@ fun TabletResponsivePlayerHost(
                                     onPlayerModeChange(TabletPlayerMode.FULL_SCREEN)
                                 }
                             },
-                            isSidePanelRetracted = isSidePanelRetracted && effectiveLayoutMode == FullPlayerLayoutMode.PORTRAIT_PANEL,
-                            controlsReferenceWidth = (unretractedSidePanelWidth - 48.dp).coerceAtLeast(240.dp)
+                            isSidePanelRetracted = false,
+                            controlsReferenceWidth = null
                         )
                     }
-                }
-            }
-
-            // Touchable left-edge pill handle to retract/expand the tablet side player
-            if (playerMode == TabletPlayerMode.SIDE_PANEL && morph > 0.85f && fs < 0.05f && !isSidePanelQueueOpen) {
-                val handleDescription = if (isSidePanelRetracted) "Expand side player" else "Retract side player"
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.CenterStart)
-                        .width(24.dp)
-                        .height(76.dp)
-                        .zIndex(5f)
-                        .semantics { contentDescription = handleDescription }
-                        .clickable(
-                            role = Role.Button,
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = {
-                                hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onToggleSidePanelRetracted()
-                            }
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .width(4.dp)
-                            .height(44.dp)
-                            .clip(CircleShape)
-                            .background(albumColorScheme.onPrimaryContainer.copy(alpha = 0.42f))
-                    )
                 }
             }
 
@@ -744,10 +742,90 @@ fun TabletResponsivePlayerHost(
         }
     }
 
+    // Draggable M3 split-pane pill handle centered in the inter-pane gutter between content and side player.
+    if (playerMode == TabletPlayerMode.SIDE_PANEL && morph > 0.85f && fs < 0.05f && !isSidePanelQueueOpen) {
+        val latestOnDragStart by rememberUpdatedState(onDragSidePanelStart)
+        val latestOnDragDeltaDp by rememberUpdatedState(onDragSidePanelDeltaDp)
+        val latestOnDragEnd by rememberUpdatedState(onDragSidePanelEnd)
+        val latestOnResetWidth by rememberUpdatedState(onResetSidePanelWidth)
+
+        val handleTouchWidth = 32.dp
+        val handleTouchHeight = 88.dp
+        val handleCenterX = if (sidePanelPushesContent) {
+            panelLeft - (TabletSidePanelGutterWidth / 2f)
+        } else {
+            panelLeft
+        }
+        val handleLeftPx = with(density) { (handleCenterX - handleTouchWidth / 2f).toPx().roundToInt() }
+        val handleTopPx = with(density) {
+            (panelTop + (panelHeight - handleTouchHeight) / 2f).toPx().roundToInt()
+        }
+
+        val pillWidth by animateDpAsState(
+            targetValue = if (isDraggingSidePanel) 5.5.dp else 4.dp,
+            animationSpec = spring(dampingRatio = 0.78f, stiffness = 420f),
+            label = "sidePanelHandleWidth"
+        )
+        val pillHeight by animateDpAsState(
+            targetValue = if (isDraggingSidePanel) 58.dp else 44.dp,
+            animationSpec = spring(dampingRatio = 0.78f, stiffness = 420f),
+            label = "sidePanelHandleHeight"
+        )
+        val pillColor by animateColorAsState(
+            targetValue = if (isDraggingSidePanel) {
+                MaterialTheme.colorScheme.primary.copy(alpha = 0.88f)
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+            },
+            animationSpec = tween(140),
+            label = "sidePanelHandleColor"
+        )
+
+        Box(
+            modifier = Modifier
+                .offset { IntOffset(handleLeftPx, handleTopPx) }
+                .width(handleTouchWidth)
+                .height(handleTouchHeight)
+                .zIndex(6f)
+                .semantics { contentDescription = "Resize side player" }
+                .pointerInput(density) {
+                    detectHorizontalDragGestures(
+                        onDragStart = {
+                            hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            latestOnDragStart()
+                        },
+                        onHorizontalDrag = { change, dragAmount ->
+                            change.consume()
+                            latestOnDragDeltaDp(-dragAmount / density.density)
+                        },
+                        onDragEnd = { latestOnDragEnd() },
+                        onDragCancel = { latestOnDragEnd() }
+                    )
+                }
+                .pointerInput(Unit) {
+                    detectTapGestures(
+                        onDoubleTap = {
+                            hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                            latestOnResetWidth()
+                        }
+                    )
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(pillWidth)
+                    .height(pillHeight)
+                    .clip(CircleShape)
+                    .background(pillColor)
+            )
+        }
+    }
+
     // Queue option B (Developer Option): dock cleanly in the left slot beside sidebar & player
     if (sideQueuePlacement == TabletSideQueuePlacement.DOCKED_LEFT) {
         val dockLeft = sidebarOccupiedWidth + 8.dp
-        val dockWidth = (panelLeft - dockLeft - 12.dp).coerceAtLeast(260.dp)
+        val dockWidth = (panelLeft - dockLeft - TabletSidePanelGutterWidth).coerceAtLeast(260.dp)
         val dockLeftPx = with(density) { dockLeft.toPx().roundToInt() }
         val dockTopPx = with(density) { panelTop.toPx().roundToInt() }
         AnimatedVisibility(

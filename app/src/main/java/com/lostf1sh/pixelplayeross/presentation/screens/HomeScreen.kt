@@ -299,6 +299,7 @@ fun HomeScreen(
     val bottomPadding = if (currentSong != null) MiniPlayerHeight else 0.dp
     val navBarCompactMode by playerViewModel.navBarCompactMode.collectAsStateWithLifecycle()
     val isWideAdaptive = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsWideAdaptiveLayout()
+    val isWideContent = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsContentPaneWide(minWidthDp = 520f)
     val hasNavigationRail = com.lostf1sh.pixelplayeross.presentation.utils.rememberUseNavigationRail()
     val useRedesignedTablet = com.lostf1sh.pixelplayeross.presentation.utils.LocalUseRedesignedTabletInterface.current
     val isCompactHeight = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsCompactHeightLandscape()
@@ -423,10 +424,22 @@ fun HomeScreen(
                         OtoQuickActionsRow(
                             onHistoryClick = { navController.navigateSafely(Screen.RecentlyPlayed.route) },
                             onFavoritesClick = { navController.navigateSafely(Screen.Favorites.route) },
-                            onMostPlayedClick = { navController.navigateSafely(Screen.Stats.route) },
-                            onMostPlayedLongClick = { navController.navigateSafely(Screen.Stats.route) },
+                            onMostPlayedClick = {
+                                if (useRedesignedTablet) {
+                                    navController.navigateToTopLevelSafely(Screen.Stats.route)
+                                } else {
+                                    navController.navigateSafely(Screen.Stats.route)
+                                }
+                            },
+                            onMostPlayedLongClick = {
+                                if (useRedesignedTablet) {
+                                    navController.navigateToTopLevelSafely(Screen.Stats.route)
+                                } else {
+                                    navController.navigateSafely(Screen.Stats.route)
+                                }
+                            },
                             onShuffleClick = { playerViewModel.shuffleAllSongs(queueName = yourMixQueueName) },
-                            compactChips = isWideAdaptive
+                            compactChips = isWideContent
                         )
                     }
                 }
@@ -463,7 +476,11 @@ fun HomeScreen(
                                         navController.navigateSafely(Screen.Favorites.route)
                                     },
                                     onMostPlayedClick = {
-                                        navController.navigateSafely(Screen.Stats.route)
+                                        if (useRedesignedTablet) {
+                                            navController.navigateToTopLevelSafely(Screen.Stats.route)
+                                        } else {
+                                            navController.navigateSafely(Screen.Stats.route)
+                                        }
                                     },
                                     onMostPlayedLongClick = {
                                         val mostPlayed = otoUiState.mostPlayedSongs
@@ -473,6 +490,8 @@ fun HomeScreen(
                                                 contextSongs = mostPlayed,
                                                 queueName = mostPlayedQueueName
                                             )
+                                        } else if (useRedesignedTablet) {
+                                            navController.navigateToTopLevelSafely(Screen.Stats.route)
                                         } else {
                                             navController.navigateSafely(Screen.Stats.route)
                                         }
@@ -480,7 +499,7 @@ fun HomeScreen(
                                     onShuffleClick = {
                                         playerViewModel.shuffleAllSongs(queueName = yourMixQueueName)
                                     },
-                                    compactChips = isWideAdaptive,
+                                    compactChips = isWideContent,
                                     modifier = Modifier.animateItem(
                                         fadeInSpec = sectionItemFadeIn,
                                         placementSpec = sectionItemPlacement,
@@ -510,7 +529,7 @@ fun HomeScreen(
                                         onPinnedPlaylistLongClick = { playlist ->
                                             pinnedPlaylistForActions = playlist
                                         },
-                                        cardWidth = if (isWideAdaptive) 216.dp else 190.dp,
+                                        cardWidth = if (isWideContent) 216.dp else 190.dp,
                                         archEffectEnabled = homeArchConfig.featuredMixes,
                                         expressiveCarouselEnabled = homeMotionConfig.featuredMixesCarousel,
                                         onTimeOfDayMixClick = {

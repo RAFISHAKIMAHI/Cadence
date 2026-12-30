@@ -932,8 +932,8 @@ fun LibraryScreen(
                         // Main action button: labeled pill on tablets for Songs (Shuffle) & Playlists
                         // (Add playlist); compact circular icon button on phone landscape & other tabs.
                         if (visibleCurrentTabId != LibraryTabId.FOLDERS) {
-                            val isTablet = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsTabletLayout()
-                            val showLabeledTabletPill = isTablet &&
+                            val isWideActionBar = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsContentPaneWide(minWidthDp = 520f)
+                            val showLabeledTabletPill = isWideActionBar &&
                                 (visibleCurrentTabId == LibraryTabId.SONGS || visibleCurrentTabId == LibraryTabId.PLAYLISTS)
                             val onPrimaryActionClick = {
                                 when (visibleCurrentTabId) {
@@ -3298,8 +3298,7 @@ fun LibraryFoldersTab(
                 }
 
                 else -> {
-                    val isWideFolders = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsWideAdaptiveLayout()
-                    val (liveFoldersWidthDp, _) = com.lostf1sh.pixelplayeross.presentation.utils.rememberLiveWindowDimensionsDp()
+                    val isWideFolders = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsContentPaneWide(minWidthDp = 560f)
                     val foldersPullToRefreshState = rememberPullToRefreshState()
                     PullToRefreshBox(
                         isRefreshing = isRefreshing,
@@ -3353,9 +3352,7 @@ fun LibraryFoldersTab(
                                 )
                             }
                         } else {
-                            val explorerColumns = remember(liveFoldersWidthDp) {
-                                ((liveFoldersWidthDp - 110f) / 148f).toInt().coerceIn(3, 6)
-                            }
+                            val explorerColumns = com.lostf1sh.pixelplayeross.presentation.utils.rememberResponsiveFolderExplorerColumns()
                             val chunkedFolders = remember(itemsToShow, explorerColumns, isWideFolders, showPlaylistCards) {
                                 if (isWideFolders && !showPlaylistCards && itemsToShow.isNotEmpty()) {
                                     itemsToShow.chunked(explorerColumns)

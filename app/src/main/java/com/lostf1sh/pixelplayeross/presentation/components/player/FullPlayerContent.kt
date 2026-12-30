@@ -1930,18 +1930,14 @@ private fun FullPlayerPortraitContent(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
+            val widthFrac = ((maxWidth - 272.dp) / 98.dp).coerceIn(0f, 1f)
+            val horizontalPadding = lerp(12.dp, 24.dp, widthFrac)
             val referenceWidth = controlsReferenceWidth ?: maxWidth
-            val scale = ((referenceWidth - 48.dp) / 340.dp).coerceIn(0.75f, 1.25f)
-            val sectionGap = if (isSidePanelRetracted) 12.dp else (16.dp * scale).coerceIn(12.dp, 22.dp)
-            val horizontalPadding = if (isSidePanelRetracted) 12.dp else 24.dp
-            val widthArtCap = (maxWidth - 48.dp).coerceAtLeast(120.dp)
-            val coverMaxHeight = if (isSidePanelRetracted) {
-                val heightBudget = (maxHeight - 280.dp).coerceAtLeast(120.dp)
-                minOf(minOf(widthArtCap, 164.dp), heightBudget)
-            } else {
-                val heightBudget = (maxHeight - 296.dp).coerceAtLeast(140.dp)
-                minOf(widthArtCap, heightBudget)
-            }
+            val scale = ((referenceWidth - horizontalPadding * 2) / 340.dp).coerceIn(0.74f, 1.25f)
+            val sectionGap = (16.dp * scale).coerceIn(10.dp, 22.dp)
+            val widthArtCap = (maxWidth - horizontalPadding * 2).coerceAtLeast(120.dp)
+            val heightBudget = (maxHeight - 284.dp).coerceAtLeast(120.dp)
+            val coverMaxHeight = minOf(widthArtCap, heightBudget)
             val scrollState = rememberScrollState()
 
             Column(

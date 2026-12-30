@@ -96,4 +96,58 @@ class TabletSidePanelWidthTest {
         assertTrue(retractedWidth <= autoWidth)
         assertTrue(manualWidth in 268f..268.8f)
     }
+
+    @Test
+    fun `drag bounds on landscape tablet allow comfortable resizing while preserving content pane`() {
+        val bounds = computeTabletSidePanelDragBoundsDp(
+            containerWidthDp = 1280f,
+            sidebarWidthDp = 80f,
+            pushesContent = true
+        )
+
+        assertEquals(272f, bounds.minWidthDp, 0.01f)
+        assertEquals(560f, bounds.maxWidthDp, 0.01f)
+    }
+
+    @Test
+    fun `drag bounds on portrait tablet push mode clamp to preserve 320dp content`() {
+        val bounds = computeTabletSidePanelDragBoundsDp(
+            containerWidthDp = 800f,
+            sidebarWidthDp = 80f,
+            pushesContent = true
+        )
+
+        assertEquals(272f, bounds.minWidthDp, 0.01f)
+        assertEquals(370f, bounds.maxWidthDp, 0.01f)
+        assertTrue(bounds.maxWidthDp >= bounds.minWidthDp)
+    }
+
+    @Test
+    fun `drag bounds in narrow split screen never invert min and max`() {
+        val bounds = computeTabletSidePanelDragBoundsDp(
+            containerWidthDp = 620f,
+            sidebarWidthDp = 80f,
+            pushesContent = true
+        )
+
+        assertEquals(272f, bounds.minWidthDp, 0.01f)
+        assertEquals(272f, bounds.maxWidthDp, 0.01f)
+    }
+
+    @Test
+    fun `drag bounds in overlay mode cap at 520dp or container minus margins`() {
+        val compact = computeTabletSidePanelDragBoundsDp(
+            containerWidthDp = 480f,
+            sidebarWidthDp = 64f,
+            pushesContent = false
+        )
+        val medium = computeTabletSidePanelDragBoundsDp(
+            containerWidthDp = 720f,
+            sidebarWidthDp = 80f,
+            pushesContent = false
+        )
+
+        assertEquals(456f, compact.maxWidthDp, 0.01f)
+        assertEquals(520f, medium.maxWidthDp, 0.01f)
+    }
 }

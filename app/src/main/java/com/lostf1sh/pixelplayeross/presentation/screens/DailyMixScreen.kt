@@ -334,7 +334,7 @@ fun DailyMixScreen(
         )
     }
 
-    val isWideAdaptive = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsWideAdaptiveLayout()
+    val isWideAdaptive = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsContentPaneWide(minWidthDp = 620f)
     val statusBarInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val onPlayAllMix: () -> Unit = {
         if (dailyMixSongs.isNotEmpty()) {

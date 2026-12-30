@@ -338,7 +338,7 @@ fun GenreDetailScreen(
         )
     }
 
-    val isWideAdaptive = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsWideAdaptiveLayout()
+    val isWideAdaptive = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsContentPaneWide(minWidthDp = 620f)
     val bannerArtworkShape by playerViewModel.bannerArtworkShape.collectAsStateWithLifecycle()
     val bannerAnimationEnabled by playerViewModel.bannerAnimationEnabled.collectAsStateWithLifecycle()
 
