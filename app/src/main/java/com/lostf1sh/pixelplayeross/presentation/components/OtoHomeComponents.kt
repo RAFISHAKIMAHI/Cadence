@@ -1,11 +1,16 @@
 package com.lostf1sh.pixelplayeross.presentation.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -53,6 +58,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
@@ -66,6 +72,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.ui.Alignment
@@ -114,6 +121,37 @@ private val OtoAlbumCardSize = 158.dp
 private val OtoArtistAvatarSize = 144.dp
 private val OtoCompactArtSize = Size(240, 240)
 private val OtoAlbumArtSize = Size(420, 420)
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun rememberExpressivePressScale(
+    interactionSource: MutableInteractionSource,
+    pressedScale: Float = 0.96f
+): Float {
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) pressedScale else 1f,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "homeExpressivePressScale"
+    )
+    return scale
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun rememberExpressiveCornerRadius(
+    interactionSource: MutableInteractionSource,
+    idleCorner: Dp,
+    pressedCorner: Dp
+): Dp {
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val corner by animateDpAsState(
+        targetValue = if (isPressed) pressedCorner else idleCorner,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "homeExpressiveCornerRadius"
+    )
+    return corner
+}
 
 /**
  * Title-style Home header matching Songs/Playlists/Folders:
@@ -223,13 +261,25 @@ fun OtoHomeSearchBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
+        val searchInteraction = remember { MutableInteractionSource() }
+        val searchScale = rememberExpressivePressScale(searchInteraction, pressedScale = 0.97f)
+        val searchCorner = rememberExpressiveCornerRadius(searchInteraction, idleCorner = 26.dp, pressedCorner = 16.dp)
+        val searchShape = RoundedCornerShape(searchCorner)
         Surface(
             modifier = Modifier
                 .weight(1f)
                 .height(effectiveHeight)
-                .clip(CircleShape)
-                .clickable(onClick = onSearchClick),
-            shape = CircleShape,
+                .graphicsLayer {
+                    scaleX = searchScale
+                    scaleY = searchScale
+                }
+                .clip(searchShape)
+                .clickable(
+                    interactionSource = searchInteraction,
+                    indication = androidx.compose.material3.ripple(),
+                    onClick = onSearchClick
+                ),
+            shape = searchShape,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             tonalElevation = 2.dp
         ) {
@@ -415,15 +465,25 @@ private fun OtoQuickActionCompactChip(
     onLongClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val scale = rememberExpressivePressScale(interactionSource, pressedScale = 0.94f)
+    val corner = rememberExpressiveCornerRadius(interactionSource, idleCorner = 22.dp, pressedCorner = 12.dp)
+    val shape = RoundedCornerShape(corner)
     Surface(
         modifier = modifier
             .height(44.dp)
-            .clip(CircleShape)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .clip(shape)
             .combinedClickable(
+                interactionSource = interactionSource,
+                indication = androidx.compose.material3.ripple(),
                 onClick = onClick,
                 onLongClick = onLongClick
             ),
-        shape = CircleShape,
+        shape = shape,
         color = containerColor
     ) {
         Row(
@@ -462,6 +522,10 @@ private fun OtoQuickActionItem(
     onLongClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val scale = rememberExpressivePressScale(interactionSource, pressedScale = 0.91f)
+    val corner = rememberExpressiveCornerRadius(interactionSource, idleCorner = 28.dp, pressedCorner = 16.dp)
+    val shape = RoundedCornerShape(corner)
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -470,12 +534,18 @@ private fun OtoQuickActionItem(
         Surface(
             modifier = Modifier
                 .size(56.dp)
-                .clip(CircleShape)
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                }
+                .clip(shape)
                 .combinedClickable(
+                    interactionSource = interactionSource,
+                    indication = androidx.compose.material3.ripple(),
                     onClick = onClick,
                     onLongClick = onLongClick
                 ),
-            shape = CircleShape,
+            shape = shape,
             color = containerColor
         ) {
             Box(contentAlignment = Alignment.Center) {
@@ -657,7 +727,6 @@ private fun OtoPinnedPlaylistMixCard(
     onClick: () -> Unit,
     onLongClick: () -> Unit
 ) {
-    val cardShape = RoundedCornerShape(28.dp)
     val playlist = pinned.playlist
     val hasCustomCover = remember(playlist.coverImageUri, playlist.coverColorArgb, playlist.coverIconName) {
         !playlist.coverImageUri.isNullOrBlank() || playlist.coverColorArgb != null || !playlist.coverIconName.isNullOrBlank()
@@ -708,11 +777,20 @@ private fun OtoPinnedPlaylistMixCard(
     }
     val songCount = playlist.songIds.size
 
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressScale = rememberExpressivePressScale(interactionSource, pressedScale = 0.96f)
+    val cardCorner = rememberExpressiveCornerRadius(interactionSource, idleCorner = 28.dp, pressedCorner = 18.dp)
+    val dynamicCardShape = RoundedCornerShape(cardCorner)
+
     Box(
         modifier = Modifier
             .width(cardWidth)
             .height(OtoMixCardHeight)
-            .clip(cardShape)
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            }
+            .clip(dynamicCardShape)
             .background(
                 brush = Brush.linearGradient(
                     colors = gradientColors,
@@ -721,6 +799,8 @@ private fun OtoPinnedPlaylistMixCard(
                 )
             )
             .combinedClickable(
+                interactionSource = interactionSource,
+                indication = androidx.compose.material3.ripple(),
                 onClick = onClick,
                 onLongClick = onLongClick
             )
@@ -1145,11 +1225,18 @@ private fun OtoEditorialMixCard(
     cardWidth: Dp,
     artwork: @Composable () -> Unit
 ) {
-    val cardShape = RoundedCornerShape(24.dp)
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressScale = rememberExpressivePressScale(interactionSource, pressedScale = 0.96f)
+    val cardCorner = rememberExpressiveCornerRadius(interactionSource, idleCorner = 24.dp, pressedCorner = 16.dp)
+    val cardShape = RoundedCornerShape(cardCorner)
     Box(
         modifier = Modifier
             .width(cardWidth)
             .height(OtoMixCardHeight)
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            }
             .clip(cardShape)
             .background(
                 brush = Brush.linearGradient(
@@ -1158,7 +1245,11 @@ private fun OtoEditorialMixCard(
                     end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY)
                 )
             )
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = androidx.compose.material3.ripple(),
+                onClick = onClick
+            )
     ) {
         artwork()
 
@@ -1501,6 +1592,7 @@ private fun PulseRingsMixArtwork(modifier: Modifier = Modifier) {
 /**
  * Section header with title and optional action arrow.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun OtoSectionHeader(
     title: String,
@@ -1526,12 +1618,29 @@ fun OtoSectionHeader(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)
         )
-        IconButton(onClick = onActionClick) {
+        val arrowInteraction = remember { MutableInteractionSource() }
+        val arrowPressed by arrowInteraction.collectIsPressedAsState()
+        val arrowScale = rememberExpressivePressScale(arrowInteraction, pressedScale = 0.88f)
+        val arrowOffsetX by animateDpAsState(
+            targetValue = if (arrowPressed) 3.dp else 0.dp,
+            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+            label = "homeHeaderArrowNudge"
+        )
+        IconButton(
+            onClick = onActionClick,
+            interactionSource = arrowInteraction,
+            modifier = Modifier.graphicsLayer {
+                scaleX = arrowScale
+                scaleY = arrowScale
+            }
+        ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                 contentDescription = stringResource(R.string.home_oto_see_all_cd),
                 tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.86f),
-                modifier = Modifier.size(22.dp)
+                modifier = Modifier
+                    .size(22.dp)
+                    .offset(x = arrowOffsetX)
             )
         }
     }
@@ -1678,7 +1787,7 @@ fun OtoRecentlyAddedSection(
     )
 }
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun OtoCompactSongTile(
     song: Song,
@@ -1686,17 +1795,30 @@ private fun OtoCompactSongTile(
     onClick: () -> Unit,
     onLongClick: () -> Unit
 ) {
-    val shape = RoundedCornerShape(18.dp)
-    val containerColor = if (isCurrentSong) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressScale = rememberExpressivePressScale(interactionSource, pressedScale = 0.96f)
+    val corner = rememberExpressiveCornerRadius(interactionSource, idleCorner = 18.dp, pressedCorner = 12.dp)
+    val shape = RoundedCornerShape(corner)
+    val targetContainerColor = if (isCurrentSong) {
         MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f)
     } else {
         MaterialTheme.colorScheme.surfaceContainerLow
     }
-    val titleColor = if (isCurrentSong) {
+    val targetTitleColor = if (isCurrentSong) {
         MaterialTheme.colorScheme.primary
     } else {
         MaterialTheme.colorScheme.onSurface
     }
+    val containerColor by animateColorAsState(
+        targetValue = targetContainerColor,
+        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+        label = "homeSongTileBg"
+    )
+    val titleColor by animateColorAsState(
+        targetValue = targetTitleColor,
+        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+        label = "homeSongTileTitle"
+    )
     val border = if (isCurrentSong) {
         BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f))
     } else {
@@ -1706,8 +1828,14 @@ private fun OtoCompactSongTile(
     Card(
         modifier = Modifier
             .widthIn(min = 164.dp, max = 268.dp)
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            }
             .clip(shape)
             .combinedClickable(
+                interactionSource = interactionSource,
+                indication = androidx.compose.material3.ripple(),
                 onClick = onClick,
                 onLongClick = onLongClick
             ),
@@ -1872,14 +2000,25 @@ private fun OtoTopAlbumBannerCard(
     album: Album,
     onClick: () -> Unit
 ) {
-    val shape = RoundedCornerShape(22.dp)
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressScale = rememberExpressivePressScale(interactionSource, pressedScale = 0.96f)
+    val corner = rememberExpressiveCornerRadius(interactionSource, idleCorner = 22.dp, pressedCorner = 14.dp)
+    val shape = RoundedCornerShape(corner)
     Box(
         modifier = Modifier
             .width(276.dp)
             .height(164.dp)
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            }
             .clip(shape)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = androidx.compose.material3.ripple(),
+                onClick = onClick
+            )
     ) {
         SmartImage(
             model = album.albumArtUriString,
@@ -1976,10 +2115,24 @@ fun OtoFavoritesSection(
                 contentType = { "oto_favorite_song_card" }
             ) { song ->
                 val isCurrent = currentSongId == song.id
+                val interactionSource = remember { MutableInteractionSource() }
+                val pressScale = rememberExpressivePressScale(interactionSource, pressedScale = 0.95f)
+                val artCorner = rememberExpressiveCornerRadius(interactionSource, idleCorner = 18.dp, pressedCorner = 12.dp)
+                val titleColor by animateColorAsState(
+                    targetValue = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                    animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+                    label = "homeFavoriteTitleColor"
+                )
                 Column(
                     modifier = Modifier
                         .width(OtoAlbumCardSize)
+                        .graphicsLayer {
+                            scaleX = pressScale
+                            scaleY = pressScale
+                        }
                         .combinedClickable(
+                            interactionSource = interactionSource,
+                            indication = null,
                             onClick = { onSongClick(song) },
                             onLongClick = { onSongLongClick(song) }
                         )
@@ -1987,7 +2140,7 @@ fun OtoFavoritesSection(
                     Box(
                         modifier = Modifier
                             .size(OtoAlbumCardSize)
-                            .clip(RoundedCornerShape(18.dp))
+                            .clip(RoundedCornerShape(artCorner))
                             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                     ) {
                         SmartImage(
@@ -2005,7 +2158,7 @@ fun OtoFavoritesSection(
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Medium
                         ),
-                        color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                        color = titleColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -2030,11 +2183,22 @@ private fun OtoAlbumCard(
     onPlayClick: () -> Unit,
     onMoreClick: () -> Unit
 ) {
-    val artShape = RoundedCornerShape(18.dp)
+    val cardInteraction = remember { MutableInteractionSource() }
+    val cardScale = rememberExpressivePressScale(cardInteraction, pressedScale = 0.95f)
+    val artCorner = rememberExpressiveCornerRadius(cardInteraction, idleCorner = 18.dp, pressedCorner = 12.dp)
+    val artShape = RoundedCornerShape(artCorner)
     Column(
         modifier = Modifier
             .width(OtoAlbumCardSize)
-            .clickable(onClick = onClick)
+            .graphicsLayer {
+                scaleX = cardScale
+                scaleY = cardScale
+            }
+            .clickable(
+                interactionSource = cardInteraction,
+                indication = null,
+                onClick = onClick
+            )
     ) {
         Box(
             modifier = Modifier
@@ -2081,15 +2245,26 @@ private fun OtoAlbumCard(
                 )
             }
 
-            // Bottom-left dark translucent play circle
+            // Bottom-left dark translucent play circle with expressive press bounce & morph
+            val playInteraction = remember { MutableInteractionSource() }
+            val playScale = rememberExpressivePressScale(playInteraction, pressedScale = 0.88f)
+            val playCorner = rememberExpressiveCornerRadius(playInteraction, idleCorner = 17.dp, pressedCorner = 10.dp)
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .padding(10.dp)
                     .size(34.dp)
-                    .clip(CircleShape)
+                    .graphicsLayer {
+                        scaleX = playScale
+                        scaleY = playScale
+                    }
+                    .clip(RoundedCornerShape(playCorner))
                     .background(Color.Black.copy(alpha = 0.56f))
-                    .clickable(onClick = onPlayClick),
+                    .clickable(
+                        interactionSource = playInteraction,
+                        indication = androidx.compose.material3.ripple(color = Color.White),
+                        onClick = onPlayClick
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -2224,16 +2399,32 @@ private fun OtoArtistItem(
     artist: Artist,
     onClick: () -> Unit
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressScale = rememberExpressivePressScale(interactionSource, pressedScale = 0.94f)
+    val avatarCorner = rememberExpressiveCornerRadius(
+        interactionSource,
+        idleCorner = OtoArtistAvatarSize / 2,
+        pressedCorner = 32.dp
+    )
+    val avatarShape = RoundedCornerShape(avatarCorner)
     Column(
         modifier = Modifier
             .width(OtoArtistAvatarSize)
-            .clickable(onClick = onClick),
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            }
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick
+            ),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(
             modifier = Modifier
                 .size(OtoArtistAvatarSize)
-                .clip(CircleShape)
+                .clip(avatarShape)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh),
             contentAlignment = Alignment.Center
         ) {
