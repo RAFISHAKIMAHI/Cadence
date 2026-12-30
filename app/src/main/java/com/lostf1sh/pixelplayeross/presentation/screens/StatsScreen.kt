@@ -108,6 +108,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import com.lostf1sh.pixelplayeross.presentation.components.horizontalEdgeFade
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -373,11 +374,11 @@ fun StatsScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.surface)
+                    .background(MaterialTheme.colorScheme.background)
             ) {
                 Surface(
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    tonalElevation = 1.dp,
+                    color = MaterialTheme.colorScheme.background,
+                    tonalElevation = 0.dp,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     if (isWideContent) {
@@ -614,7 +615,7 @@ fun StatsScreen(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.surface)
+                    .background(MaterialTheme.colorScheme.background)
                     .nestedScroll(nestedScrollConnection)
             ) {
                 if (uiState.isLoading && summary == null) {
@@ -699,7 +700,7 @@ fun StatsScreen(
                         .zIndex(5f)
                 ) {
                     val solidAlpha = (collapseFraction * 2f).coerceIn(0f, 1f)
-                    val backgroundColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = solidAlpha)
+                    val backgroundColor = MaterialTheme.colorScheme.background.copy(alpha = solidAlpha)
 
                     Column(
                         modifier = Modifier
@@ -1049,6 +1050,7 @@ private fun RangeTabsHeader(
     modifier: Modifier = Modifier
 ) {
     val selectedIndex = remember(ranges, selected) { ranges.indexOf(selected).coerceAtLeast(0) }
+    val tabScrollState = rememberScrollState()
     Surface(
         modifier = modifier
             .fillMaxWidth()
@@ -1056,7 +1058,13 @@ private fun RangeTabsHeader(
         color = Color.Transparent,
     ) {
         PrimaryScrollableTabRow(
-            modifier = if (indicatorSpacing > 0.dp) Modifier.padding(bottom = indicatorSpacing) else Modifier,
+            modifier = (if (indicatorSpacing > 0.dp) Modifier.padding(bottom = indicatorSpacing) else Modifier)
+                .horizontalEdgeFade(
+                    enabled = true,
+                    scrollState = tabScrollState,
+                    fadeWidth = 22.dp
+                ),
+            scrollState = tabScrollState,
             selectedTabIndex = selectedIndex,
             edgePadding = 12.dp,
             divider = {},

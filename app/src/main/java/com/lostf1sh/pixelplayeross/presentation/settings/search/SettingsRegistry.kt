@@ -989,6 +989,40 @@ object SettingsRegistry {
                 onToggle = { viewModel, checked -> viewModel.setTabletOverlaySidebarShadow(checked) }
             ),
             SettingSpec(
+                id = "developer_tablet_mini_player_center_screen",
+                itemKey = "item_developer_tablet_mini_player_center_screen",
+                titleRes = R.string.setcat_tablet_mini_player_center_screen_title,
+                subtitleRes = R.string.setcat_tablet_mini_player_center_screen_subtitle,
+                category = SettingsCategory.DEVELOPER,
+                subscreenRoute = Screen.SettingsCategory.createRoute("developer"),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("tablet", "mini", "player", "center", "screen", "navigation", "bar", "capsule"),
+                getValue = { it.tabletMiniPlayerCenterOnScreen },
+                onToggle = { viewModel, checked -> viewModel.setTabletMiniPlayerCenterOnScreen(checked) }
+            ),
+            SettingSpec(
+                id = "developer_home_mornye_card_style",
+                itemKey = "item_developer_home_mornye_card_style",
+                titleRes = R.string.setcat_home_mornye_card_style_title,
+                subtitleRes = R.string.setcat_home_mornye_card_style_subtitle,
+                category = SettingsCategory.DEVELOPER,
+                subscreenRoute = Screen.SettingsCategory.createRoute("developer"),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("home", "mornye", "stage", "notch", "card", "carousel", "mixes", "favorites", "wavy", "cookie"),
+                getValue = { it.homeMornyeCardStyle },
+                onToggle = { viewModel, checked -> viewModel.setHomeMornyeCardStyle(checked) }
+            ),
+            SettingSpec(
+                id = "developer_home_mornye_mix_play_button_shape",
+                itemKey = "item_developer_home_mornye_mix_play_button_shape",
+                titleRes = R.string.setcat_home_mornye_mix_play_button_shape_title,
+                subtitleRes = R.string.setcat_home_mornye_mix_play_button_shape_subtitle,
+                category = SettingsCategory.DEVELOPER,
+                subscreenRoute = Screen.SettingsCategory.createRoute("developer"),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("home", "mornye", "mix", "play", "button", "shape", "rounded", "square", "circle", "playlist")
+            ),
+            SettingSpec(
                 id = "developer_home_arch_all",
                 itemKey = "item_developer_home_arch_all",
                 titleRes = R.string.setcat_home_arch_all_title,
@@ -996,7 +1030,7 @@ object SettingsRegistry {
                 category = SettingsCategory.DEVELOPER,
                 subscreenRoute = Screen.SettingsCategory.createRoute("developer"),
                 type = SettingType.SWITCH,
-                keywordsStatic = listOf("home", "arch", "clip", "curve", "carousel", "all"),
+                keywordsStatic = listOf("home", "rounded", "viewport", "clipping", "arch", "clip", "curve", "carousel", "all"),
                 getValue = { it.homeArchEffectConfig.allEnabled },
                 onToggle = { viewModel, checked -> viewModel.setAllHomeArchEffects(checked) }
             ),
@@ -1008,7 +1042,7 @@ object SettingsRegistry {
                 category = SettingsCategory.DEVELOPER,
                 subscreenRoute = Screen.SettingsCategory.createRoute("developer"),
                 type = SettingType.SWITCH,
-                keywordsStatic = listOf("home", "arch", "featured", "mixes", "clip"),
+                keywordsStatic = listOf("home", "rounded", "viewport", "clipping", "arch", "featured", "mixes", "clip"),
                 getValue = { it.homeArchEffectConfig.featuredMixes },
                 onToggle = { viewModel, checked -> viewModel.setHomeArchFeaturedMixes(checked) }
             ),
@@ -1020,7 +1054,7 @@ object SettingsRegistry {
                 category = SettingsCategory.DEVELOPER,
                 subscreenRoute = Screen.SettingsCategory.createRoute("developer"),
                 type = SettingType.SWITCH,
-                keywordsStatic = listOf("home", "arch", "songs", "shelf", "recent", "repeat"),
+                keywordsStatic = listOf("home", "rounded", "viewport", "clipping", "arch", "songs", "shelf", "recent", "repeat"),
                 getValue = { it.homeArchEffectConfig.songShelves },
                 onToggle = { viewModel, checked -> viewModel.setHomeArchSongShelves(checked) }
             ),
@@ -1032,7 +1066,7 @@ object SettingsRegistry {
                 category = SettingsCategory.DEVELOPER,
                 subscreenRoute = Screen.SettingsCategory.createRoute("developer"),
                 type = SettingType.SWITCH,
-                keywordsStatic = listOf("home", "arch", "albums", "favorites", "carousel"),
+                keywordsStatic = listOf("home", "rounded", "viewport", "clipping", "arch", "albums", "favorites", "carousel"),
                 getValue = { it.homeArchEffectConfig.albumCarousels },
                 onToggle = { viewModel, checked -> viewModel.setHomeArchAlbumCarousels(checked) }
             ),
@@ -1044,7 +1078,7 @@ object SettingsRegistry {
                 category = SettingsCategory.DEVELOPER,
                 subscreenRoute = Screen.SettingsCategory.createRoute("developer"),
                 type = SettingType.SWITCH,
-                keywordsStatic = listOf("home", "arch", "artists", "carousel"),
+                keywordsStatic = listOf("home", "rounded", "viewport", "clipping", "arch", "artists", "carousel"),
                 getValue = { it.homeArchEffectConfig.artistCarousels },
                 onToggle = { viewModel, checked -> viewModel.setHomeArchArtistCarousels(checked) }
             ),

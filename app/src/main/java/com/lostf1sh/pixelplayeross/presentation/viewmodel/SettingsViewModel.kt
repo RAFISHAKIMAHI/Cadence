@@ -82,7 +82,7 @@ data class SettingsUiState(
     val bannerAnimationEnabled: Boolean = true,
     val tabletSongsGridColumns: Int = 3,
     val phoneLandscapeSongsGridColumns: Int = 2,
-    val homeTopBarStyle: String = com.lostf1sh.pixelplayeross.data.preferences.HomeTopBarStyle.TITLE,
+    val homeTopBarStyle: String = com.lostf1sh.pixelplayeross.data.preferences.HomeTopBarStyle.SEARCH_PILL,
     val navigationMenuStyle: String = com.lostf1sh.pixelplayeross.data.preferences.NavigationMenuStyle.FLOATING,
     val homeHeaderSpacingDp: Int = com.lostf1sh.pixelplayeross.data.preferences.DEFAULT_HOME_HEADER_SPACING_DP,
     val tabletInterfaceStyle: String = com.lostf1sh.pixelplayeross.data.preferences.TabletInterfaceStyle.REDESIGNED,
@@ -90,6 +90,9 @@ data class SettingsUiState(
     val tabletPlayerAutoWidth: Boolean = true,
     val tabletSideQueuePlacement: String = com.lostf1sh.pixelplayeross.data.preferences.TabletSideQueuePlacement.INSIDE_PANEL,
     val tabletOverlaySidebarShadow: Boolean = false,
+    val tabletMiniPlayerCenterOnScreen: Boolean = true,
+    val homeMornyeCardStyle: Boolean = false,
+    val homeMornyeMixPlayButtonShape: String = com.lostf1sh.pixelplayeross.data.preferences.MornyeMixPlayButtonShape.ROUNDED_SQUARE,
     val homeArchEffectConfig: com.lostf1sh.pixelplayeross.data.preferences.HomeArchEffectConfig =
         com.lostf1sh.pixelplayeross.data.preferences.HomeArchEffectConfig(),
     val homeExpressiveMotionConfig: com.lostf1sh.pixelplayeross.data.preferences.HomeExpressiveMotionConfig =
@@ -347,6 +350,28 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             userPreferencesRepository.tabletSideQueuePlacementFlow.collect { placement ->
                 _uiState.update { it.copy(tabletSideQueuePlacement = placement) }
+            }
+        }
+
+        viewModelScope.launch {
+            userPreferencesRepository.ensureHomeDefaultsV3Migrated()
+        }
+
+        viewModelScope.launch {
+            userPreferencesRepository.tabletMiniPlayerCenterOnScreenFlow.collect { enabled ->
+                _uiState.update { it.copy(tabletMiniPlayerCenterOnScreen = enabled) }
+            }
+        }
+
+        viewModelScope.launch {
+            userPreferencesRepository.homeMornyeCardStyleFlow.collect { enabled ->
+                _uiState.update { it.copy(homeMornyeCardStyle = enabled) }
+            }
+        }
+
+        viewModelScope.launch {
+            userPreferencesRepository.homeMornyeMixPlayButtonShapeFlow.collect { shape ->
+                _uiState.update { it.copy(homeMornyeMixPlayButtonShape = shape) }
             }
         }
 
@@ -1203,6 +1228,18 @@ class SettingsViewModel @Inject constructor(
 
     fun setTabletSideQueuePlacement(placement: String) {
         viewModelScope.launch { userPreferencesRepository.setTabletSideQueuePlacement(placement) }
+    }
+
+    fun setTabletMiniPlayerCenterOnScreen(enabled: Boolean) {
+        viewModelScope.launch { userPreferencesRepository.setTabletMiniPlayerCenterOnScreen(enabled) }
+    }
+
+    fun setHomeMornyeCardStyle(enabled: Boolean) {
+        viewModelScope.launch { userPreferencesRepository.setHomeMornyeCardStyle(enabled) }
+    }
+
+    fun setHomeMornyeMixPlayButtonShape(shape: String) {
+        viewModelScope.launch { userPreferencesRepository.setHomeMornyeMixPlayButtonShape(shape) }
     }
 
     fun setAllHomeArchEffects(enabled: Boolean) {

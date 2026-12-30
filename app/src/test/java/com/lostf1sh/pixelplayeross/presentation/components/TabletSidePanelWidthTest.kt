@@ -150,4 +150,55 @@ class TabletSidePanelWidthTest {
         assertEquals(456f, compact.maxWidthDp, 0.01f)
         assertEquals(520f, medium.maxWidthDp, 0.01f)
     }
+
+    @Test
+    fun `mini player dead center aligns symmetrically on landscape tablet`() {
+        val collapsedLeft = computeTabletMiniPlayerLeftDp(
+            containerWidthDp = 1280f,
+            sidebarOccupiedWidthDp = 80f,
+            miniWidthDp = 430f,
+            centerOnScreen = true
+        )
+        val expandedLeft = computeTabletMiniPlayerLeftDp(
+            containerWidthDp = 1280f,
+            sidebarOccupiedWidthDp = 220f,
+            miniWidthDp = 430f,
+            centerOnScreen = true
+        )
+
+        assertEquals(425f, collapsedLeft, 0.01f)
+        assertEquals(425f, expandedLeft, 0.01f)
+    }
+
+    @Test
+    fun `mini player dead center clamps past expanded sidebar on portrait tablet`() {
+        val collapsedLeft = computeTabletMiniPlayerLeftDp(
+            containerWidthDp = 800f,
+            sidebarOccupiedWidthDp = 80f,
+            miniWidthDp = 430f,
+            centerOnScreen = true
+        )
+        val expandedLeft = computeTabletMiniPlayerLeftDp(
+            containerWidthDp = 800f,
+            sidebarOccupiedWidthDp = 220f,
+            miniWidthDp = 430f,
+            centerOnScreen = true
+        )
+
+        assertEquals(185f, collapsedLeft, 0.01f)
+        assertEquals(228f, expandedLeft, 0.01f)
+        assertTrue(expandedLeft >= 228f)
+    }
+
+    @Test
+    fun `mini player content centering shifts right of sidebar when screen center disabled`() {
+        val left = computeTabletMiniPlayerLeftDp(
+            containerWidthDp = 1280f,
+            sidebarOccupiedWidthDp = 80f,
+            miniWidthDp = 430f,
+            centerOnScreen = false
+        )
+
+        assertEquals(465f, left, 0.01f)
+    }
 }

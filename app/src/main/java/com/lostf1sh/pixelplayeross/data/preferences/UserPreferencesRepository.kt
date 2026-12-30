@@ -83,7 +83,12 @@ const val MIN_TABLET_PLAYER_WIDTH_PERCENT = 26
 const val MAX_TABLET_PLAYER_WIDTH_PERCENT = 50
 const val DEFAULT_TABLET_PLAYER_WIDTH_PERCENT = 34
 
-const val CURRENT_HOME_LAYOUT_SCHEMA_VERSION = 2
+const val CURRENT_HOME_LAYOUT_SCHEMA_VERSION = 3
+
+object MornyeMixPlayButtonShape {
+    const val ROUNDED_SQUARE = "rounded_square"
+    const val CIRCLE = "circle"
+}
 
 /**
  * Developer-switchable arch clipping controls for Home tab carousels.
@@ -262,6 +267,12 @@ constructor(
                 stringPreferencesKey("tablet_side_queue_placement")
         val TABLET_OVERLAY_SIDEBAR_SHADOW =
                 booleanPreferencesKey("tablet_overlay_sidebar_shadow")
+        val TABLET_MINI_PLAYER_CENTER_SCREEN =
+                booleanPreferencesKey("tablet_mini_player_center_screen")
+        val HOME_MORNYE_CARD_STYLE =
+                booleanPreferencesKey("home_mornye_card_style")
+        val HOME_MORNYE_MIX_PLAY_BUTTON_SHAPE =
+                stringPreferencesKey("home_mornye_mix_play_button_shape")
         val HOME_ARCH_FEATURED_MIXES =
                 booleanPreferencesKey("home_arch_featured_mixes")
         val HOME_ARCH_SONG_SHELVES =
@@ -994,31 +1005,11 @@ constructor(
             } else {
                 com.lostf1sh.pixelplayeross.data.model.HomeSectionId.parseHidden(storedHiddenRaw)
             }
-            val hasExistingPrefs = storedOrderRaw != null || storedHiddenRaw != null
             val (effectiveOrder, effectiveHidden) = if (
-                storedSchemaVersion < CURRENT_HOME_LAYOUT_SCHEMA_VERSION && hasExistingPrefs
+                storedSchemaVersion < CURRENT_HOME_LAYOUT_SCHEMA_VERSION
             ) {
-                val migratedOrder = if (
-                    storedOrderRaw?.contains(
-                        com.lostf1sh.pixelplayeross.data.model.HomeSectionId.RECENTLY_PLAYED_SONGS.storageKey
-                    ) == true
-                ) {
-                    rawOrder
-                } else {
-                    val mutable = rawOrder.toMutableList()
-                    mutable.remove(com.lostf1sh.pixelplayeross.data.model.HomeSectionId.RECENTLY_PLAYED_SONGS)
-                    val insertIdx = mutable.indexOf(com.lostf1sh.pixelplayeross.data.model.HomeSectionId.RECENTLY_ADDED)
-                    if (insertIdx >= 0) {
-                        mutable.add(insertIdx, com.lostf1sh.pixelplayeross.data.model.HomeSectionId.RECENTLY_PLAYED_SONGS)
-                    } else {
-                        mutable.add(com.lostf1sh.pixelplayeross.data.model.HomeSectionId.RECENTLY_PLAYED_SONGS)
-                    }
-                    com.lostf1sh.pixelplayeross.data.model.HomeSectionId.sanitizeOrder(mutable)
-                }
-                val migratedHidden = parsedHidden +
-                    com.lostf1sh.pixelplayeross.data.model.HomeSectionId.NEW_OTO_SECTIONS_V2 +
-                    com.lostf1sh.pixelplayeross.data.model.HomeSectionId.RECENTLY_ADDED
-                migratedOrder to migratedHidden
+                com.lostf1sh.pixelplayeross.data.model.HomeSectionId.DEFAULT_ORDER to
+                    com.lostf1sh.pixelplayeross.data.model.HomeSectionId.DEFAULT_HIDDEN
             } else {
                 rawOrder to parsedHidden
             }
@@ -1040,6 +1031,29 @@ constructor(
                     .coerceIn(4, 24)
             )
         }.distinctUntilChanged()
+
+    /**
+     * Performs a one-time migration to Home defaults v3 (updated section order/visibility
+     * and default Search pill header style). Subsequent user edits are preserved because
+     * [PreferencesKeys.HOME_LAYOUT_SCHEMA_VERSION] is bumped to [CURRENT_HOME_LAYOUT_SCHEMA_VERSION].
+     */
+    suspend fun ensureHomeDefaultsV3Migrated() {
+        dataStore.edit { preferences ->
+            val storedSchemaVersion = preferences[PreferencesKeys.HOME_LAYOUT_SCHEMA_VERSION] ?: 0
+            if (storedSchemaVersion < CURRENT_HOME_LAYOUT_SCHEMA_VERSION) {
+                preferences[PreferencesKeys.HOME_SECTION_ORDER] =
+                    com.lostf1sh.pixelplayeross.data.model.HomeSectionId.serializeOrder(
+                        com.lostf1sh.pixelplayeross.data.model.HomeSectionId.DEFAULT_ORDER
+                    )
+                preferences[PreferencesKeys.HOME_HIDDEN_SECTIONS] =
+                    com.lostf1sh.pixelplayeross.data.model.HomeSectionId.serializeHidden(
+                        com.lostf1sh.pixelplayeross.data.model.HomeSectionId.DEFAULT_HIDDEN
+                    )
+                preferences[PreferencesKeys.HOME_TOP_BAR_STYLE] = HomeTopBarStyle.SEARCH_PILL
+                preferences[PreferencesKeys.HOME_LAYOUT_SCHEMA_VERSION] = CURRENT_HOME_LAYOUT_SCHEMA_VERSION
+            }
+        }
+    }
 
     suspend fun setHomeLayoutConfig(config: com.lostf1sh.pixelplayeross.data.model.HomeLayoutConfig) {
         dataStore.edit { preferences ->
@@ -1839,7 +1853,7 @@ constructor(
 
     val homeTopBarStyleFlow: Flow<String> =
             dataStore.data.map { preferences ->
-                preferences[PreferencesKeys.HOME_TOP_BAR_STYLE] ?: HomeTopBarStyle.TITLE
+                preferences[PreferencesKeys.HOME_TOP_BAR_STYLE] ?: HomeTopBarStyle.SEARCH_PILL
             }.distinctUntilChanged()
 
     suspend fun setHomeTopBarStyle(style: String) {
@@ -1940,6 +1954,47 @@ constructor(
                     TabletSideQueuePlacement.DOCKED_LEFT
                 } else {
                     TabletSideQueuePlacement.INSIDE_PANEL
+                }
+        }
+    }
+
+    val tabletMiniPlayerCenterOnScreenFlow: Flow<Boolean> =
+        dataStore.data.map { preferences ->
+            preferences[PreferencesKeys.TABLET_MINI_PLAYER_CENTER_SCREEN] ?: true
+        }.distinctUntilChanged()
+
+    suspend fun setTabletMiniPlayerCenterOnScreen(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.TABLET_MINI_PLAYER_CENTER_SCREEN] = enabled
+        }
+    }
+
+    val homeMornyeCardStyleFlow: Flow<Boolean> =
+        dataStore.data.map { preferences ->
+            preferences[PreferencesKeys.HOME_MORNYE_CARD_STYLE] ?: false
+        }.distinctUntilChanged()
+
+    suspend fun setHomeMornyeCardStyle(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.HOME_MORNYE_CARD_STYLE] = enabled
+        }
+    }
+
+    val homeMornyeMixPlayButtonShapeFlow: Flow<String> =
+        dataStore.data.map { preferences ->
+            when (preferences[PreferencesKeys.HOME_MORNYE_MIX_PLAY_BUTTON_SHAPE]) {
+                MornyeMixPlayButtonShape.CIRCLE -> MornyeMixPlayButtonShape.CIRCLE
+                else -> MornyeMixPlayButtonShape.ROUNDED_SQUARE
+            }
+        }.distinctUntilChanged()
+
+    suspend fun setHomeMornyeMixPlayButtonShape(shape: String) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.HOME_MORNYE_MIX_PLAY_BUTTON_SHAPE] =
+                if (shape == MornyeMixPlayButtonShape.CIRCLE) {
+                    MornyeMixPlayButtonShape.CIRCLE
+                } else {
+                    MornyeMixPlayButtonShape.ROUNDED_SQUARE
                 }
         }
     }

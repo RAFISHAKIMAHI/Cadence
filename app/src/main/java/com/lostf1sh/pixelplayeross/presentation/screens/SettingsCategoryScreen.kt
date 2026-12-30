@@ -1495,6 +1495,7 @@ fun SettingsCategoryScreen(
                                 itemKeys = setOf(
                                     "item_developer_tablet_interface_style",
                                     "item_developer_tablet_overlay_sidebar_shadow",
+                                    "item_developer_tablet_mini_player_center_screen",
                                     "item_developer_tablet_player_auto_width",
                                     "item_developer_tablet_player_width",
                                     "item_developer_tablet_side_queue_placement"
@@ -1524,6 +1525,14 @@ fun SettingsCategoryScreen(
                                     onCheckedChange = settingsViewModel::setTabletOverlaySidebarShadow,
                                     leadingIcon = { Icon(Icons.Rounded.Menu, null, tint = MaterialTheme.colorScheme.secondary) },
                                     modifier = Modifier.settingHighlight("item_developer_tablet_overlay_sidebar_shadow", highlightKey)
+                                )
+                                SwitchSettingItem(
+                                    title = stringResource(R.string.setcat_tablet_mini_player_center_screen_title),
+                                    subtitle = stringResource(R.string.setcat_tablet_mini_player_center_screen_subtitle),
+                                    checked = uiState.tabletMiniPlayerCenterOnScreen,
+                                    onCheckedChange = settingsViewModel::setTabletMiniPlayerCenterOnScreen,
+                                    leadingIcon = { Icon(Icons.Rounded.GridView, null, tint = MaterialTheme.colorScheme.secondary) },
+                                    modifier = Modifier.settingHighlight("item_developer_tablet_mini_player_center_screen", highlightKey)
                                 )
                                 SwitchSettingItem(
                                     title = stringResource(R.string.setcat_tablet_player_auto_width_title),
@@ -1615,6 +1624,39 @@ fun SettingsCategoryScreen(
                                     onCheckedChange = settingsViewModel::setHomeMotionArtistEdgeShrink,
                                     leadingIcon = { Icon(Icons.Rounded.GridView, null, tint = MaterialTheme.colorScheme.secondary) },
                                     modifier = Modifier.settingHighlight("item_developer_home_motion_artist_edge_shrink", highlightKey)
+                                )
+                            }
+
+                            CollapsibleDeveloperSection(
+                                title = stringResource(R.string.setcat_developer_mornye_style_section),
+                                subtitle = stringResource(R.string.setcat_developer_mornye_style_subtitle),
+                                itemKeys = setOf(
+                                    "item_developer_home_mornye_card_style",
+                                    "item_developer_home_mornye_mix_play_button_shape"
+                                ),
+                                highlightKey = highlightKey
+                            ) {
+                                SwitchSettingItem(
+                                    title = stringResource(R.string.setcat_home_mornye_card_style_title),
+                                    subtitle = stringResource(R.string.setcat_home_mornye_card_style_subtitle),
+                                    checked = uiState.homeMornyeCardStyle,
+                                    onCheckedChange = settingsViewModel::setHomeMornyeCardStyle,
+                                    leadingIcon = { Icon(Icons.Rounded.GridView, null, tint = MaterialTheme.colorScheme.primary) },
+                                    modifier = Modifier.settingHighlight("item_developer_home_mornye_card_style", highlightKey)
+                                )
+                                ThemeSelectorItem(
+                                    label = stringResource(R.string.setcat_home_mornye_mix_play_button_shape_title),
+                                    description = stringResource(R.string.setcat_home_mornye_mix_play_button_shape_subtitle),
+                                    options = mapOf(
+                                        com.lostf1sh.pixelplayeross.data.preferences.MornyeMixPlayButtonShape.ROUNDED_SQUARE to
+                                            stringResource(R.string.setcat_home_mornye_mix_button_rounded_square),
+                                        com.lostf1sh.pixelplayeross.data.preferences.MornyeMixPlayButtonShape.CIRCLE to
+                                            stringResource(R.string.setcat_home_mornye_mix_button_circle)
+                                    ),
+                                    selectedKey = uiState.homeMornyeMixPlayButtonShape,
+                                    onSelectionChanged = settingsViewModel::setHomeMornyeMixPlayButtonShape,
+                                    leadingIcon = { Icon(Icons.Rounded.GridView, null, tint = MaterialTheme.colorScheme.secondary) },
+                                    modifier = Modifier.settingHighlight("item_developer_home_mornye_mix_play_button_shape", highlightKey)
                                 )
                             }
 

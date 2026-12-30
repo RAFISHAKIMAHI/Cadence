@@ -47,6 +47,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -155,6 +156,23 @@ internal fun computeTabletSidePanelDragBoundsDp(
     return TabletSidePanelDragBounds(minWidthDp = minW, maxWidthDp = maxW)
 }
 
+internal fun computeTabletMiniPlayerLeftDp(
+    containerWidthDp: Float,
+    sidebarOccupiedWidthDp: Float,
+    miniWidthDp: Float,
+    centerOnScreen: Boolean
+): Float {
+    val maxLeft = (containerWidthDp - miniWidthDp - 12f).coerceAtLeast(0f)
+    val minClearOfSidebar = (sidebarOccupiedWidthDp + 8f).coerceAtMost(maxLeft)
+    return if (centerOnScreen) {
+        ((containerWidthDp - miniWidthDp) / 2f).coerceIn(minClearOfSidebar, maxLeft)
+    } else {
+        val availableContentWidth = (containerWidthDp - sidebarOccupiedWidthDp).coerceAtLeast(miniWidthDp)
+        val contentCentered = sidebarOccupiedWidthDp + ((availableContentWidth - miniWidthDp) / 2f).coerceAtLeast(12f)
+        contentCentered.coerceIn(minClearOfSidebar, maxLeft)
+    }
+}
+
 /**
  * Responsive player host for the redesigned tablet interface:
  *
@@ -184,6 +202,7 @@ fun TabletResponsivePlayerHost(
     onResetSidePanelWidth: () -> Unit = {},
     sideQueuePlacement: String = TabletSideQueuePlacement.INSIDE_PANEL,
     sidePanelPushesContent: Boolean,
+    centerMiniPlayerOnScreen: Boolean = true,
     playerMode: TabletPlayerMode,
     onPlayerModeChange: (TabletPlayerMode) -> Unit,
     sidePanelMorphProgress: Animatable<Float, AnimationVector1D>,
@@ -478,12 +497,22 @@ fun TabletResponsivePlayerHost(
         )
     }
 
+    var sidePanelCollapseDragPx by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(playerMode) {
+        sidePanelCollapseDragPx = 0f
+    }
+
     // Geometry interpolation:
     // 1) Floating bottom-centre capsule (MINI)
     val availableContentWidth = (containerWidth - sidebarOccupiedWidth).coerceAtLeast(240.dp)
     val miniWidth = minOf(430.dp, (availableContentWidth - 32.dp).coerceAtLeast(240.dp))
     val miniHeight = MiniPlayerHeight
-    val miniLeft = sidebarOccupiedWidth + ((availableContentWidth - miniWidth) / 2f).coerceAtLeast(12.dp)
+    val miniLeft = computeTabletMiniPlayerLeftDp(
+        containerWidthDp = containerWidth.value,
+        sidebarOccupiedWidthDp = sidebarOccupiedWidth.value,
+        miniWidthDp = miniWidth.value,
+        centerOnScreen = centerMiniPlayerOnScreen
+    ).dp
     val miniTop = (containerHeight - navBarInset - 16.dp - miniHeight).coerceAtLeast(statusBarInset + 8.dp)
     val miniCorner = 32.dp
 
@@ -682,7 +711,46 @@ fun TabletResponsivePlayerHost(
                                 }
                             },
                             isSidePanelRetracted = false,
-                            controlsReferenceWidth = null
+                            controlsReferenceWidth = null,
+                            onCollapseDragStart = if (playerMode == TabletPlayerMode.SIDE_PANEL) {
+                                { sidePanelCollapseDragPx = 0f }
+                            } else {
+                                null
+                            },
+                            onCollapseDrag = if (playerMode == TabletPlayerMode.SIDE_PANEL) {
+                                { deltaY ->
+                                    if (!isSidePanelQueueOpen && playerMode == TabletPlayerMode.SIDE_PANEL) {
+                                        sidePanelCollapseDragPx = (sidePanelCollapseDragPx + deltaY).coerceAtLeast(0f)
+                                        val dragRangePx = (with(density) { panelHeight.toPx() } * 0.45f).coerceAtLeast(180f)
+                                        val nextProgress = (1f - (sidePanelCollapseDragPx / dragRangePx)).coerceIn(0.22f, 1f)
+                                        scope.launch { sidePanelMorphProgress.snapTo(nextProgress) }
+                                    }
+                                }
+                            } else {
+                                null
+                            },
+                            onCollapseRelease = if (playerMode == TabletPlayerMode.SIDE_PANEL) {
+                                { totalDrag, velocity ->
+                                    sidePanelCollapseDragPx = 0f
+                                    if (!isSidePanelQueueOpen && playerMode == TabletPlayerMode.SIDE_PANEL) {
+                                        val thresholdPx = with(density) { 84.dp.toPx() }
+                                        if (totalDrag > thresholdPx || velocity > 650f) {
+                                            isSidePanelQueueOpen = false
+                                            onPlayerModeChange(TabletPlayerMode.MINI)
+                                            playerViewModel.collapsePlayerSheet()
+                                        } else {
+                                            scope.launch {
+                                                sidePanelMorphProgress.animateTo(
+                                                    targetValue = 1f,
+                                                    animationSpec = spring(dampingRatio = 0.84f, stiffness = 320f)
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            } else {
+                                null
+                            }
                         )
                     }
                 }

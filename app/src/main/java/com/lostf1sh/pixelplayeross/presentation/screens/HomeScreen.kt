@@ -109,7 +109,10 @@ import kotlinx.collections.immutable.toImmutableList
 import com.lostf1sh.pixelplayeross.data.model.HomeAlbumsSort
 import com.lostf1sh.pixelplayeross.data.model.HomeRecentlyAddedSort
 import com.lostf1sh.pixelplayeross.data.model.HomeSectionId
+import com.lostf1sh.pixelplayeross.presentation.components.MornyeFavoritesStageSection
+import com.lostf1sh.pixelplayeross.presentation.components.MornyeFeaturedMixesStageSection
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -282,6 +285,8 @@ fun HomeScreen(
     val mostPlayedQueueName = stringResource(R.string.home_oto_action_most_played)
     val homeArchConfig = settingsUiState.homeArchEffectConfig
     val homeMotionConfig = settingsUiState.homeExpressiveMotionConfig
+    val mornyeStyleEnabled = settingsUiState.homeMornyeCardStyle
+    val mornyeMixButtonShape = settingsUiState.homeMornyeMixPlayButtonShape
     val homeMotionScheme = MaterialTheme.motionScheme
     val sectionItemFadeIn = remember(homeMotionScheme) { homeMotionScheme.defaultEffectsSpec<Float>() }
     val sectionItemPlacement = remember(homeMotionScheme) {
@@ -295,6 +300,12 @@ fun HomeScreen(
     val currentSong by remember(playerViewModel.stablePlayerState) {
         playerViewModel.stablePlayerState.map { it.currentSong }
     }.collectAsStateWithLifecycle(initialValue = initialCurrentSong)
+    val initialIsPlaying = remember(playerViewModel) {
+        playerViewModel.stablePlayerState.value.isPlaying
+    }
+    val isPlaying by remember(playerViewModel.stablePlayerState) {
+        playerViewModel.stablePlayerState.map { it.isPlaying }.distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = initialIsPlaying)
 
     val bottomPadding = if (currentSong != null) MiniPlayerHeight else 0.dp
     val navBarCompactMode by playerViewModel.navBarCompactMode.collectAsStateWithLifecycle()
@@ -518,39 +529,125 @@ fun HomeScreen(
                                     key = "oto_featured_mixes",
                                     contentType = "oto_featured_mixes"
                                 ) {
-                                    OtoFeaturedMixesCarousel(
-                                        hasDailyMix = hasTimeMix,
-                                        hasRediscover = hasRediscover,
-                                        hasYourMix = hasYourMix,
-                                        pinnedPlaylists = pinnedPlaylistCards,
-                                        onPinnedPlaylistClick = { playlist ->
-                                            navController.navigateSafely(Screen.PlaylistDetail.createRoute(playlist.id))
-                                        },
-                                        onPinnedPlaylistLongClick = { playlist ->
-                                            pinnedPlaylistForActions = playlist
-                                        },
-                                        cardWidth = if (isWideContent) 216.dp else 190.dp,
-                                        archEffectEnabled = homeArchConfig.featuredMixes,
-                                        expressiveCarouselEnabled = homeMotionConfig.featuredMixesCarousel,
-                                        onTimeOfDayMixClick = {
-                                            if (dailyMixSongs.isNotEmpty()) {
-                                                navController.navigateSafely(Screen.DailyMixScreen.route)
-                                            } else {
+                                    if (mornyeStyleEnabled) {
+                                        val immutableDailyMix = remember(dailyMixSongs) { dailyMixSongs.toImmutableList() }
+                                        val immutableYourMix = remember(yourMixSongs) { yourMixSongs.toImmutableList() }
+                                        MornyeFeaturedMixesStageSection(
+                                            dailyMixSongs = immutableDailyMix,
+                                            rediscoverSongs = otoUiState.rediscoverSongs,
+                                            yourMixSongs = immutableYourMix,
+                                            pinnedPlaylists = pinnedPlaylistCards,
+                                            mixPlayButtonShape = mornyeMixButtonShape,
+                                            currentSongId = currentSong?.id,
+                                            isPlaying = isPlaying,
+                                            onPlayPause = { playerViewModel.playPause() },
+                                            onTimeOfDayMixClick = {
+                                                if (dailyMixSongs.isNotEmpty()) {
+                                                    navController.navigateSafely(Screen.DailyMixScreen.route)
+                                                } else {
+                                                    navController.navigateSafely(Screen.YourMix.route)
+                                                }
+                                            },
+                                            onPlayTimeOfDayMix = {
+                                                val songs = if (dailyMixSongs.isNotEmpty()) dailyMixSongs else yourMixSongs
+                                                if (songs.isNotEmpty()) {
+                                                    playerViewModel.showAndPlaySong(
+                                                        song = songs.first(),
+                                                        contextSongs = songs,
+                                                        queueName = yourMixQueueName
+                                                    )
+                                                }
+                                            },
+                                            onRediscoverClick = {
+                                                navController.navigateSafely(Screen.RediscoverMix.route)
+                                            },
+                                            onPlayRediscover = {
+                                                val songs = otoUiState.rediscoverSongs
+                                                if (songs.isNotEmpty()) {
+                                                    playerViewModel.showAndPlaySong(
+                                                        song = songs.first(),
+                                                        contextSongs = songs,
+                                                        queueName = rediscoverTitle
+                                                    )
+                                                }
+                                            },
+                                            onYourMixClick = {
                                                 navController.navigateSafely(Screen.YourMix.route)
-                                            }
-                                        },
-                                        onRediscoverClick = {
-                                            navController.navigateSafely(Screen.RediscoverMix.route)
-                                        },
-                                        onYourMixClick = {
-                                            navController.navigateSafely(Screen.YourMix.route)
-                                        },
-                                        modifier = Modifier.animateItem(
-                                            fadeInSpec = sectionItemFadeIn,
-                                            placementSpec = sectionItemPlacement,
-                                            fadeOutSpec = sectionItemFadeOut
+                                            },
+                                            onPlayYourMix = {
+                                                if (yourMixSongs.isNotEmpty()) {
+                                                    playerViewModel.showAndPlaySong(
+                                                        song = yourMixSongs.first(),
+                                                        contextSongs = yourMixSongs,
+                                                        queueName = yourMixCardTitle
+                                                    )
+                                                }
+                                            },
+                                            onPinnedPlaylistClick = { playlist ->
+                                                navController.navigateSafely(Screen.PlaylistDetail.createRoute(playlist.id))
+                                            },
+                                            onPlayPinnedPlaylist = { playlist ->
+                                                scope.launch {
+                                                    val fetched = playerViewModel.getSongs(playlist.songIds)
+                                                    val byId = fetched.associateBy { it.id }
+                                                    val ordered = playlist.songIds.mapNotNull { byId[it] }
+                                                    if (ordered.isNotEmpty()) {
+                                                        playerViewModel.playSongs(
+                                                            songsToPlay = ordered,
+                                                            startSong = ordered.first(),
+                                                            queueName = playlist.name,
+                                                            playlistId = playlist.id
+                                                        )
+                                                    } else {
+                                                        navController.navigateSafely(Screen.PlaylistDetail.createRoute(playlist.id))
+                                                    }
+                                                }
+                                            },
+                                            onPinnedPlaylistLongClick = { playlist ->
+                                                pinnedPlaylistForActions = playlist
+                                            },
+                                            archEffectEnabled = homeArchConfig.featuredMixes,
+                                            modifier = Modifier.animateItem(
+                                                fadeInSpec = sectionItemFadeIn,
+                                                placementSpec = sectionItemPlacement,
+                                                fadeOutSpec = sectionItemFadeOut
+                                            )
                                         )
-                                    )
+                                    } else {
+                                        OtoFeaturedMixesCarousel(
+                                            hasDailyMix = hasTimeMix,
+                                            hasRediscover = hasRediscover,
+                                            hasYourMix = hasYourMix,
+                                            pinnedPlaylists = pinnedPlaylistCards,
+                                            onPinnedPlaylistClick = { playlist ->
+                                                navController.navigateSafely(Screen.PlaylistDetail.createRoute(playlist.id))
+                                            },
+                                            onPinnedPlaylistLongClick = { playlist ->
+                                                pinnedPlaylistForActions = playlist
+                                            },
+                                            cardWidth = if (isWideContent) 216.dp else 190.dp,
+                                            archEffectEnabled = homeArchConfig.featuredMixes,
+                                            expressiveCarouselEnabled = homeMotionConfig.featuredMixesCarousel,
+                                            onTimeOfDayMixClick = {
+                                                if (dailyMixSongs.isNotEmpty()) {
+                                                    navController.navigateSafely(Screen.DailyMixScreen.route)
+                                                } else {
+                                                    navController.navigateSafely(Screen.YourMix.route)
+                                                }
+                                            },
+                                            onRediscoverClick = {
+                                                navController.navigateSafely(Screen.RediscoverMix.route)
+                                            },
+                                            onYourMixClick = {
+                                                navController.navigateSafely(Screen.YourMix.route)
+                                            },
+                                            modifier = Modifier.animateItem(
+                                                fadeInSpec = sectionItemFadeIn,
+                                                placementSpec = sectionItemPlacement,
+                                                fadeOutSpec = sectionItemFadeOut
+                                            )
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -565,6 +662,7 @@ fun HomeScreen(
                                         title = recentlyPlayedQueueName,
                                         songs = otoUiState.recentlyPlayedSongs,
                                         currentSongId = currentSong?.id,
+                                        isPlaying = isPlaying,
                                         archEffectEnabled = homeArchConfig.songShelves,
                                         onSongClick = { song ->
                                             playerViewModel.showAndPlaySong(
@@ -602,6 +700,7 @@ fun HomeScreen(
                                     OtoRecentlyAddedSection(
                                         songs = displayedRecentlyAddedSongs,
                                         currentSongId = currentSong?.id,
+                                        isPlaying = isPlaying,
                                         archEffectEnabled = homeArchConfig.songShelves,
                                         onSongClick = { song ->
                                             playerViewModel.showAndPlaySong(
@@ -721,6 +820,7 @@ fun HomeScreen(
                                         title = onRepeatQueueName,
                                         songs = otoUiState.onRepeatSongs,
                                         currentSongId = currentSong?.id,
+                                        isPlaying = isPlaying,
                                         archEffectEnabled = homeArchConfig.songShelves,
                                         onSongClick = { song ->
                                             playerViewModel.showAndPlaySong(
@@ -759,6 +859,7 @@ fun HomeScreen(
                                         title = topTracksQueueName,
                                         songs = otoUiState.topTracks,
                                         currentSongId = currentSong?.id,
+                                        isPlaying = isPlaying,
                                         archEffectEnabled = homeArchConfig.songShelves,
                                         onSongClick = { song ->
                                             playerViewModel.showAndPlaySong(
@@ -851,34 +952,66 @@ fun HomeScreen(
                                     key = "oto_favorites",
                                     contentType = "oto_favorites"
                                 ) {
-                                    OtoFavoritesSection(
-                                        songs = otoUiState.favoriteSongs,
-                                        currentSongId = currentSong?.id,
-                                        archEffectEnabled = homeArchConfig.albumCarousels,
-                                        edgeShrinkEnabled = homeMotionConfig.albumEdgeShrink,
-                                        onSongClick = { song ->
-                                            playerViewModel.showAndPlaySong(
-                                                song = song,
-                                                contextSongs = otoUiState.favoriteSongs,
-                                                queueName = favoritesQueueName
+                                    if (mornyeStyleEnabled) {
+                                        MornyeFavoritesStageSection(
+                                            songs = otoUiState.favoriteSongs,
+                                            currentSongId = currentSong?.id,
+                                            isPlaying = isPlaying,
+                                            onPlayPause = { playerViewModel.playPause() },
+                                            onSongClick = { song ->
+                                                playerViewModel.showAndPlaySong(
+                                                    song = song,
+                                                    contextSongs = otoUiState.favoriteSongs,
+                                                    queueName = favoritesQueueName
+                                                )
+                                            },
+                                            onSongLongClick = { song ->
+                                                songForOptions = HomeSongOptions(
+                                                    song = song,
+                                                    queueSongs = otoUiState.favoriteSongs,
+                                                    queueName = favoritesQueueName
+                                                )
+                                            },
+                                            onSeeAllClick = {
+                                                navController.navigateSafely(Screen.Favorites.route)
+                                            },
+                                            archEffectEnabled = homeArchConfig.albumCarousels,
+                                            modifier = Modifier.animateItem(
+                                                fadeInSpec = sectionItemFadeIn,
+                                                placementSpec = sectionItemPlacement,
+                                                fadeOutSpec = sectionItemFadeOut
                                             )
-                                        },
-                                        onSongLongClick = { song ->
-                                            songForOptions = HomeSongOptions(
-                                                song = song,
-                                                queueSongs = otoUiState.favoriteSongs,
-                                                queueName = favoritesQueueName
-                                            )
-                                        },
-                                        onSeeAllClick = {
-                                            navController.navigateSafely(Screen.Favorites.route)
-                                        },
-                                        modifier = Modifier.animateItem(
-                                            fadeInSpec = sectionItemFadeIn,
-                                            placementSpec = sectionItemPlacement,
-                                            fadeOutSpec = sectionItemFadeOut
                                         )
-                                    )
+                                    } else {
+                                        OtoFavoritesSection(
+                                            songs = otoUiState.favoriteSongs,
+                                            currentSongId = currentSong?.id,
+                                            archEffectEnabled = homeArchConfig.albumCarousels,
+                                            edgeShrinkEnabled = homeMotionConfig.albumEdgeShrink,
+                                            onSongClick = { song ->
+                                                playerViewModel.showAndPlaySong(
+                                                    song = song,
+                                                    contextSongs = otoUiState.favoriteSongs,
+                                                    queueName = favoritesQueueName
+                                                )
+                                            },
+                                            onSongLongClick = { song ->
+                                                songForOptions = HomeSongOptions(
+                                                    song = song,
+                                                    queueSongs = otoUiState.favoriteSongs,
+                                                    queueName = favoritesQueueName
+                                                )
+                                            },
+                                            onSeeAllClick = {
+                                                navController.navigateSafely(Screen.Favorites.route)
+                                            },
+                                            modifier = Modifier.animateItem(
+                                                fadeInSpec = sectionItemFadeIn,
+                                                placementSpec = sectionItemPlacement,
+                                                fadeOutSpec = sectionItemFadeOut
+                                            )
+                                        )
+                                    }
                                 }
                             }
                         }

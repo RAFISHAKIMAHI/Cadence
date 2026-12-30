@@ -957,6 +957,8 @@ class MainActivity : ComponentActivity() {
             .collectAsStateWithLifecycle(
                 initialValue = com.lostf1sh.pixelplayeross.data.preferences.TabletSideQueuePlacement.INSIDE_PANEL
             )
+        val tabletMiniPlayerCenterOnScreen by userPreferencesRepository.tabletMiniPlayerCenterOnScreenFlow
+            .collectAsStateWithLifecycle(initialValue = true)
         val isTabletRedesignedEligible =
             com.lostf1sh.pixelplayeross.presentation.utils.rememberIsTabletRedesignedEligible()
         val useRedesignedTablet = isTabletRedesignedEligible &&
@@ -1462,6 +1464,7 @@ class MainActivity : ComponentActivity() {
                         },
                         sideQueuePlacement = tabletSideQueuePlacement,
                         sidePanelPushesContent = sidePanelPushesContent,
+                        centerMiniPlayerOnScreen = tabletMiniPlayerCenterOnScreen,
                         playerMode = tabletPlayerMode,
                         onPlayerModeChange = { nextMode ->
                             tabletPlayerMode = nextMode
