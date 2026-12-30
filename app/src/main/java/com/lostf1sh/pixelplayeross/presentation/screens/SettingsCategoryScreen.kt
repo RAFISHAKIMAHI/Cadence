@@ -118,6 +118,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -1414,7 +1416,17 @@ fun SettingsCategoryScreen(
                             }
                         }
                         SettingsCategory.DEVELOPER -> {
-                            SettingsSubsection(title = stringResource(R.string.setcat_experiments)) {
+                            CollapsibleDeveloperSection(
+                                title = stringResource(R.string.setcat_experiments),
+                                subtitle = stringResource(R.string.setcat_developer_experiments_subtitle),
+                                itemKeys = setOf(
+                                    "item_developer_test_setup",
+                                    "item_developer_home_top_bar_style",
+                                    "item_developer_navigation_menu_style",
+                                    "item_developer_home_header_spacing"
+                                ),
+                                highlightKey = highlightKey
+                            ) {
                                 SettingsItem(
                                     title = stringResource(R.string.setcat_experimental_title),
                                     subtitle = stringResource(R.string.setcat_experimental_subtitle),
@@ -1477,7 +1489,18 @@ fun SettingsCategoryScreen(
                                 )
                             }
 
-                            SettingsSubsection(title = stringResource(R.string.setcat_developer_interface_section)) {
+                            CollapsibleDeveloperSection(
+                                title = stringResource(R.string.setcat_developer_tablet_layout_section),
+                                subtitle = stringResource(R.string.setcat_developer_tablet_layout_subtitle),
+                                itemKeys = setOf(
+                                    "item_developer_tablet_interface_style",
+                                    "item_developer_tablet_overlay_sidebar_shadow",
+                                    "item_developer_tablet_player_auto_width",
+                                    "item_developer_tablet_player_width",
+                                    "item_developer_tablet_side_queue_placement"
+                                ),
+                                highlightKey = highlightKey
+                            ) {
                                 ThemeSelectorItem(
                                     label = stringResource(R.string.setcat_tablet_interface_style_title),
                                     description = stringResource(R.string.setcat_tablet_interface_style_subtitle),
@@ -1502,9 +1525,111 @@ fun SettingsCategoryScreen(
                                     leadingIcon = { Icon(Icons.Rounded.Menu, null, tint = MaterialTheme.colorScheme.secondary) },
                                     modifier = Modifier.settingHighlight("item_developer_tablet_overlay_sidebar_shadow", highlightKey)
                                 )
+                                SwitchSettingItem(
+                                    title = stringResource(R.string.setcat_tablet_player_auto_width_title),
+                                    subtitle = stringResource(R.string.setcat_tablet_player_auto_width_subtitle),
+                                    checked = uiState.tabletPlayerAutoWidth,
+                                    onCheckedChange = settingsViewModel::setTabletPlayerAutoWidth,
+                                    leadingIcon = { Icon(Icons.Rounded.GridView, null, tint = MaterialTheme.colorScheme.primary) },
+                                    modifier = Modifier.settingHighlight("item_developer_tablet_player_auto_width", highlightKey)
+                                )
+                                SliderSettingsItem(
+                                    label = stringResource(R.string.setcat_tablet_player_width_title),
+                                    value = uiState.tabletPlayerWidthPercent.toFloat(),
+                                    valueRange = com.lostf1sh.pixelplayeross.data.preferences.MIN_TABLET_PLAYER_WIDTH_PERCENT.toFloat()..
+                                        com.lostf1sh.pixelplayeross.data.preferences.MAX_TABLET_PLAYER_WIDTH_PERCENT.toFloat(),
+                                    steps = 11,
+                                    onValueChange = { percent ->
+                                        if (uiState.tabletPlayerAutoWidth) {
+                                            settingsViewModel.setTabletPlayerAutoWidth(false)
+                                        }
+                                        settingsViewModel.setTabletPlayerWidthPercent(percent.toInt())
+                                    },
+                                    valueText = { value -> "${value.toInt()}%" },
+                                    modifier = Modifier.settingHighlight("item_developer_tablet_player_width", highlightKey)
+                                )
+                                ThemeSelectorItem(
+                                    label = stringResource(R.string.setcat_tablet_side_queue_placement_title),
+                                    description = stringResource(R.string.setcat_tablet_side_queue_placement_subtitle),
+                                    options = mapOf(
+                                        com.lostf1sh.pixelplayeross.data.preferences.TabletSideQueuePlacement.INSIDE_PANEL to
+                                            stringResource(R.string.setcat_tablet_side_queue_inside_panel_option),
+                                        com.lostf1sh.pixelplayeross.data.preferences.TabletSideQueuePlacement.DOCKED_LEFT to
+                                            stringResource(R.string.setcat_tablet_side_queue_docked_left_option)
+                                    ),
+                                    selectedKey = uiState.tabletSideQueuePlacement,
+                                    onSelectionChanged = settingsViewModel::setTabletSideQueuePlacement,
+                                    leadingIcon = { Icon(Icons.Rounded.Menu, null, tint = MaterialTheme.colorScheme.secondary) },
+                                    modifier = Modifier.settingHighlight("item_developer_tablet_side_queue_placement", highlightKey)
+                                )
                             }
 
-                            SettingsSubsection(title = stringResource(R.string.setcat_developer_home_arch_section)) {
+                            CollapsibleDeveloperSection(
+                                title = stringResource(R.string.setcat_developer_home_motion_section),
+                                subtitle = stringResource(R.string.setcat_developer_home_motion_subtitle),
+                                itemKeys = setOf(
+                                    "item_developer_home_motion_all",
+                                    "item_developer_home_motion_featured_mixes",
+                                    "item_developer_home_motion_top_albums",
+                                    "item_developer_home_motion_album_edge_shrink",
+                                    "item_developer_home_motion_artist_edge_shrink"
+                                ),
+                                highlightKey = highlightKey
+                            ) {
+                                SwitchSettingItem(
+                                    title = stringResource(R.string.setcat_home_motion_all_title),
+                                    subtitle = stringResource(R.string.setcat_home_motion_all_subtitle),
+                                    checked = uiState.homeExpressiveMotionConfig.allEnabled,
+                                    onCheckedChange = settingsViewModel::setAllHomeExpressiveMotion,
+                                    leadingIcon = { Icon(Icons.Rounded.GridView, null, tint = MaterialTheme.colorScheme.primary) },
+                                    modifier = Modifier.settingHighlight("item_developer_home_motion_all", highlightKey)
+                                )
+                                SwitchSettingItem(
+                                    title = stringResource(R.string.setcat_home_motion_featured_mixes_title),
+                                    subtitle = stringResource(R.string.setcat_home_motion_featured_mixes_subtitle),
+                                    checked = uiState.homeExpressiveMotionConfig.featuredMixesCarousel,
+                                    onCheckedChange = settingsViewModel::setHomeMotionFeaturedMixesCarousel,
+                                    leadingIcon = { Icon(Icons.Rounded.GridView, null, tint = MaterialTheme.colorScheme.secondary) },
+                                    modifier = Modifier.settingHighlight("item_developer_home_motion_featured_mixes", highlightKey)
+                                )
+                                SwitchSettingItem(
+                                    title = stringResource(R.string.setcat_home_motion_top_albums_title),
+                                    subtitle = stringResource(R.string.setcat_home_motion_top_albums_subtitle),
+                                    checked = uiState.homeExpressiveMotionConfig.topAlbumsCarousel,
+                                    onCheckedChange = settingsViewModel::setHomeMotionTopAlbumsCarousel,
+                                    leadingIcon = { Icon(Icons.Rounded.GridView, null, tint = MaterialTheme.colorScheme.secondary) },
+                                    modifier = Modifier.settingHighlight("item_developer_home_motion_top_albums", highlightKey)
+                                )
+                                SwitchSettingItem(
+                                    title = stringResource(R.string.setcat_home_motion_album_edge_shrink_title),
+                                    subtitle = stringResource(R.string.setcat_home_motion_album_edge_shrink_subtitle),
+                                    checked = uiState.homeExpressiveMotionConfig.albumEdgeShrink,
+                                    onCheckedChange = settingsViewModel::setHomeMotionAlbumEdgeShrink,
+                                    leadingIcon = { Icon(Icons.Rounded.GridView, null, tint = MaterialTheme.colorScheme.secondary) },
+                                    modifier = Modifier.settingHighlight("item_developer_home_motion_album_edge_shrink", highlightKey)
+                                )
+                                SwitchSettingItem(
+                                    title = stringResource(R.string.setcat_home_motion_artist_edge_shrink_title),
+                                    subtitle = stringResource(R.string.setcat_home_motion_artist_edge_shrink_subtitle),
+                                    checked = uiState.homeExpressiveMotionConfig.artistEdgeShrink,
+                                    onCheckedChange = settingsViewModel::setHomeMotionArtistEdgeShrink,
+                                    leadingIcon = { Icon(Icons.Rounded.GridView, null, tint = MaterialTheme.colorScheme.secondary) },
+                                    modifier = Modifier.settingHighlight("item_developer_home_motion_artist_edge_shrink", highlightKey)
+                                )
+                            }
+
+                            CollapsibleDeveloperSection(
+                                title = stringResource(R.string.setcat_developer_home_arch_section),
+                                subtitle = stringResource(R.string.setcat_developer_home_arch_subtitle),
+                                itemKeys = setOf(
+                                    "item_developer_home_arch_all",
+                                    "item_developer_home_arch_featured_mixes",
+                                    "item_developer_home_arch_song_shelves",
+                                    "item_developer_home_arch_album_carousels",
+                                    "item_developer_home_arch_artist_carousels"
+                                ),
+                                highlightKey = highlightKey
+                            ) {
                                 SwitchSettingItem(
                                     title = stringResource(R.string.setcat_home_arch_all_title),
                                     subtitle = stringResource(R.string.setcat_home_arch_all_subtitle),
@@ -1547,47 +1672,16 @@ fun SettingsCategoryScreen(
                                 )
                             }
 
-                            SettingsSubsection(title = stringResource(R.string.setcat_developer_player_layout_section)) {
-                                SwitchSettingItem(
-                                    title = stringResource(R.string.setcat_tablet_player_auto_width_title),
-                                    subtitle = stringResource(R.string.setcat_tablet_player_auto_width_subtitle),
-                                    checked = uiState.tabletPlayerAutoWidth,
-                                    onCheckedChange = settingsViewModel::setTabletPlayerAutoWidth,
-                                    leadingIcon = { Icon(Icons.Rounded.GridView, null, tint = MaterialTheme.colorScheme.primary) },
-                                    modifier = Modifier.settingHighlight("item_developer_tablet_player_auto_width", highlightKey)
-                                )
-                                SliderSettingsItem(
-                                    label = stringResource(R.string.setcat_tablet_player_width_title),
-                                    value = uiState.tabletPlayerWidthPercent.toFloat(),
-                                    valueRange = com.lostf1sh.pixelplayeross.data.preferences.MIN_TABLET_PLAYER_WIDTH_PERCENT.toFloat()..
-                                        com.lostf1sh.pixelplayeross.data.preferences.MAX_TABLET_PLAYER_WIDTH_PERCENT.toFloat(),
-                                    steps = 11,
-                                    onValueChange = { percent ->
-                                        if (uiState.tabletPlayerAutoWidth) {
-                                            settingsViewModel.setTabletPlayerAutoWidth(false)
-                                        }
-                                        settingsViewModel.setTabletPlayerWidthPercent(percent.toInt())
-                                    },
-                                    valueText = { value -> "${value.toInt()}%" },
-                                    modifier = Modifier.settingHighlight("item_developer_tablet_player_width", highlightKey)
-                                )
-                                ThemeSelectorItem(
-                                    label = stringResource(R.string.setcat_tablet_side_queue_placement_title),
-                                    description = stringResource(R.string.setcat_tablet_side_queue_placement_subtitle),
-                                    options = mapOf(
-                                        com.lostf1sh.pixelplayeross.data.preferences.TabletSideQueuePlacement.INSIDE_PANEL to
-                                            stringResource(R.string.setcat_tablet_side_queue_inside_panel_option),
-                                        com.lostf1sh.pixelplayeross.data.preferences.TabletSideQueuePlacement.DOCKED_LEFT to
-                                            stringResource(R.string.setcat_tablet_side_queue_docked_left_option)
-                                    ),
-                                    selectedKey = uiState.tabletSideQueuePlacement,
-                                    onSelectionChanged = settingsViewModel::setTabletSideQueuePlacement,
-                                    leadingIcon = { Icon(Icons.Rounded.Menu, null, tint = MaterialTheme.colorScheme.secondary) },
-                                    modifier = Modifier.settingHighlight("item_developer_tablet_side_queue_placement", highlightKey)
-                                )
-                            }
-
-                            SettingsSubsection(title = stringResource(R.string.setcat_maintenance)) {
+                            CollapsibleDeveloperSection(
+                                title = stringResource(R.string.setcat_maintenance),
+                                subtitle = stringResource(R.string.setcat_developer_maintenance_subtitle),
+                                itemKeys = setOf(
+                                    "item_developer_daily_mix",
+                                    "item_developer_stats_regen",
+                                    "item_developer_palette_regen"
+                                ),
+                                highlightKey = highlightKey
+                            ) {
                                 ActionSettingsItem(
                                     title = stringResource(R.string.setcat_force_daily_mix_title),
                                     subtitle = stringResource(R.string.setcat_force_daily_mix_subtitle),
@@ -1621,8 +1715,11 @@ fun SettingsCategoryScreen(
                                 )
                             }
 
-                            SettingsSubsection(
+                            CollapsibleDeveloperSection(
                                 title = stringResource(R.string.setcat_diagnostics),
+                                subtitle = stringResource(R.string.setcat_developer_diagnostics_subtitle),
+                                itemKeys = setOf("item_developer_test_crash"),
+                                highlightKey = highlightKey,
                                 addBottomSpace = false
                             ) {
                                 SettingsItem(
@@ -3265,6 +3362,103 @@ private fun SettingsSubsection(
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         content()
+    }
+    if (addBottomSpace) {
+        Spacer(modifier = Modifier.height(10.dp))
+    }
+}
+
+@Composable
+private fun CollapsibleDeveloperSection(
+    title: String,
+    subtitle: String,
+    itemKeys: Set<String>,
+    highlightKey: String?,
+    defaultExpanded: Boolean = false,
+    addBottomSpace: Boolean = true,
+    content: @Composable () -> Unit
+) {
+    var expanded by rememberSaveable(title) {
+        mutableStateOf(defaultExpanded || (highlightKey != null && highlightKey in itemKeys))
+    }
+    LaunchedEffect(highlightKey) {
+        if (highlightKey != null && highlightKey in itemKeys) {
+            expanded = true
+        }
+    }
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "developerSectionChevronRotation"
+    )
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(24.dp))
+                .clickable { expanded = !expanded },
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Icon(
+                    imageVector = Icons.Rounded.ExpandMore,
+                    contentDescription = if (expanded) "Collapse $title" else "Expand $title",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.graphicsLayer {
+                        rotationZ = chevronRotation
+                    }
+                )
+            }
+        }
+        AnimatedVisibility(
+            visible = expanded,
+            enter = expandVertically(
+                animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
+            ) + fadeIn(
+                animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec()
+            ),
+            exit = shrinkVertically(
+                animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()
+            ) + fadeOut(
+                animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()
+            )
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 6.dp)
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(Color.Transparent),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                content()
+            }
+        }
     }
     if (addBottomSpace) {
         Spacer(modifier = Modifier.height(10.dp))

@@ -135,7 +135,7 @@ private data class HomeMixPreviewSheetState(
 )
 
 @androidx.annotation.OptIn(UnstableApi::class)
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun HomeScreen(
     navController: NavController,
@@ -281,6 +281,13 @@ fun HomeScreen(
     val yourMixCardSubtitle = stringResource(R.string.home_oto_mix_your_mix_subtitle)
     val mostPlayedQueueName = stringResource(R.string.home_oto_action_most_played)
     val homeArchConfig = settingsUiState.homeArchEffectConfig
+    val homeMotionConfig = settingsUiState.homeExpressiveMotionConfig
+    val homeMotionScheme = MaterialTheme.motionScheme
+    val sectionItemFadeIn = remember(homeMotionScheme) { homeMotionScheme.defaultEffectsSpec<Float>() }
+    val sectionItemPlacement = remember(homeMotionScheme) {
+        homeMotionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntOffset>()
+    }
+    val sectionItemFadeOut = remember(homeMotionScheme) { homeMotionScheme.fastEffectsSpec<Float>() }
 
     val initialCurrentSong = remember(playerViewModel) {
         playerViewModel.stablePlayerState.value.currentSong
@@ -473,7 +480,12 @@ fun HomeScreen(
                                     onShuffleClick = {
                                         playerViewModel.shuffleAllSongs(queueName = yourMixQueueName)
                                     },
-                                    compactChips = isWideAdaptive
+                                    compactChips = isWideAdaptive,
+                                    modifier = Modifier.animateItem(
+                                        fadeInSpec = sectionItemFadeIn,
+                                        placementSpec = sectionItemPlacement,
+                                        fadeOutSpec = sectionItemFadeOut
+                                    )
                                 )
                             }
                         }
@@ -500,6 +512,7 @@ fun HomeScreen(
                                         },
                                         cardWidth = if (isWideAdaptive) 216.dp else 190.dp,
                                         archEffectEnabled = homeArchConfig.featuredMixes,
+                                        expressiveCarouselEnabled = homeMotionConfig.featuredMixesCarousel,
                                         onTimeOfDayMixClick = {
                                             if (dailyMixSongs.isNotEmpty()) {
                                                 navController.navigateSafely(Screen.DailyMixScreen.route)
@@ -512,7 +525,12 @@ fun HomeScreen(
                                         },
                                         onYourMixClick = {
                                             navController.navigateSafely(Screen.YourMix.route)
-                                        }
+                                        },
+                                        modifier = Modifier.animateItem(
+                                            fadeInSpec = sectionItemFadeIn,
+                                            placementSpec = sectionItemPlacement,
+                                            fadeOutSpec = sectionItemFadeOut
+                                        )
                                     )
                                 }
                             }
@@ -545,7 +563,12 @@ fun HomeScreen(
                                         },
                                         onSeeAllClick = {
                                             navController.navigateSafely(Screen.RecentlyPlayed.route)
-                                        }
+                                        },
+                                        modifier = Modifier.animateItem(
+                                            fadeInSpec = sectionItemFadeIn,
+                                            placementSpec = sectionItemPlacement,
+                                            fadeOutSpec = sectionItemFadeOut
+                                        )
                                     )
                                 }
                             }
@@ -577,7 +600,12 @@ fun HomeScreen(
                                         },
                                         onSeeAllClick = {
                                             navController.navigateToTopLevelSafely(Screen.Songs.route)
-                                        }
+                                        },
+                                        modifier = Modifier.animateItem(
+                                            fadeInSpec = sectionItemFadeIn,
+                                            placementSpec = sectionItemPlacement,
+                                            fadeOutSpec = sectionItemFadeOut
+                                        )
                                     )
                                 }
                             }
@@ -592,6 +620,7 @@ fun HomeScreen(
                                     OtoRecentlyPlayedAlbumsSection(
                                         albums = displayedRecentAlbums,
                                         archEffectEnabled = homeArchConfig.albumCarousels,
+                                        edgeShrinkEnabled = homeMotionConfig.albumEdgeShrink,
                                         onAlbumClick = { album ->
                                             navController.navigateSafelyReplacing(
                                                 route = Screen.AlbumDetail.createRoute(album.id),
@@ -606,7 +635,12 @@ fun HomeScreen(
                                         },
                                         onSeeAllClick = {
                                             navController.navigateToTopLevelSafely(Screen.Albums.route)
-                                        }
+                                        },
+                                        modifier = Modifier.animateItem(
+                                            fadeInSpec = sectionItemFadeIn,
+                                            placementSpec = sectionItemPlacement,
+                                            fadeOutSpec = sectionItemFadeOut
+                                        )
                                     )
                                 }
                             }
@@ -621,6 +655,7 @@ fun HomeScreen(
                                     OtoRecentArtistsSection(
                                         artists = otoUiState.recentArtists,
                                         archEffectEnabled = homeArchConfig.artistCarousels,
+                                        edgeShrinkEnabled = homeMotionConfig.artistEdgeShrink,
                                         onArtistClick = { artist ->
                                             navController.navigateSafelyReplacing(
                                                 route = Screen.ArtistDetail.createRoute(artist.id),
@@ -629,7 +664,12 @@ fun HomeScreen(
                                         },
                                         onSeeAllClick = {
                                             navController.navigateToTopLevelSafely(Screen.Artists.route)
-                                        }
+                                        },
+                                        modifier = Modifier.animateItem(
+                                            fadeInSpec = sectionItemFadeIn,
+                                            placementSpec = sectionItemPlacement,
+                                            fadeOutSpec = sectionItemFadeOut
+                                        )
                                     )
                                 }
                             }
@@ -642,7 +682,12 @@ fun HomeScreen(
                             ) {
                                 StatsOverviewCard(
                                     state = homeStatsOverviewState,
-                                    onClick = { navController.navigateSafely(Screen.Stats.route) }
+                                    onClick = { navController.navigateSafely(Screen.Stats.route) },
+                                    modifier = Modifier.animateItem(
+                                        fadeInSpec = sectionItemFadeIn,
+                                        placementSpec = sectionItemPlacement,
+                                        fadeOutSpec = sectionItemFadeOut
+                                    )
                                 )
                             }
                         }
@@ -674,7 +719,12 @@ fun HomeScreen(
                                         },
                                         onSeeAllClick = {
                                             navController.navigateSafely(Screen.Stats.route)
-                                        }
+                                        },
+                                        modifier = Modifier.animateItem(
+                                            fadeInSpec = sectionItemFadeIn,
+                                            placementSpec = sectionItemPlacement,
+                                            fadeOutSpec = sectionItemFadeOut
+                                        )
                                     )
                                 }
                             }
@@ -707,7 +757,12 @@ fun HomeScreen(
                                         },
                                         onSeeAllClick = {
                                             navController.navigateSafely(Screen.Stats.route)
-                                        }
+                                        },
+                                        modifier = Modifier.animateItem(
+                                            fadeInSpec = sectionItemFadeIn,
+                                            placementSpec = sectionItemPlacement,
+                                            fadeOutSpec = sectionItemFadeOut
+                                        )
                                     )
                                 }
                             }
@@ -722,6 +777,7 @@ fun HomeScreen(
                                     OtoTopAlbumsBannerSection(
                                         albums = otoUiState.topAlbums,
                                         archEffectEnabled = homeArchConfig.albumCarousels,
+                                        expressiveCarouselEnabled = homeMotionConfig.topAlbumsCarousel,
                                         onAlbumClick = { album ->
                                             navController.navigateSafelyReplacing(
                                                 route = Screen.AlbumDetail.createRoute(album.id),
@@ -730,7 +786,12 @@ fun HomeScreen(
                                         },
                                         onSeeAllClick = {
                                             navController.navigateToTopLevelSafely(Screen.Albums.route)
-                                        }
+                                        },
+                                        modifier = Modifier.animateItem(
+                                            fadeInSpec = sectionItemFadeIn,
+                                            placementSpec = sectionItemPlacement,
+                                            fadeOutSpec = sectionItemFadeOut
+                                        )
                                     )
                                 }
                             }
@@ -745,6 +806,7 @@ fun HomeScreen(
                                     OtoTopArtistsSection(
                                         artists = otoUiState.topArtists,
                                         archEffectEnabled = homeArchConfig.artistCarousels,
+                                        edgeShrinkEnabled = homeMotionConfig.artistEdgeShrink,
                                         onArtistClick = { artist ->
                                             navController.navigateSafelyReplacing(
                                                 route = Screen.ArtistDetail.createRoute(artist.id),
@@ -753,7 +815,12 @@ fun HomeScreen(
                                         },
                                         onSeeAllClick = {
                                             navController.navigateToTopLevelSafely(Screen.Artists.route)
-                                        }
+                                        },
+                                        modifier = Modifier.animateItem(
+                                            fadeInSpec = sectionItemFadeIn,
+                                            placementSpec = sectionItemPlacement,
+                                            fadeOutSpec = sectionItemFadeOut
+                                        )
                                     )
                                 }
                             }
@@ -769,6 +836,7 @@ fun HomeScreen(
                                         songs = otoUiState.favoriteSongs,
                                         currentSongId = currentSong?.id,
                                         archEffectEnabled = homeArchConfig.albumCarousels,
+                                        edgeShrinkEnabled = homeMotionConfig.albumEdgeShrink,
                                         onSongClick = { song ->
                                             playerViewModel.showAndPlaySong(
                                                 song = song,
@@ -785,7 +853,12 @@ fun HomeScreen(
                                         },
                                         onSeeAllClick = {
                                             navController.navigateSafely(Screen.Favorites.route)
-                                        }
+                                        },
+                                        modifier = Modifier.animateItem(
+                                            fadeInSpec = sectionItemFadeIn,
+                                            placementSpec = sectionItemPlacement,
+                                            fadeOutSpec = sectionItemFadeOut
+                                        )
                                     )
                                 }
                             }

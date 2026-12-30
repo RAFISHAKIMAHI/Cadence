@@ -92,6 +92,8 @@ data class SettingsUiState(
     val tabletOverlaySidebarShadow: Boolean = false,
     val homeArchEffectConfig: com.lostf1sh.pixelplayeross.data.preferences.HomeArchEffectConfig =
         com.lostf1sh.pixelplayeross.data.preferences.HomeArchEffectConfig(),
+    val homeExpressiveMotionConfig: com.lostf1sh.pixelplayeross.data.preferences.HomeExpressiveMotionConfig =
+        com.lostf1sh.pixelplayeross.data.preferences.HomeExpressiveMotionConfig(),
     val sidebarShortcuts: Set<String> = com.lostf1sh.pixelplayeross.data.preferences.SidebarShortcutKeys.DEFAULT,
     val appIconVariant: com.lostf1sh.pixelplayeross.data.preferences.AppIconVariant =
         com.lostf1sh.pixelplayeross.data.preferences.AppIconVariant.DEFAULT,
@@ -351,6 +353,12 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             userPreferencesRepository.homeArchEffectConfigFlow.collect { config ->
                 _uiState.update { it.copy(homeArchEffectConfig = config) }
+            }
+        }
+
+        viewModelScope.launch {
+            userPreferencesRepository.homeExpressiveMotionConfigFlow.collect { config ->
+                _uiState.update { it.copy(homeExpressiveMotionConfig = config) }
             }
         }
 
@@ -1215,6 +1223,26 @@ class SettingsViewModel @Inject constructor(
 
     fun setHomeArchArtistCarousels(enabled: Boolean) {
         viewModelScope.launch { userPreferencesRepository.setHomeArchArtistCarousels(enabled) }
+    }
+
+    fun setAllHomeExpressiveMotion(enabled: Boolean) {
+        viewModelScope.launch { userPreferencesRepository.setAllHomeExpressiveMotion(enabled) }
+    }
+
+    fun setHomeMotionFeaturedMixesCarousel(enabled: Boolean) {
+        viewModelScope.launch { userPreferencesRepository.setHomeMotionFeaturedMixesCarousel(enabled) }
+    }
+
+    fun setHomeMotionTopAlbumsCarousel(enabled: Boolean) {
+        viewModelScope.launch { userPreferencesRepository.setHomeMotionTopAlbumsCarousel(enabled) }
+    }
+
+    fun setHomeMotionAlbumEdgeShrink(enabled: Boolean) {
+        viewModelScope.launch { userPreferencesRepository.setHomeMotionAlbumEdgeShrink(enabled) }
+    }
+
+    fun setHomeMotionArtistEdgeShrink(enabled: Boolean) {
+        viewModelScope.launch { userPreferencesRepository.setHomeMotionArtistEdgeShrink(enabled) }
     }
     /**
      * Triggers a test crash to verify the crash handler is working correctly.

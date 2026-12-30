@@ -99,6 +99,20 @@ data class HomeArchEffectConfig(
         get() = featuredMixes && songShelves && albumCarousels && artistCarousels
 }
 
+/**
+ * Developer-switchable scroll-linked Material 3 Expressive motion controls for Home tab carousels.
+ * Enabled by default; users can toggle all sections together or individually.
+ */
+data class HomeExpressiveMotionConfig(
+    val featuredMixesCarousel: Boolean = true,
+    val topAlbumsCarousel: Boolean = true,
+    val albumEdgeShrink: Boolean = true,
+    val artistEdgeShrink: Boolean = true
+) {
+    val allEnabled: Boolean
+        get() = featuredMixesCarousel && topAlbumsCarousel && albumEdgeShrink && artistEdgeShrink
+}
+
 object TabletSideQueuePlacement {
     const val INSIDE_PANEL = "inside_panel"
     const val DOCKED_LEFT = "docked_left"
@@ -256,6 +270,14 @@ constructor(
                 booleanPreferencesKey("home_arch_album_carousels")
         val HOME_ARCH_ARTIST_CAROUSELS =
                 booleanPreferencesKey("home_arch_artist_carousels")
+        val HOME_MOTION_FEATURED_MIXES_CAROUSEL =
+                booleanPreferencesKey("home_motion_featured_mixes_carousel")
+        val HOME_MOTION_TOP_ALBUMS_CAROUSEL =
+                booleanPreferencesKey("home_motion_top_albums_carousel")
+        val HOME_MOTION_ALBUM_EDGE_SHRINK =
+                booleanPreferencesKey("home_motion_album_edge_shrink")
+        val HOME_MOTION_ARTIST_EDGE_SHRINK =
+                booleanPreferencesKey("home_motion_artist_edge_shrink")
         val IS_CROSSFADE_ENABLED = booleanPreferencesKey("is_crossfade_enabled")
         val AUDIO_OUTPUT_MODE = stringPreferencesKey("audio_output_mode_v1")
         val SMART_CROSSFADE_ENABLED = booleanPreferencesKey("smart_crossfade_enabled")
@@ -1962,6 +1984,49 @@ constructor(
     suspend fun setHomeArchArtistCarousels(enabled: Boolean) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.HOME_ARCH_ARTIST_CAROUSELS] = enabled
+        }
+    }
+
+    val homeExpressiveMotionConfigFlow: Flow<HomeExpressiveMotionConfig> =
+        dataStore.data.map { preferences ->
+            HomeExpressiveMotionConfig(
+                featuredMixesCarousel = preferences[PreferencesKeys.HOME_MOTION_FEATURED_MIXES_CAROUSEL] ?: true,
+                topAlbumsCarousel = preferences[PreferencesKeys.HOME_MOTION_TOP_ALBUMS_CAROUSEL] ?: true,
+                albumEdgeShrink = preferences[PreferencesKeys.HOME_MOTION_ALBUM_EDGE_SHRINK] ?: true,
+                artistEdgeShrink = preferences[PreferencesKeys.HOME_MOTION_ARTIST_EDGE_SHRINK] ?: true
+            )
+        }.distinctUntilChanged()
+
+    suspend fun setAllHomeExpressiveMotion(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.HOME_MOTION_FEATURED_MIXES_CAROUSEL] = enabled
+            preferences[PreferencesKeys.HOME_MOTION_TOP_ALBUMS_CAROUSEL] = enabled
+            preferences[PreferencesKeys.HOME_MOTION_ALBUM_EDGE_SHRINK] = enabled
+            preferences[PreferencesKeys.HOME_MOTION_ARTIST_EDGE_SHRINK] = enabled
+        }
+    }
+
+    suspend fun setHomeMotionFeaturedMixesCarousel(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.HOME_MOTION_FEATURED_MIXES_CAROUSEL] = enabled
+        }
+    }
+
+    suspend fun setHomeMotionTopAlbumsCarousel(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.HOME_MOTION_TOP_ALBUMS_CAROUSEL] = enabled
+        }
+    }
+
+    suspend fun setHomeMotionAlbumEdgeShrink(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.HOME_MOTION_ALBUM_EDGE_SHRINK] = enabled
+        }
+    }
+
+    suspend fun setHomeMotionArtistEdgeShrink(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.HOME_MOTION_ARTIST_EDGE_SHRINK] = enabled
         }
     }
 

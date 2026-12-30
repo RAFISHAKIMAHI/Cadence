@@ -1049,6 +1049,66 @@ object SettingsRegistry {
                 onToggle = { viewModel, checked -> viewModel.setHomeArchArtistCarousels(checked) }
             ),
             SettingSpec(
+                id = "developer_home_motion_all",
+                itemKey = "item_developer_home_motion_all",
+                titleRes = R.string.setcat_home_motion_all_title,
+                subtitleRes = R.string.setcat_home_motion_all_subtitle,
+                category = SettingsCategory.DEVELOPER,
+                subscreenRoute = Screen.SettingsCategory.createRoute("developer"),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("home", "motion", "expressive", "animation", "carousel", "shrink", "all"),
+                getValue = { it.homeExpressiveMotionConfig.allEnabled },
+                onToggle = { viewModel, checked -> viewModel.setAllHomeExpressiveMotion(checked) }
+            ),
+            SettingSpec(
+                id = "developer_home_motion_featured_mixes",
+                itemKey = "item_developer_home_motion_featured_mixes",
+                titleRes = R.string.setcat_home_motion_featured_mixes_title,
+                subtitleRes = R.string.setcat_home_motion_featured_mixes_subtitle,
+                category = SettingsCategory.DEVELOPER,
+                subscreenRoute = Screen.SettingsCategory.createRoute("developer"),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("home", "motion", "featured", "mixes", "carousel", "pill"),
+                getValue = { it.homeExpressiveMotionConfig.featuredMixesCarousel },
+                onToggle = { viewModel, checked -> viewModel.setHomeMotionFeaturedMixesCarousel(checked) }
+            ),
+            SettingSpec(
+                id = "developer_home_motion_top_albums",
+                itemKey = "item_developer_home_motion_top_albums",
+                titleRes = R.string.setcat_home_motion_top_albums_title,
+                subtitleRes = R.string.setcat_home_motion_top_albums_subtitle,
+                category = SettingsCategory.DEVELOPER,
+                subscreenRoute = Screen.SettingsCategory.createRoute("developer"),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("home", "motion", "top", "albums", "carousel", "banner"),
+                getValue = { it.homeExpressiveMotionConfig.topAlbumsCarousel },
+                onToggle = { viewModel, checked -> viewModel.setHomeMotionTopAlbumsCarousel(checked) }
+            ),
+            SettingSpec(
+                id = "developer_home_motion_album_edge_shrink",
+                itemKey = "item_developer_home_motion_album_edge_shrink",
+                titleRes = R.string.setcat_home_motion_album_edge_shrink_title,
+                subtitleRes = R.string.setcat_home_motion_album_edge_shrink_subtitle,
+                category = SettingsCategory.DEVELOPER,
+                subscreenRoute = Screen.SettingsCategory.createRoute("developer"),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("home", "motion", "albums", "favorites", "shrink", "edge"),
+                getValue = { it.homeExpressiveMotionConfig.albumEdgeShrink },
+                onToggle = { viewModel, checked -> viewModel.setHomeMotionAlbumEdgeShrink(checked) }
+            ),
+            SettingSpec(
+                id = "developer_home_motion_artist_edge_shrink",
+                itemKey = "item_developer_home_motion_artist_edge_shrink",
+                titleRes = R.string.setcat_home_motion_artist_edge_shrink_title,
+                subtitleRes = R.string.setcat_home_motion_artist_edge_shrink_subtitle,
+                category = SettingsCategory.DEVELOPER,
+                subscreenRoute = Screen.SettingsCategory.createRoute("developer"),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("home", "motion", "artists", "circle", "circular", "shrink", "edge"),
+                getValue = { it.homeExpressiveMotionConfig.artistEdgeShrink },
+                onToggle = { viewModel, checked -> viewModel.setHomeMotionArtistEdgeShrink(checked) }
+            ),
+            SettingSpec(
                 id = "appearance_songs_grid_columns",
                 itemKey = "item_appearance_songs_grid_columns",
                 titleRes = R.string.setcat_songs_grid_columns_title,
