@@ -322,7 +322,7 @@ fun PlaylistDetailScreen(
 
     val bannerArtworkShape by playerViewModel.bannerArtworkShape.collectAsStateWithLifecycle()
     val bannerAnimationEnabled by playerViewModel.bannerAnimationEnabled.collectAsStateWithLifecycle()
-    val isWideAdaptive = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsWideAdaptiveLayout()
+    val isWideAdaptive = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsContentPaneWide(minWidthDp = 620f)
     val statusBarInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val hasActiveEditMode = isEditablePlaylist && (isReorderModeEnabled || isRemoveModeEnabled)
     val headerItemCount = when {

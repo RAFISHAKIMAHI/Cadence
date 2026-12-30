@@ -275,7 +275,8 @@ fun EqualizerScreen(
         }
     }
     
-    val isWideAdaptive = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsWideAdaptiveLayout()
+    val useRedesignedTablet = com.lostf1sh.pixelplayeross.presentation.utils.LocalUseRedesignedTabletInterface.current
+    val isWideContent = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsContentPaneWide(minWidthDp = 600f)
     val isCompactLandscape = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsCompactHeightLandscape()
     val visiblePresets = remember(uiState.accessiblePresets) {
         val defaultPresets = uiState.accessiblePresets.filter { !it.isCustom }
@@ -283,7 +284,7 @@ fun EqualizerScreen(
     }
     val volume by equalizerViewModel.systemVolume.collectAsStateWithLifecycle()
 
-    if (isWideAdaptive && !isCompactLandscape) {
+    if (useRedesignedTablet || (isWideContent && !isCompactLandscape)) {
         val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         BoxWithConstraints(
             modifier = Modifier
@@ -311,18 +312,20 @@ fun EqualizerScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        FilledIconButton(
-                            onClick = { navController.popBackStack() },
-                            colors = IconButtonDefaults.filledIconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                contentColor = MaterialTheme.colorScheme.onSurface
-                            ),
-                            modifier = Modifier.size(42.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                contentDescription = stringResource(R.string.auth_cd_back)
-                            )
+                        if (!useRedesignedTablet) {
+                            FilledIconButton(
+                                onClick = { navController.popBackStack() },
+                                colors = IconButtonDefaults.filledIconButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    contentColor = MaterialTheme.colorScheme.onSurface
+                                ),
+                                modifier = Modifier.size(42.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                    contentDescription = stringResource(R.string.auth_cd_back)
+                                )
+                            }
                         }
 
                         Text(
@@ -448,7 +451,7 @@ fun EqualizerScreen(
         return
     }
 
-    if (isWideAdaptive) {
+    if (isWideContent) {
         val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         Row(
             modifier = Modifier

@@ -110,16 +110,8 @@ fun GenreCategoriesGrid(
 
     val isGridView by playerViewModel.isGenreGridView.collectAsStateWithLifecycle()
     val navBarCompactMode by playerViewModel.navBarCompactMode.collectAsStateWithLifecycle()
-    val (liveWidthDp, _) = com.lostf1sh.pixelplayeross.presentation.utils.rememberLiveWindowDimensionsDp()
-    val isMediumWidth = liveWidthDp >= 600f
-    val isExpandedWidth = liveWidthDp >= 840f
-    val genreColumns = when {
-        isGridView && isExpandedWidth -> 4
-        isGridView && isMediumWidth -> 3
-        isGridView -> 2
-        isMediumWidth -> 2
-        else -> 1
-    }
+    val hasNavigationRail = com.lostf1sh.pixelplayeross.presentation.utils.rememberUseNavigationRail()
+    val genreColumns = com.lostf1sh.pixelplayeross.presentation.utils.rememberResponsiveGenreColumns(isGridView)
 
     LazyVerticalGrid(
         columns = GridCells.Fixed(genreColumns),
@@ -139,7 +131,7 @@ fun GenreCategoriesGrid(
             )),
         contentPadding = contentPadding ?: PaddingValues(
             top = 8.dp,
-            bottom = 28.dp + resolveNavBarOccupiedHeight(systemNavBarHeight, navBarCompactMode, isMediumWidth) + MiniPlayerHeight
+            bottom = 28.dp + resolveNavBarOccupiedHeight(systemNavBarHeight, navBarCompactMode, hasNavigationRail) + MiniPlayerHeight
         ),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp)

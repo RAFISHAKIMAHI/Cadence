@@ -343,8 +343,10 @@ fun StatsScreen(
         }
     }
 
-    val isWideAdaptive = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsWideAdaptiveLayout()
+    val useRedesignedTablet = com.lostf1sh.pixelplayeross.presentation.utils.LocalUseRedesignedTabletInterface.current
+    val isWideContent = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsContentPaneWide(minWidthDp = 680f)
     val isCompactLandscape = com.lostf1sh.pixelplayeross.presentation.utils.rememberIsCompactHeightLandscape()
+    val useTabLayout = useRedesignedTablet || isWideContent
 
     PullToRefreshBox(
         isRefreshing = isPullRefreshAnimating,
@@ -358,8 +360,8 @@ fun StatsScreen(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .padding(
-                        top = if (isWideAdaptive) {
-                            statusBarHeight + 68.dp
+                        top = if (useTabLayout) {
+                            statusBarHeight + if (isWideContent) 68.dp else 108.dp
                         } else {
                             currentTopBarHeightDp + tabsHeight + tabIndicatorExtraSpacing + 4.dp
                         }
@@ -367,74 +369,129 @@ fun StatsScreen(
             )
         }
     ) {
-        if (isWideAdaptive) {
+        if (useTabLayout) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(MaterialTheme.colorScheme.surface)
             ) {
-                // Compact wide header: Back + Title + inline Range Tabs + Refresh
                 Surface(
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
                     tonalElevation = 1.dp,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(
-                                top = statusBarHeight + if (isCompactLandscape) 6.dp else 10.dp,
-                                bottom = if (isCompactLandscape) 6.dp else 10.dp,
-                                start = 14.dp,
-                                end = 14.dp
-                            ),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        FilledIconButton(
-                            onClick = { navController.popBackStack() },
-                            colors = IconButtonDefaults.filledIconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                contentColor = MaterialTheme.colorScheme.onSurface
-                            ),
-                            modifier = Modifier.size(40.dp)
+                    if (isWideContent) {
+                        // Wide header: (optional Back) + Title + inline Range Tabs + Refresh
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(
+                                    top = statusBarHeight + if (isCompactLandscape) 6.dp else 10.dp,
+                                    bottom = if (isCompactLandscape) 6.dp else 10.dp,
+                                    start = if (useRedesignedTablet) 16.dp else 14.dp,
+                                    end = 14.dp
+                                ),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                contentDescription = stringResource(R.string.auth_cd_back)
+                            if (!useRedesignedTablet) {
+                                FilledIconButton(
+                                    onClick = { navController.popBackStack() },
+                                    colors = IconButtonDefaults.filledIconButtonColors(
+                                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                        contentColor = MaterialTheme.colorScheme.onSurface
+                                    ),
+                                    modifier = Modifier.size(40.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                        contentDescription = stringResource(R.string.auth_cd_back)
+                                    )
+                                }
+                            }
+
+                            Text(
+                                text = stringResource(R.string.presentation_batch_g_stats_title),
+                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
+
+                            Box(modifier = Modifier.weight(1f)) {
+                                RangeTabsHeader(
+                                    ranges = uiState.availableRanges,
+                                    selected = uiState.selectedRange,
+                                    onRangeSelected = statsViewModel::onRangeSelected,
+                                    indicatorSpacing = 0.dp,
+                                    showIndicator = false,
+                                )
+                            }
+
+                            FilledIconButton(
+                                onClick = statsViewModel::requestStatsRefresh,
+                                enabled = !uiState.isLoading && !uiState.isRefreshing && !isPullRefreshAnimating,
+                                colors = IconButtonDefaults.filledIconButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    contentColor = MaterialTheme.colorScheme.onSurface
+                                ),
+                                modifier = Modifier.size(40.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Refresh,
+                                    contentDescription = stringResource(R.string.presentation_batch_g_stats_cd_refresh)
+                                )
+                            }
                         }
+                    } else {
+                        // Narrow tablet pane header: Title + Refresh stacked above RangeTabsHeader (no Back arrow)
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(
+                                    top = statusBarHeight + 10.dp,
+                                    bottom = 8.dp
+                                ),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.presentation_batch_g_stats_title),
+                                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
 
-                        Text(
-                            text = stringResource(R.string.presentation_batch_g_stats_title),
-                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                                FilledIconButton(
+                                    onClick = statsViewModel::requestStatsRefresh,
+                                    enabled = !uiState.isLoading && !uiState.isRefreshing && !isPullRefreshAnimating,
+                                    colors = IconButtonDefaults.filledIconButtonColors(
+                                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                        contentColor = MaterialTheme.colorScheme.onSurface
+                                    ),
+                                    modifier = Modifier.size(40.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Refresh,
+                                        contentDescription = stringResource(R.string.presentation_batch_g_stats_cd_refresh)
+                                    )
+                                }
+                            }
 
-                        Box(modifier = Modifier.weight(1f)) {
                             RangeTabsHeader(
                                 ranges = uiState.availableRanges,
                                 selected = uiState.selectedRange,
                                 onRangeSelected = statsViewModel::onRangeSelected,
                                 indicatorSpacing = 0.dp,
                                 showIndicator = false,
-                            )
-                        }
-
-                        FilledIconButton(
-                            onClick = statsViewModel::requestStatsRefresh,
-                            enabled = !uiState.isLoading && !uiState.isRefreshing && !isPullRefreshAnimating,
-                            colors = IconButtonDefaults.filledIconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                contentColor = MaterialTheme.colorScheme.onSurface
-                            ),
-                            modifier = Modifier.size(40.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Refresh,
-                                contentDescription = stringResource(R.string.presentation_batch_g_stats_cd_refresh)
                             )
                         }
                     }
@@ -472,7 +529,7 @@ fun StatsScreen(
                                     subtitle = stringResource(R.string.presentation_batch_g_stats_empty_no_timeline_subtitle)
                                 )
                             }
-                        } else {
+                        } else if (isWideContent) {
                             item(key = "bento_dashboard") {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -514,6 +571,40 @@ fun StatsScreen(
                                         ListeningVarietyCard(summary = summary)
                                     }
                                 }
+                            }
+                        } else {
+                            if (hasRecapEntries) {
+                                item(key = "recap_entry_narrow_tab") {
+                                    RecapStatsCard(
+                                        entries = recapEntries,
+                                        onOpen = { year -> navController.navigateSafely(Screen.Recap.createRoute(year)) }
+                                    )
+                                }
+                            }
+                            item(key = "hero_narrow_tab") {
+                                StatsHeroSection(summary = summary)
+                            }
+                            item(key = "timeline_narrow_tab") {
+                                ListeningTimelineSection(
+                                    summary = summary,
+                                    selectedMetric = selectedTimelineMetric,
+                                    onMetricSelected = { selectedTimelineMetric = it }
+                                )
+                            }
+                            item(key = "habits_narrow_tab") {
+                                ListeningHabitsGrid(summary = summary)
+                            }
+                            item(key = "rotation_narrow_tab") {
+                                HeavyRotationSection(
+                                    summary = summary,
+                                    artistImages = artistImages,
+                                    selected = selectedRotation,
+                                    onSelected = { selectedRotation = it },
+                                    onEntryClick = onRotationEntryClick
+                                )
+                            }
+                            item(key = "variety_narrow_tab") {
+                                ListeningVarietyCard(summary = summary)
                             }
                         }
                     }

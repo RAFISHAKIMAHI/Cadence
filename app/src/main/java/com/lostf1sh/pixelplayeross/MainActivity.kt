@@ -810,6 +810,23 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+        val tabletPersistentSidebarRoutes = remember {
+            setOf(Screen.Stats.route, Screen.Equalizer.route)
+        }
+        val shouldHideTabletSidebar by remember(currentRoute, shouldHideNavigationBar) {
+            derivedStateOf {
+                val isPersistentTab = currentRoute?.let { route ->
+                    tabletPersistentSidebarRoutes.any { persistentRoute ->
+                        if (persistentRoute.contains("{")) {
+                            route.startsWith(persistentRoute.substringBefore("{"))
+                        } else {
+                            route == persistentRoute
+                        }
+                    }
+                } ?: false
+                if (isPersistentTab) false else shouldHideNavigationBar
+            }
+        }
 
         val navBarStyle by playerViewModel.navBarStyle.collectAsStateWithLifecycle()
         val navBarCompactMode by playerViewModel.navBarCompactMode.collectAsStateWithLifecycle()
@@ -1112,13 +1129,18 @@ class MainActivity : ComponentActivity() {
                 }
                 var tabletSidebarOccupiedWidth by remember { mutableStateOf(80.dp) }
 
-                var isTabletSidePanelRetracted by rememberSaveable { mutableStateOf(false) }
+                var sessionSidePanelWidthDp by remember { mutableStateOf<Float?>(null) }
+                var isDraggingSidePanel by remember { mutableStateOf(false) }
+                val isLandscapeContainer = containerWidth >= containerHeight
+                LaunchedEffect(tabletPlayerAutoWidth, tabletPlayerWidthPercent, isLandscapeContainer) {
+                    sessionSidePanelWidthDp = null
+                }
                 val tabletStatusBarInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
                 val tabletNavBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
                 val tabletPanelHeightDp = (containerHeight - tabletStatusBarInset - tabletNavBarInset - 24.dp)
                     .value
                     .coerceAtLeast(360f)
-                val unretractedSidePanelWidth = com.lostf1sh.pixelplayeross.presentation.components
+                val defaultSidePanelWidth = com.lostf1sh.pixelplayeross.presentation.components
                     .computeTabletSidePanelWidthDp(
                         containerWidthDp = containerWidth.value,
                         panelHeightDp = tabletPanelHeightDp,
@@ -1126,26 +1148,31 @@ class MainActivity : ComponentActivity() {
                         manualWidthPercent = tabletPlayerWidthPercent,
                         isRetracted = false
                     ).dp
-                val desiredSidePanelWidth = com.lostf1sh.pixelplayeross.presentation.components
-                    .computeTabletSidePanelWidthDp(
+                val sidePanelPushesContent = containerWidth >= 760.dp &&
+                    (containerWidth - defaultSidePanelWidth) >= 420.dp
+                val sidePanelDragBounds = com.lostf1sh.pixelplayeross.presentation.components
+                    .computeTabletSidePanelDragBoundsDp(
                         containerWidthDp = containerWidth.value,
-                        panelHeightDp = tabletPanelHeightDp,
-                        autoWidth = tabletPlayerAutoWidth,
-                        manualWidthPercent = tabletPlayerWidthPercent,
-                        isRetracted = isTabletSidePanelRetracted
+                        sidebarWidthDp = if (shouldHideTabletSidebar) 0f else tabletSidebarOccupiedWidth.value,
+                        pushesContent = sidePanelPushesContent
+                    )
+                val desiredSidePanelWidth = (
+                    sessionSidePanelWidthDp?.coerceIn(
+                        sidePanelDragBounds.minWidthDp,
+                        sidePanelDragBounds.maxWidthDp
+                    ) ?: defaultSidePanelWidth.value
                     ).dp
-                val targetSidePanelWidth by androidx.compose.animation.core.animateDpAsState(
+                val animatedSidePanelWidth by androidx.compose.animation.core.animateDpAsState(
                     targetValue = desiredSidePanelWidth,
                     animationSpec = spring(dampingRatio = 0.82f, stiffness = 340f),
                     label = "tabletSidePanelWidth"
                 )
-                val sidePanelPushesContent = containerWidth >= 760.dp &&
-                    (containerWidth - targetSidePanelWidth) >= 420.dp
+                val effectiveSidePanelWidth = if (isDraggingSidePanel) desiredSidePanelWidth else animatedSidePanelWidth
                 val remainingWidthForSidebar = if (
                     sidePanelPushesContent &&
                     tabletPlayerMode == com.lostf1sh.pixelplayeross.presentation.components.TabletPlayerMode.SIDE_PANEL
                 ) {
-                    containerWidth - targetSidePanelWidth
+                    containerWidth - effectiveSidePanelWidth
                 } else {
                     containerWidth
                 }
@@ -1181,7 +1208,7 @@ class MainActivity : ComponentActivity() {
                 ) {
                     if (useRedesignedTablet) {
                         AnimatedVisibility(
-                            visible = !shouldHideNavigationBar,
+                            visible = !shouldHideTabletSidebar,
                             enter = expandHorizontally(
                                 animationSpec = spring(dampingRatio = 0.84f, stiffness = 340f)
                             ) + fadeIn(animationSpec = tween(200)),
@@ -1233,12 +1260,46 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
+                    val contentPaneDimensionsState = remember {
+                        mutableStateOf(containerWidth.value to containerHeight.value)
+                    }
+                    val isTabletSidePanelActivelyPushing = useRedesignedTablet &&
+                        sidePanelPushesContent &&
+                        tabletPlayerMode == com.lostf1sh.pixelplayeross.presentation.components.TabletPlayerMode.SIDE_PANEL &&
+                        showPlayerContentInitially &&
+                        !shouldHideMiniPlayer
+                    val scaffoldTrailingCornerCache = remember {
+                        object {
+                            var lastDpInt: Int = -1
+                            var shape: RoundedCornerShape = RoundedCornerShape(0.dp)
+                            fun get(radius: Dp): RoundedCornerShape {
+                                val dpInt = radius.value.toInt().coerceAtLeast(0)
+                                if (dpInt != lastDpInt) {
+                                    lastDpInt = dpInt
+                                    shape = RoundedCornerShape(topEnd = dpInt.dp, bottomEnd = dpInt.dp)
+                                }
+                                return shape
+                            }
+                        }
+                    }
+
                     Scaffold(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
                             .then(
-                                if (!useRedesignedTablet && useNavigationRail) {
+                                if (useRedesignedTablet && sidePanelPushesContent) {
+                                    Modifier.graphicsLayer {
+                                        val morph = tabletSidePanelMorphProgress.value.coerceIn(0f, 1f)
+                                        if (morph > 0.01f) {
+                                            val r = 24.dp * morph
+                                            shape = scaffoldTrailingCornerCache.get(r)
+                                            clip = true
+                                        } else {
+                                            clip = false
+                                        }
+                                    }
+                                } else if (!useRedesignedTablet && useNavigationRail) {
                                     Modifier.graphicsLayer {
                                         val r = animatedRailContentCornerRadiusState.value
                                         if (r > 0.5.dp) {
@@ -1265,26 +1326,43 @@ class MainActivity : ComponentActivity() {
                 }
                 ) { innerPadding ->
                     Box(
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        AppNavigation(
-                            playerViewModel = playerViewModel,
-                            navController = navController,
-                            paddingValues = innerPadding,
-                            userPreferencesRepository = userPreferencesRepository,
-                            onSearchBarActiveChange = { isSearchBarActive = it },
-                            onOpenSidebar = if (useRedesignedTablet) {
-                                {
-                                    if (useOverlaySidebar) {
-                                        isTabletSidebarOverlayOpen = !isTabletSidebarOverlayOpen
-                                    } else {
-                                        isTabletSidebarExpanded = !isTabletSidebarExpanded
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .onSizeChanged { size ->
+                                if (size.width > 0 && size.height > 0) {
+                                    val next = with(density) { size.width.toDp().value to size.height.toDp().value }
+                                    val current = contentPaneDimensionsState.value
+                                    if (kotlin.math.abs(next.first - current.first) >= 0.5f ||
+                                        kotlin.math.abs(next.second - current.second) >= 0.5f
+                                    ) {
+                                        contentPaneDimensionsState.value = next
                                     }
                                 }
-                            } else {
-                                openSidebarDrawer
                             }
-                        )
+                    ) {
+                        CompositionLocalProvider(
+                            com.lostf1sh.pixelplayeross.presentation.utils.LocalContentPaneDimensionsState provides contentPaneDimensionsState,
+                            com.lostf1sh.pixelplayeross.presentation.utils.LocalIsTabletSidePanelOpen provides isTabletSidePanelActivelyPushing
+                        ) {
+                            AppNavigation(
+                                playerViewModel = playerViewModel,
+                                navController = navController,
+                                paddingValues = innerPadding,
+                                userPreferencesRepository = userPreferencesRepository,
+                                onSearchBarActiveChange = { isSearchBarActive = it },
+                                onOpenSidebar = if (useRedesignedTablet) {
+                                    {
+                                        if (useOverlaySidebar) {
+                                            isTabletSidebarOverlayOpen = !isTabletSidebarOverlayOpen
+                                        } else {
+                                            isTabletSidebarExpanded = !isTabletSidebarExpanded
+                                        }
+                                    }
+                                } else {
+                                    openSidebarDrawer
+                                }
+                            )
+                        }
 
                         val dismissUndoBarSlice by remember {
                             playerViewModel.playerUiState
@@ -1334,8 +1412,11 @@ class MainActivity : ComponentActivity() {
                 }
 
                     if (useRedesignedTablet && sidePanelPushesContent && showPlayerContentInitially && !shouldHideMiniPlayer) {
-                        val pushWidth = (targetSidePanelWidth + 12.dp) *
-                            tabletSidePanelMorphProgress.value.coerceIn(0f, 1f)
+                        val pushWidth = (
+                            effectiveSidePanelWidth +
+                                12.dp +
+                                com.lostf1sh.pixelplayeross.presentation.components.TabletSidePanelGutterWidth
+                            ) * tabletSidePanelMorphProgress.value.coerceIn(0f, 1f)
                         if (pushWidth > 0.5.dp) {
                             Spacer(modifier = Modifier.width(pushWidth))
                         }
@@ -1346,7 +1427,7 @@ class MainActivity : ComponentActivity() {
                     com.lostf1sh.pixelplayeross.presentation.components.TabletPillSidebarOverlay(
                         visible = isTabletSidebarOverlayOpen &&
                             useOverlaySidebar &&
-                            !shouldHideNavigationBar &&
+                            !shouldHideTabletSidebar &&
                             tabletPlayerMode != com.lostf1sh.pixelplayeross.presentation.components.TabletPlayerMode.FULL_SCREEN,
                         navController = navController,
                         pinnedNavItems = pinnedNavItems,
@@ -1363,11 +1444,22 @@ class MainActivity : ComponentActivity() {
                         navController = navController,
                         containerWidth = containerWidth,
                         containerHeight = containerHeight,
-                        sidebarOccupiedWidth = if (shouldHideNavigationBar) 0.dp else tabletSidebarOccupiedWidth,
-                        targetSidePanelWidth = targetSidePanelWidth,
-                        unretractedSidePanelWidth = unretractedSidePanelWidth,
-                        isSidePanelRetracted = isTabletSidePanelRetracted,
-                        onToggleSidePanelRetracted = { isTabletSidePanelRetracted = !isTabletSidePanelRetracted },
+                        sidebarOccupiedWidth = if (shouldHideTabletSidebar) 0.dp else tabletSidebarOccupiedWidth,
+                        targetSidePanelWidth = effectiveSidePanelWidth,
+                        isDraggingSidePanel = isDraggingSidePanel,
+                        onDragSidePanelStart = { isDraggingSidePanel = true },
+                        onDragSidePanelDeltaDp = { deltaDp ->
+                            val baseWidth = sessionSidePanelWidthDp ?: defaultSidePanelWidth.value
+                            sessionSidePanelWidthDp = (baseWidth + deltaDp).coerceIn(
+                                sidePanelDragBounds.minWidthDp,
+                                sidePanelDragBounds.maxWidthDp
+                            )
+                        },
+                        onDragSidePanelEnd = { isDraggingSidePanel = false },
+                        onResetSidePanelWidth = {
+                            isDraggingSidePanel = false
+                            sessionSidePanelWidthDp = null
+                        },
                         sideQueuePlacement = tabletSideQueuePlacement,
                         sidePanelPushesContent = sidePanelPushesContent,
                         playerMode = tabletPlayerMode,

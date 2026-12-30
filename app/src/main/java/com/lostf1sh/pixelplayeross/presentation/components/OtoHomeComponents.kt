@@ -99,6 +99,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -112,6 +113,7 @@ import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.data.model.Album
 import com.lostf1sh.pixelplayeross.data.model.Artist
 import com.lostf1sh.pixelplayeross.data.model.Song
+import com.lostf1sh.pixelplayeross.presentation.utils.LocalIsTabletSidePanelOpen
 import com.lostf1sh.pixelplayeross.ui.theme.LocalPixelPlayerDarkTheme
 import com.lostf1sh.pixelplayeross.ui.theme.RoundedSans
 import java.time.LocalTime
@@ -1895,9 +1897,81 @@ private fun rememberTopBandArchShape(
     }
 }
 
+internal data class BalancedRowPlacement(
+    val index: Int,
+    val row: Int,
+    val x: Int
+)
+
+internal fun assignBalancedTwoRowPlacements(
+    itemWidths: List<Int>,
+    horizontalSpacing: Int
+): Pair<List<BalancedRowPlacement>, Int> {
+    var row0Width = 0
+    var row1Width = 0
+    val placements = ArrayList<BalancedRowPlacement>(itemWidths.size)
+    itemWidths.forEachIndexed { index, width ->
+        val targetRow = if (row0Width <= row1Width) 0 else 1
+        val currentWidth = if (targetRow == 0) row0Width else row1Width
+        val x = if (currentWidth == 0) 0 else currentWidth + horizontalSpacing
+        placements.add(BalancedRowPlacement(index = index, row = targetRow, x = x))
+        if (targetRow == 0) {
+            row0Width = x + width
+        } else {
+            row1Width = x + width
+        }
+    }
+    return placements to maxOf(row0Width, row1Width)
+}
+
+@Composable
+private fun BalancedTwoRowSongShelf(
+    horizontalSpacing: Dp,
+    verticalSpacing: Dp,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    Layout(
+        content = content,
+        modifier = modifier
+    ) { measurables, constraints ->
+        if (measurables.isEmpty()) {
+            return@Layout layout(0, 0) {}
+        }
+        val hSpacingPx = horizontalSpacing.roundToPx()
+        val vSpacingPx = verticalSpacing.roundToPx()
+        val itemConstraints = constraints.copy(minWidth = 0, minHeight = 0)
+        val placeables = measurables.map { it.measure(itemConstraints) }
+        val (placements, maxRowWidth) = assignBalancedTwoRowPlacements(
+            itemWidths = placeables.map { it.width },
+            horizontalSpacing = hSpacingPx
+        )
+        var row0Height = 0
+        var row1Height = 0
+        var hasRow1 = false
+        placements.forEach { placement ->
+            val h = placeables[placement.index].height
+            if (placement.row == 0) {
+                row0Height = maxOf(row0Height, h)
+            } else {
+                hasRow1 = true
+                row1Height = maxOf(row1Height, h)
+            }
+        }
+        val totalHeight = if (hasRow1) row0Height + vSpacingPx + row1Height else row0Height
+        layout(maxRowWidth, totalHeight) {
+            placements.forEach { placement ->
+                val y = if (placement.row == 0) 0 else row0Height + vSpacingPx
+                placeables[placement.index].placeRelative(x = placement.x, y = y)
+            }
+        }
+    }
+}
+
 /**
  * 2-row horizontally scrollable shelf of variable-width compact rounded song pills
- * matching Oto Music's adaptive pill sizing.
+ * matching Oto Music's adaptive pill sizing, using greedy shortest-row balancing so
+ * rows stay even regardless of song title length.
  */
 @Composable
 fun OtoVariableWidthSongShelfSection(
@@ -1913,9 +1987,9 @@ fun OtoVariableWidthSongShelfSection(
     val visibleSongs = remember(songs) { songs.take(20) }
     if (visibleSongs.isEmpty()) return
 
-    val topRow = remember(visibleSongs) { visibleSongs.filterIndexed { idx, _ -> idx % 2 == 0 } }
-    val bottomRow = remember(visibleSongs) { visibleSongs.filterIndexed { idx, _ -> idx % 2 == 1 } }
     val scrollState = rememberScrollState()
+    val isSidePanelOpen = LocalIsTabletSidePanelOpen.current
+    val backgroundColor = MaterialTheme.colorScheme.background
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -1936,34 +2010,35 @@ fun OtoVariableWidthSongShelfSection(
         }
 
         Box(modifier = viewportModifier) {
-            Column(
+            BalancedTwoRowSongShelf(
+                horizontalSpacing = 10.dp,
+                verticalSpacing = 10.dp,
                 modifier = Modifier
                     .horizontalScroll(scrollState)
-                    .padding(horizontal = if (archEffectEnabled) 0.dp else 16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                    .padding(horizontal = if (archEffectEnabled) 0.dp else 16.dp)
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    topRow.forEach { song ->
-                        OtoCompactSongTile(
-                            song = song,
-                            isCurrentSong = currentSongId == song.id,
-                            onClick = { onSongClick(song) },
-                            onLongClick = { onSongLongClick(song) }
-                        )
-                    }
+                visibleSongs.forEach { song ->
+                    OtoCompactSongTile(
+                        song = song,
+                        isCurrentSong = currentSongId == song.id,
+                        onClick = { onSongClick(song) },
+                        onLongClick = { onSongLongClick(song) }
+                    )
                 }
-                if (bottomRow.isNotEmpty()) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        bottomRow.forEach { song ->
-                            OtoCompactSongTile(
-                                song = song,
-                                isCurrentSong = currentSongId == song.id,
-                                onClick = { onSongClick(song) },
-                                onLongClick = { onSongLongClick(song) }
+            }
+            if (isSidePanelOpen && !archEffectEnabled && scrollState.canScrollForward) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .matchParentSize()
+                        .background(
+                            Brush.horizontalGradient(
+                                0.0f to Color.Transparent,
+                                0.92f to Color.Transparent,
+                                1.0f to backgroundColor
                             )
-                        }
-                    }
-                }
+                        )
+                )
             }
         }
     }

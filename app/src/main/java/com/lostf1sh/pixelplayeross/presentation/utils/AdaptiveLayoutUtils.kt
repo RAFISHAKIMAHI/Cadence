@@ -1,7 +1,10 @@
 package com.lostf1sh.pixelplayeross.presentation.utils
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -13,6 +16,19 @@ import com.lostf1sh.pixelplayeross.presentation.navigation.Screen
  * or get stuck on a previous orientation when `configChanges` handles rotation without recreate.
  */
 val LocalWindowDimensionsDp = compositionLocalOf<Pair<Float, Float>?> { null }
+
+/**
+ * Live browsing content-pane dimensions in dp (excluding the docked navigation sidebar and
+ * pushed right-side player panel on redesigned tablet layouts). Passed as a [State] holder so
+ * consumers using `derivedStateOf` only recompose when a breakpoint or column count changes.
+ */
+val LocalContentPaneDimensionsState = compositionLocalOf<State<Pair<Float, Float>>?> { null }
+
+/**
+ * True when the redesigned tablet right-side player panel is actively open in push mode,
+ * signaling horizontal carousels/shelves to softly fade their trailing edge before the gutter.
+ */
+val LocalIsTabletSidePanelOpen = compositionLocalOf { false }
 
 /**
  * True when the redesigned split tablet interface is active for the current window.
@@ -42,6 +58,131 @@ fun rememberLiveWindowDimensionsDp(): Pair<Float, Float> {
     }
     val configuration = LocalConfiguration.current
     return configuration.screenWidthDp.toFloat() to configuration.screenHeightDp.toFloat()
+}
+
+/**
+ * Returns the live browsing content-pane width in dp, falling back to the window width when
+ * rendered outside [MainActivity]'s redesigned tablet content host.
+ */
+@Composable
+fun rememberContentPaneWidthDp(): Float {
+    val paneState = LocalContentPaneDimensionsState.current
+    if (paneState != null) {
+        val paneWidth = remember(paneState) {
+            derivedStateOf { paneState.value.first }
+        }.value
+        if (paneWidth > 0f) return paneWidth
+    }
+    return rememberLiveWindowDimensionsDp().first
+}
+
+/**
+ * True when the actual available browsing content pane is at least [minWidthDp] wide.
+ * Uses `derivedStateOf` so live side-panel drag frames only recompose on breakpoint crossings.
+ */
+@Composable
+fun rememberIsContentPaneWide(minWidthDp: Float = 600f): Boolean {
+    val paneState = LocalContentPaneDimensionsState.current
+    if (paneState != null) {
+        return remember(paneState, minWidthDp) {
+            derivedStateOf { paneState.value.first >= minWidthDp }
+        }.value
+    }
+    return rememberLiveWindowDimensionsDp().first >= minWidthDp
+}
+
+/**
+ * Computes responsive song grid column count for the available browsing pane width.
+ * Drops cleanly to 1 column (list view) below 540dp so song rows never squish.
+ */
+fun computeResponsiveSongColumns(contentWidthDp: Float, preferredMaxColumns: Int): Int {
+    if (contentWidthDp < 540f) return 1
+    val maxFitting = ((contentWidthDp - 16f) / 264f).toInt().coerceAtLeast(1)
+    return preferredMaxColumns.coerceIn(1, 6).coerceAtMost(maxFitting)
+}
+
+/**
+ * Computes responsive album grid column count for the available browsing pane width.
+ */
+fun computeResponsiveAlbumColumns(contentWidthDp: Float): Int = when {
+    contentWidthDp < 520f -> 2
+    contentWidthDp < 760f -> 3
+    contentWidthDp < 1040f -> 4
+    else -> 5
+}
+
+/**
+ * Computes responsive genre grid/list column count for the available browsing pane width.
+ */
+fun computeResponsiveGenreColumns(contentWidthDp: Float, isGridView: Boolean): Int =
+    if (isGridView) {
+        when {
+            contentWidthDp < 520f -> 2
+            contentWidthDp < 780f -> 3
+            else -> 4
+        }
+    } else {
+        if (contentWidthDp < 580f) 1 else 2
+    }
+
+/**
+ * Computes responsive folder explorer column count for the available browsing pane width.
+ */
+fun computeResponsiveFolderExplorerColumns(contentWidthDp: Float): Int =
+    ((contentWidthDp - 24f) / 148f).toInt().coerceIn(2, 6)
+
+@Composable
+fun rememberResponsiveSongColumns(preferredMaxColumns: Int): Int {
+    val paneState = LocalContentPaneDimensionsState.current
+    return if (paneState != null) {
+        remember(paneState, preferredMaxColumns) {
+            derivedStateOf { computeResponsiveSongColumns(paneState.value.first, preferredMaxColumns) }
+        }.value
+    } else {
+        val width = rememberLiveWindowDimensionsDp().first
+        remember(width, preferredMaxColumns) {
+            computeResponsiveSongColumns(width, preferredMaxColumns)
+        }
+    }
+}
+
+@Composable
+fun rememberResponsiveAlbumColumns(): Int {
+    val paneState = LocalContentPaneDimensionsState.current
+    return if (paneState != null) {
+        remember(paneState) {
+            derivedStateOf { computeResponsiveAlbumColumns(paneState.value.first) }
+        }.value
+    } else {
+        val width = rememberLiveWindowDimensionsDp().first
+        remember(width) { computeResponsiveAlbumColumns(width) }
+    }
+}
+
+@Composable
+fun rememberResponsiveGenreColumns(isGridView: Boolean): Int {
+    val paneState = LocalContentPaneDimensionsState.current
+    return if (paneState != null) {
+        remember(paneState, isGridView) {
+            derivedStateOf { computeResponsiveGenreColumns(paneState.value.first, isGridView) }
+        }.value
+    } else {
+        val width = rememberLiveWindowDimensionsDp().first
+        remember(width, isGridView) { computeResponsiveGenreColumns(width, isGridView) }
+    }
+}
+
+@Composable
+fun rememberResponsiveFolderExplorerColumns(): Int {
+    val paneState = LocalContentPaneDimensionsState.current
+    return if (paneState != null) {
+        remember(paneState) {
+            derivedStateOf { computeResponsiveFolderExplorerColumns(paneState.value.first) }
+        }.value
+    } else {
+        val width = rememberLiveWindowDimensionsDp().first
+        remember(width) { computeResponsiveFolderExplorerColumns(width) }
+    }
 }
 
 /**

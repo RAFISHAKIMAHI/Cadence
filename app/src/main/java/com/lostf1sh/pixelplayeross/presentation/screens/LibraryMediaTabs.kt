@@ -110,14 +110,7 @@ fun LibraryAlbumsTab(
     val listState = rememberRestoredLazyListState(albums)
     val dummyListState = rememberLazyListState()
     val dummyGridState = rememberLazyGridState()
-    val (liveWidthDp, _) = com.lostf1sh.pixelplayeross.presentation.utils.rememberLiveWindowDimensionsDp()
-    val albumGridColumns = remember(liveWidthDp) {
-        when {
-            liveWidthDp >= 840f -> 4
-            liveWidthDp >= 600f -> 3
-            else -> 2
-        }
-    }
+    val albumGridColumns = com.lostf1sh.pixelplayeross.presentation.utils.rememberResponsiveAlbumColumns()
     val context = LocalContext.current
     val imageLoader = context.imageLoader
 
@@ -264,7 +257,7 @@ fun LibraryAlbumsTab(
                     horizontalArrangement = Arrangement.spacedBy(AlbumGridSpacing)
                 ) {
                     items(8, key = { "skeleton_album_grid_$it" }) { index ->
-                        val itemShape = remember(index) {
+                        val itemShape = remember(index, albumGridColumns) {
                             getSegmentedGridItemShape(
                                 index = index,
                                 count = 8,
@@ -398,7 +391,7 @@ fun LibraryAlbumsTab(
                                 ) { index ->
                                     val album = albums[index]
                                     val albumCount = albums.itemCount
-                                    val itemShape = remember(index, albumCount) {
+                                    val itemShape = remember(index, albumCount, albumGridColumns) {
                                         getSegmentedGridItemShape(
                                             index = index,
                                             count = albumCount,
