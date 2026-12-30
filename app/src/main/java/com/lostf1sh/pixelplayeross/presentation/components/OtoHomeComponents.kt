@@ -1,8 +1,10 @@
 package com.lostf1sh.pixelplayeross.presentation.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -14,6 +16,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -74,6 +77,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel
+import androidx.compose.material3.carousel.HorizontalUncontainedCarousel
 import androidx.compose.material3.carousel.rememberCarouselState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -107,13 +111,17 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp as lerpDp
 import androidx.compose.ui.unit.sp
 import coil.size.Size
 import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.data.model.Album
 import com.lostf1sh.pixelplayeross.data.model.Artist
 import com.lostf1sh.pixelplayeross.data.model.Song
+import com.lostf1sh.pixelplayeross.presentation.components.subcomps.PlayingEqIcon
 import com.lostf1sh.pixelplayeross.presentation.utils.LocalIsTabletSidePanelOpen
+import com.lostf1sh.pixelplayeross.presentation.utils.LocalUseRedesignedTabletInterface
+import com.lostf1sh.pixelplayeross.presentation.utils.rememberIsTabletLayout
 import com.lostf1sh.pixelplayeross.ui.theme.LocalPixelPlayerDarkTheme
 import com.lostf1sh.pixelplayeross.ui.theme.RoundedSans
 import java.time.LocalTime
@@ -127,7 +135,16 @@ private val OtoMixCardHeight = 250.dp
 private val OtoAlbumCardSize = 158.dp
 private val OtoArtistAvatarSize = 144.dp
 private val OtoCompactArtSize = Size(240, 240)
-private val OtoAlbumArtSize = Size(420, 420)
+internal val OtoAlbumArtSize = Size(420, 420)
+internal const val OTO_TOP_ALBUM_BANNER_HEIGHT_DP = 158f
+
+internal fun computeTopAlbumBannerWidthDp(availableWidthDp: Float): Float {
+    if (availableWidthDp <= 0f) return 286f
+    return when {
+        availableWidthDp < 520f -> (availableWidthDp - 84f).coerceIn(248f, 324f)
+        else -> minOf(310f, availableWidthDp * 0.48f).coerceAtLeast(276f)
+    }
+}
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -704,6 +721,7 @@ fun OtoFeaturedMixesCarousel(
         }
     }
 
+    val useTabletEdgeFade = LocalUseRedesignedTabletInterface.current || rememberIsTabletLayout()
     if (expressiveCarouselEnabled && entries.size >= 2) {
         val carouselState = rememberCarouselState { entries.size }
         val carouselShape = RoundedCornerShape(28.dp)
@@ -717,6 +735,18 @@ fun OtoFeaturedMixesCarousel(
             modifier
                 .fillMaxWidth()
                 .height(OtoMixCardHeight)
+                .horizontalEdgeFade(
+                    enabled = useTabletEdgeFade,
+                    fadeWidth = 20.dp,
+                    startStrength = { if (carouselState.currentItem > 0 || carouselState.isScrollInProgress) 1f else 0f },
+                    endStrength = {
+                        if (entries.size > 1 && (carouselState.currentItem < entries.size - 1 || carouselState.isScrollInProgress)) {
+                            1f
+                        } else {
+                            0f
+                        }
+                    }
+                )
         }
 
         HorizontalMultiBrowseCarousel(
@@ -806,16 +836,24 @@ fun OtoFeaturedMixesCarousel(
         return
     }
 
+    val listState = rememberLazyListState()
     val rowModifier = if (archEffectEnabled) {
         modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
             .clip(RoundedCornerShape(28.dp))
     } else {
-        modifier.fillMaxWidth()
+        modifier
+            .fillMaxWidth()
+            .horizontalEdgeFade(
+                enabled = useTabletEdgeFade,
+                listState = listState,
+                fadeWidth = 22.dp
+            )
     }
 
     LazyRow(
+        state = listState,
         modifier = rowModifier,
         contentPadding = if (archEffectEnabled) PaddingValues(0.dp) else PaddingValues(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -1540,7 +1578,7 @@ private fun buildScallopedPath(
 }
 
 @Composable
-private fun ClockMixArtwork(
+internal fun ClockMixArtwork(
     hour: Int,
     minute: Int,
     modifier: Modifier = Modifier
@@ -1648,7 +1686,7 @@ private fun ClockMixArtwork(
 }
 
 @Composable
-private fun VinylMixArtwork(modifier: Modifier = Modifier) {
+internal fun VinylMixArtwork(modifier: Modifier = Modifier) {
     // Clean circular vinyl/CD emblem with segmented groove arcs and seated tonearm
     Canvas(modifier = modifier) {
         val baseRadius = size.width * 0.44f
@@ -1745,7 +1783,7 @@ private fun VinylMixArtwork(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun PulseRingsMixArtwork(modifier: Modifier = Modifier) {
+internal fun PulseRingsMixArtwork(modifier: Modifier = Modifier) {
     // Material 3 Expressive 4-leaf clover backdrop + pill equalizer soundwave bars
     Canvas(modifier = modifier) {
         val baseRadius = size.width * 0.41f
@@ -1981,6 +2019,7 @@ fun OtoVariableWidthSongShelfSection(
     onSongClick: (Song) -> Unit,
     onSongLongClick: (Song) -> Unit,
     onSeeAllClick: () -> Unit,
+    isPlaying: Boolean = false,
     archEffectEnabled: Boolean = false,
     modifier: Modifier = Modifier
 ) {
@@ -1989,7 +2028,7 @@ fun OtoVariableWidthSongShelfSection(
 
     val scrollState = rememberScrollState()
     val isSidePanelOpen = LocalIsTabletSidePanelOpen.current
-    val backgroundColor = MaterialTheme.colorScheme.background
+    val useTabletEdgeFade = LocalUseRedesignedTabletInterface.current || rememberIsTabletLayout()
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -2006,7 +2045,13 @@ fun OtoVariableWidthSongShelfSection(
                 .padding(horizontal = 16.dp)
                 .clip(RoundedCornerShape(18.dp))
         } else {
-            Modifier.fillMaxWidth()
+            Modifier
+                .fillMaxWidth()
+                .horizontalEdgeFade(
+                    enabled = useTabletEdgeFade || isSidePanelOpen,
+                    scrollState = scrollState,
+                    fadeWidth = 22.dp
+                )
         }
 
         Box(modifier = viewportModifier) {
@@ -2021,24 +2066,11 @@ fun OtoVariableWidthSongShelfSection(
                     OtoCompactSongTile(
                         song = song,
                         isCurrentSong = currentSongId == song.id,
+                        isPlaying = isPlaying,
                         onClick = { onSongClick(song) },
                         onLongClick = { onSongLongClick(song) }
                     )
                 }
-            }
-            if (isSidePanelOpen && !archEffectEnabled && scrollState.canScrollForward) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .matchParentSize()
-                        .background(
-                            Brush.horizontalGradient(
-                                0.0f to Color.Transparent,
-                                0.92f to Color.Transparent,
-                                1.0f to backgroundColor
-                            )
-                        )
-                )
             }
         }
     }
@@ -2054,6 +2086,7 @@ fun OtoRecentlyAddedSection(
     onSongClick: (Song) -> Unit,
     onSongLongClick: (Song) -> Unit,
     onSeeAllClick: () -> Unit,
+    isPlaying: Boolean = false,
     archEffectEnabled: Boolean = false,
     modifier: Modifier = Modifier
 ) {
@@ -2064,6 +2097,7 @@ fun OtoRecentlyAddedSection(
         onSongClick = onSongClick,
         onSongLongClick = onSongLongClick,
         onSeeAllClick = onSeeAllClick,
+        isPlaying = isPlaying,
         archEffectEnabled = archEffectEnabled,
         modifier = modifier
     )
@@ -2074,38 +2108,30 @@ fun OtoRecentlyAddedSection(
 private fun OtoCompactSongTile(
     song: Song,
     isCurrentSong: Boolean,
+    isPlaying: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressScale = rememberExpressivePressScale(interactionSource, pressedScale = 0.96f)
-    val corner = rememberExpressiveCornerRadius(interactionSource, idleCorner = 18.dp, pressedCorner = 12.dp)
-    val shape = RoundedCornerShape(corner)
-    val targetContainerColor = if (isCurrentSong) {
-        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f)
-    } else {
-        MaterialTheme.colorScheme.surfaceContainerLow
-    }
-    val targetTitleColor = if (isCurrentSong) {
-        MaterialTheme.colorScheme.primary
-    } else {
-        MaterialTheme.colorScheme.onSurface
-    }
-    val containerColor by animateColorAsState(
-        targetValue = targetContainerColor,
-        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-        label = "homeSongTileBg"
+    val baseCorner = rememberExpressiveCornerRadius(interactionSource, idleCorner = 18.dp, pressedCorner = 12.dp)
+    val highlightProgress by animateFloatAsState(
+        targetValue = if (isCurrentSong) 1f else 0f,
+        animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing),
+        label = "homeSongTileHighlight"
     )
-    val titleColor by animateColorAsState(
-        targetValue = targetTitleColor,
-        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-        label = "homeSongTileTitle"
+    val animatedCorner = lerpDp(baseCorner, 50.dp, highlightProgress)
+    val animatedArtCorner = lerpDp(11.dp, 23.dp, highlightProgress)
+    val shape = RoundedCornerShape(animatedCorner)
+    val artShape = RoundedCornerShape(animatedArtCorner)
+    val colors = MaterialTheme.colorScheme
+    val containerColor = lerp(colors.surfaceContainerLow, colors.primaryContainer, highlightProgress)
+    val titleColor = lerp(colors.onSurface, colors.onPrimaryContainer, highlightProgress)
+    val artistColor = lerp(
+        colors.onSurfaceVariant,
+        colors.onPrimaryContainer.copy(alpha = 0.78f),
+        highlightProgress
     )
-    val border = if (isCurrentSong) {
-        BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f))
-    } else {
-        null
-    }
 
     Card(
         modifier = Modifier
@@ -2124,7 +2150,7 @@ private fun OtoCompactSongTile(
         shape = shape,
         colors = CardDefaults.cardColors(containerColor = containerColor),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = border
+        border = null
     ) {
         Row(
             modifier = Modifier
@@ -2137,18 +2163,20 @@ private fun OtoCompactSongTile(
                 contentDescription = stringResource(R.string.cd_album_art_for_title, song.title),
                 targetSize = OtoCompactArtSize,
                 contentScale = ContentScale.Crop,
-                shape = RoundedCornerShape(11.dp),
+                shape = artShape,
                 modifier = Modifier.size(46.dp)
             )
             Column(
-                modifier = Modifier.widthIn(max = 190.dp),
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .widthIn(max = 184.dp),
                 verticalArrangement = Arrangement.Center
             ) {
                 Text(
                     text = song.title,
                     style = MaterialTheme.typography.bodyMedium.copy(
                         fontSize = 14.5.sp,
-                        fontWeight = FontWeight.Medium
+                        fontWeight = if (isCurrentSong) FontWeight.SemiBold else FontWeight.Medium
                     ),
                     color = titleColor,
                     maxLines = 1,
@@ -2158,9 +2186,19 @@ private fun OtoCompactSongTile(
                 Text(
                     text = song.displayArtist,
                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = artistColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (isCurrentSong) {
+                PlayingEqIcon(
+                    modifier = Modifier
+                        .padding(start = 2.dp, end = 2.dp)
+                        .size(width = 18.dp, height = 16.dp),
+                    color = titleColor,
+                    isPlaying = isPlaying,
+                    bars = 3
                 )
             }
         }
@@ -2185,6 +2223,7 @@ fun OtoRecentlyPlayedAlbumsSection(
     if (albums.isEmpty()) return
 
     val listState = rememberLazyListState()
+    val useTabletEdgeFade = LocalUseRedesignedTabletInterface.current || rememberIsTabletLayout()
     val albumArchShape = rememberTopBandArchShape(
         topBandHeight = OtoAlbumCardSize,
         topCornerRadius = 18.dp
@@ -2205,7 +2244,13 @@ fun OtoRecentlyPlayedAlbumsSection(
                 .padding(horizontal = 16.dp)
                 .clip(albumArchShape)
         } else {
-            Modifier.fillMaxWidth()
+            Modifier
+                .fillMaxWidth()
+                .horizontalEdgeFade(
+                    enabled = useTabletEdgeFade,
+                    listState = listState,
+                    fadeWidth = 22.dp
+                )
         }
 
         LazyRow(
@@ -2237,7 +2282,7 @@ fun OtoRecentlyPlayedAlbumsSection(
 }
 
 /**
- * Wide banner carousel matching Oto Music's "Top albums" section.
+ * Wide landscape banner carousel matching Oto Music's "Top albums" section.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -2251,6 +2296,7 @@ fun OtoTopAlbumsBannerSection(
 ) {
     if (albums.isEmpty()) return
 
+    val useTabletEdgeFade = LocalUseRedesignedTabletInterface.current || rememberIsTabletLayout()
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -2260,68 +2306,97 @@ fun OtoTopAlbumsBannerSection(
             onActionClick = onSeeAllClick
         )
 
-        if (expressiveCarouselEnabled && albums.size >= 2) {
-            val carouselState = rememberCarouselState { albums.size }
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val bannerWidth = computeTopAlbumBannerWidthDp(maxWidth.value).dp
+            val bannerHeight = OTO_TOP_ALBUM_BANNER_HEIGHT_DP.dp
             val carouselShape = RoundedCornerShape(22.dp)
-            val containerModifier = if (archEffectEnabled) {
-                Modifier
-                    .fillMaxWidth()
-                    .height(176.dp)
-                    .padding(horizontal = 16.dp)
-                    .clip(carouselShape)
-            } else {
-                Modifier
-                    .fillMaxWidth()
-                    .height(176.dp)
-            }
 
-            HorizontalMultiBrowseCarousel(
-                state = carouselState,
-                preferredItemWidth = 286.dp,
-                itemSpacing = 10.dp,
-                contentPadding = if (archEffectEnabled) PaddingValues(0.dp) else PaddingValues(horizontal = 16.dp),
-                modifier = containerModifier
-            ) { index ->
-                val album = albums.getOrNull(index) ?: return@HorizontalMultiBrowseCarousel
-                val textLayerModifier = Modifier.graphicsLayer {
-                    val maxSize = carouselItemDrawInfo.maxSize
-                    val frac = if (maxSize > 0f) (carouselItemDrawInfo.size / maxSize).coerceIn(0f, 1f) else 1f
-                    alpha = ((frac - 0.55f) / 0.27f).coerceIn(0f, 1f)
-                    translationX = carouselItemDrawInfo.maskRect.left
+            if (expressiveCarouselEnabled && albums.size >= 2) {
+                val carouselState = rememberCarouselState { albums.size }
+                val containerModifier = if (archEffectEnabled) {
+                    Modifier
+                        .fillMaxWidth()
+                        .height(bannerHeight)
+                        .padding(horizontal = 16.dp)
+                        .clip(carouselShape)
+                } else {
+                    Modifier
+                        .fillMaxWidth()
+                        .height(bannerHeight)
+                        .horizontalEdgeFade(
+                            enabled = useTabletEdgeFade,
+                            fadeWidth = 20.dp,
+                            startStrength = { if (carouselState.currentItem > 0 || carouselState.isScrollInProgress) 1f else 0f },
+                            endStrength = {
+                                if (albums.size > 1 && (carouselState.currentItem < albums.size - 1 || carouselState.isScrollInProgress)) {
+                                    1f
+                                } else {
+                                    0f
+                                }
+                            }
+                        )
                 }
-                OtoTopAlbumBannerCard(
-                    album = album,
-                    onClick = { onAlbumClick(album) },
-                    cardModifier = Modifier
-                        .fillMaxSize()
-                        .maskClip(carouselShape),
-                    textLayerModifier = textLayerModifier
-                )
-            }
-        } else {
-            val rowModifier = if (archEffectEnabled) {
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .clip(RoundedCornerShape(22.dp))
-            } else {
-                Modifier.fillMaxWidth()
-            }
 
-            LazyRow(
-                modifier = rowModifier,
-                contentPadding = if (archEffectEnabled) PaddingValues(0.dp) else PaddingValues(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                items(
-                    items = albums,
-                    key = { "top_album_${it.id}" },
-                    contentType = { "oto_top_album_banner" }
-                ) { album ->
+                HorizontalUncontainedCarousel(
+                    state = carouselState,
+                    itemWidth = bannerWidth,
+                    itemSpacing = 12.dp,
+                    contentPadding = if (archEffectEnabled) PaddingValues(0.dp) else PaddingValues(horizontal = 16.dp),
+                    modifier = containerModifier
+                ) { index ->
+                    val album = albums.getOrNull(index) ?: return@HorizontalUncontainedCarousel
+                    val textLayerModifier = Modifier.graphicsLayer {
+                        val maxSize = carouselItemDrawInfo.maxSize
+                        val frac = if (maxSize > 0f) (carouselItemDrawInfo.size / maxSize).coerceIn(0f, 1f) else 1f
+                        alpha = ((frac - 0.45f) / 0.35f).coerceIn(0f, 1f)
+                        translationX = carouselItemDrawInfo.maskRect.left
+                    }
                     OtoTopAlbumBannerCard(
                         album = album,
-                        onClick = { onAlbumClick(album) }
+                        onClick = { onAlbumClick(album) },
+                        bannerWidth = bannerWidth,
+                        bannerHeight = bannerHeight,
+                        cardModifier = Modifier
+                            .fillMaxSize()
+                            .maskClip(carouselShape),
+                        textLayerModifier = textLayerModifier
                     )
+                }
+            } else {
+                val listState = rememberLazyListState()
+                val rowModifier = if (archEffectEnabled) {
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .clip(carouselShape)
+                } else {
+                    Modifier
+                        .fillMaxWidth()
+                        .horizontalEdgeFade(
+                            enabled = useTabletEdgeFade,
+                            listState = listState,
+                            fadeWidth = 22.dp
+                        )
+                }
+
+                LazyRow(
+                    state = listState,
+                    modifier = rowModifier,
+                    contentPadding = if (archEffectEnabled) PaddingValues(0.dp) else PaddingValues(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(
+                        items = albums,
+                        key = { "top_album_${it.id}" },
+                        contentType = { "oto_top_album_banner" }
+                    ) { album ->
+                        OtoTopAlbumBannerCard(
+                            album = album,
+                            onClick = { onAlbumClick(album) },
+                            bannerWidth = bannerWidth,
+                            bannerHeight = bannerHeight
+                        )
+                    }
                 }
             }
         }
@@ -2332,6 +2407,8 @@ fun OtoTopAlbumsBannerSection(
 private fun OtoTopAlbumBannerCard(
     album: Album,
     onClick: () -> Unit,
+    bannerWidth: Dp = 286.dp,
+    bannerHeight: Dp = OTO_TOP_ALBUM_BANNER_HEIGHT_DP.dp,
     cardModifier: Modifier? = null,
     textLayerModifier: Modifier = Modifier
 ) {
@@ -2340,8 +2417,8 @@ private fun OtoTopAlbumBannerCard(
     val corner = rememberExpressiveCornerRadius(interactionSource, idleCorner = 22.dp, pressedCorner = 14.dp)
     val shape = RoundedCornerShape(corner)
     val baseModifier = cardModifier ?: Modifier
-        .width(276.dp)
-        .height(164.dp)
+        .width(bannerWidth)
+        .height(bannerHeight)
         .clip(shape)
     Box(
         modifier = baseModifier
@@ -2420,6 +2497,7 @@ fun OtoFavoritesSection(
     if (songs.isEmpty()) return
 
     val listState = rememberLazyListState()
+    val useTabletEdgeFade = LocalUseRedesignedTabletInterface.current || rememberIsTabletLayout()
     val favoritesArchShape = rememberTopBandArchShape(
         topBandHeight = OtoAlbumCardSize,
         topCornerRadius = 18.dp
@@ -2440,7 +2518,13 @@ fun OtoFavoritesSection(
                 .padding(horizontal = 16.dp)
                 .clip(favoritesArchShape)
         } else {
-            Modifier.fillMaxWidth()
+            Modifier
+                .fillMaxWidth()
+                .horizontalEdgeFade(
+                    enabled = useTabletEdgeFade,
+                    listState = listState,
+                    fadeWidth = 22.dp
+                )
         }
 
         LazyRow(
@@ -2705,6 +2789,7 @@ private fun OtoArtistsCarouselSection(
     if (artists.isEmpty()) return
 
     val listState = rememberLazyListState()
+    val useTabletEdgeFade = LocalUseRedesignedTabletInterface.current || rememberIsTabletLayout()
     val circularArtistArchShape = rememberTopBandArchShape(
         topBandHeight = OtoArtistAvatarSize,
         topCornerRadius = OtoArtistAvatarSize / 2
@@ -2725,7 +2810,13 @@ private fun OtoArtistsCarouselSection(
                 .padding(horizontal = 16.dp)
                 .clip(circularArtistArchShape)
         } else {
-            Modifier.fillMaxWidth()
+            Modifier
+                .fillMaxWidth()
+                .horizontalEdgeFade(
+                    enabled = useTabletEdgeFade,
+                    listState = listState,
+                    fadeWidth = 22.dp
+                )
         }
 
         LazyRow(

@@ -105,6 +105,7 @@ import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.data.equalizer.EqualizerPreset
 import com.lostf1sh.pixelplayeross.presentation.components.CollapsibleCommonTopBar
 import com.lostf1sh.pixelplayeross.presentation.components.ExpressiveTopBarContent
+import com.lostf1sh.pixelplayeross.presentation.components.horizontalEdgeFade
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.EqualizerViewModel
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerViewModel
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.sharedPlayerViewModel
@@ -389,7 +390,8 @@ fun EqualizerScreen(
                         presets = visiblePresets,
                         selectedPreset = uiState.currentPreset,
                         onPresetSelected = { equalizerViewModel.selectPreset(it) },
-                        onEditClick = { showReorderSheet = true }
+                        onEditClick = { showReorderSheet = true },
+                        edgeFadeEnabled = true
                     )
                 }
 
@@ -561,7 +563,8 @@ fun EqualizerScreen(
                         presets = visiblePresets,
                         selectedPreset = uiState.currentPreset,
                         onPresetSelected = { equalizerViewModel.selectPreset(it) },
-                        onEditClick = { showReorderSheet = true }
+                        onEditClick = { showReorderSheet = true },
+                        edgeFadeEnabled = true
                     )
                 }
 
@@ -661,7 +664,8 @@ fun EqualizerScreen(
                     onPresetSelected = {
                         equalizerViewModel.selectPreset(it) 
                     },
-                    onEditClick = { showReorderSheet = true }
+                    onEditClick = { showReorderSheet = true },
+                    edgeFadeEnabled = false
                 )
             }
             
@@ -784,7 +788,8 @@ private fun PresetTabsRow(
     presets: ImmutableList<EqualizerPreset>,
     selectedPreset: EqualizerPreset,
     onPresetSelected: (EqualizerPreset) -> Unit,
-    onEditClick: () -> Unit
+    onEditClick: () -> Unit,
+    edgeFadeEnabled: Boolean = false
 ) {
     val showTabIndicator = false
     val selectedIndex = remember(presets, selectedPreset) {
@@ -794,10 +799,12 @@ private fun PresetTabsRow(
              presets.indexOfFirst { it.name == selectedPreset.name }.coerceAtLeast(0)
         }
     }.coerceAtLeast(0)
+    val tabScrollState = rememberScrollState()
     val coroutineScope = rememberCoroutineScope()
     
     PrimaryScrollableTabRow(
         selectedTabIndex = selectedIndex,
+        scrollState = tabScrollState,
         edgePadding = 12.dp,
         containerColor = Color.Transparent,
         divider = {},
@@ -812,7 +819,14 @@ private fun PresetTabsRow(
                  )
             }
         },
-        modifier = Modifier.fillMaxWidth().height(56.dp)
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(56.dp)
+            .horizontalEdgeFade(
+                enabled = edgeFadeEnabled,
+                scrollState = tabScrollState,
+                fadeWidth = 22.dp
+            )
     ) {
         presets.forEachIndexed { index, preset ->
             val isPinnedCustom = preset.isCustom

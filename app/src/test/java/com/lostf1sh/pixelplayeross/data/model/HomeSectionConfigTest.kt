@@ -36,24 +36,45 @@ class HomeSectionConfigTest {
     }
 
     @Test
-    fun `default layout enables recently played songs and hides recently added and new oto sections`() {
+    fun `default layout v3 applies requested section order and hides only on repeat and top artists`() {
         val defaults = HomeLayoutConfig()
 
+        assertEquals(
+            listOf(
+                HomeSectionId.QUICK_ACTIONS,
+                HomeSectionId.FEATURED_MIXES,
+                HomeSectionId.RECENTLY_PLAYED_SONGS,
+                HomeSectionId.TOP_ALBUMS,
+                HomeSectionId.RECENT_ARTISTS,
+                HomeSectionId.TOP_TRACKS,
+                HomeSectionId.RECENTLY_ADDED,
+                HomeSectionId.RECENTLY_PLAYED_ALBUMS,
+                HomeSectionId.FAVORITES,
+                HomeSectionId.LISTENING_STATS,
+                HomeSectionId.ON_REPEAT,
+                HomeSectionId.TOP_ARTISTS
+            ),
+            HomeSectionId.DEFAULT_ORDER
+        )
         assertEquals(HomeSectionId.entries.size, HomeSectionId.DEFAULT_ORDER.size)
         assertTrue(HomeSectionId.DEFAULT_ORDER.containsAll(HomeSectionId.entries))
+        assertEquals(
+            setOf(HomeSectionId.ON_REPEAT, HomeSectionId.TOP_ARTISTS),
+            HomeSectionId.DEFAULT_HIDDEN
+        )
 
         assertTrue(defaults.isVisible(HomeSectionId.QUICK_ACTIONS))
         assertTrue(defaults.isVisible(HomeSectionId.FEATURED_MIXES))
         assertTrue(defaults.isVisible(HomeSectionId.RECENTLY_PLAYED_SONGS))
-        assertTrue(defaults.isVisible(HomeSectionId.RECENTLY_PLAYED_ALBUMS))
+        assertTrue(defaults.isVisible(HomeSectionId.TOP_ALBUMS))
         assertTrue(defaults.isVisible(HomeSectionId.RECENT_ARTISTS))
+        assertTrue(defaults.isVisible(HomeSectionId.TOP_TRACKS))
+        assertTrue(defaults.isVisible(HomeSectionId.RECENTLY_ADDED))
+        assertTrue(defaults.isVisible(HomeSectionId.RECENTLY_PLAYED_ALBUMS))
+        assertTrue(defaults.isVisible(HomeSectionId.FAVORITES))
         assertTrue(defaults.isVisible(HomeSectionId.LISTENING_STATS))
 
-        assertFalse(defaults.isVisible(HomeSectionId.RECENTLY_ADDED))
         assertFalse(defaults.isVisible(HomeSectionId.ON_REPEAT))
-        assertFalse(defaults.isVisible(HomeSectionId.TOP_TRACKS))
-        assertFalse(defaults.isVisible(HomeSectionId.TOP_ALBUMS))
         assertFalse(defaults.isVisible(HomeSectionId.TOP_ARTISTS))
-        assertFalse(defaults.isVisible(HomeSectionId.FAVORITES))
     }
 }

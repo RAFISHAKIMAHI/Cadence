@@ -30,15 +30,15 @@ enum class HomeSectionId(
             QUICK_ACTIONS,
             FEATURED_MIXES,
             RECENTLY_PLAYED_SONGS,
-            RECENTLY_PLAYED_ALBUMS,
-            RECENT_ARTISTS,
-            LISTENING_STATS,
-            RECENTLY_ADDED,
-            ON_REPEAT,
-            TOP_TRACKS,
             TOP_ALBUMS,
-            TOP_ARTISTS,
-            FAVORITES
+            RECENT_ARTISTS,
+            TOP_TRACKS,
+            RECENTLY_ADDED,
+            RECENTLY_PLAYED_ALBUMS,
+            FAVORITES,
+            LISTENING_STATS,
+            ON_REPEAT,
+            TOP_ARTISTS
         )
 
         val NEW_OTO_SECTIONS_V2: Set<HomeSectionId> = setOf(
@@ -50,12 +50,8 @@ enum class HomeSectionId(
         )
 
         val DEFAULT_HIDDEN: Set<HomeSectionId> = setOf(
-            RECENTLY_ADDED,
             ON_REPEAT,
-            TOP_TRACKS,
-            TOP_ALBUMS,
-            TOP_ARTISTS,
-            FAVORITES
+            TOP_ARTISTS
         )
 
         fun fromStorageKey(key: String?): HomeSectionId? =

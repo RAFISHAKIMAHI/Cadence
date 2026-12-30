@@ -257,7 +257,10 @@ fun FullPlayerContent(
     layoutMode: FullPlayerLayoutMode = FullPlayerLayoutMode.AUTO,
     onToggleFullScreen: (() -> Unit)? = null,
     isSidePanelRetracted: Boolean = false,
-    controlsReferenceWidth: Dp? = null
+    controlsReferenceWidth: Dp? = null,
+    onCollapseDragStart: (() -> Unit)? = null,
+    onCollapseDrag: ((Float) -> Unit)? = null,
+    onCollapseRelease: ((Float, Float) -> Unit)? = null
 ) {
     var retainedSong by remember { mutableStateOf(currentSong) }
     LaunchedEffect(currentSong?.id) {
@@ -698,13 +701,19 @@ fun FullPlayerContent(
         )
     }
 
+    val latestOnCollapseDragStart by rememberUpdatedState(onCollapseDragStart)
+    val latestOnCollapseDrag by rememberUpdatedState(onCollapseDrag)
+    val latestOnCollapseRelease by rememberUpdatedState(onCollapseRelease)
+
     Scaffold(
         containerColor = Color.Transparent,
         contentWindowInsets = if (isPortraitPanel) WindowInsets(0, 0, 0, 0) else WindowInsets.safeDrawing,
         modifier = if (!isFoldableTwoPane && !isTabletFullScreen) {
-            Modifier.pointerInput(currentSheetState, queueGestureBottomExclusionPx) {
+            Modifier.pointerInput(currentSheetState, queueGestureBottomExclusionPx, isPortraitPanel) {
                 val queueDragActivationThresholdPx = 4.dp.toPx()
+                val collapseDragActivationThresholdPx = 12.dp.toPx()
                 val quickFlickVelocityThreshold = -520f
+                val quickDownFlickVelocityThreshold = 650f
 
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
@@ -721,6 +730,7 @@ fun FullPlayerContent(
                     }
 
                     var dragConsumedByQueue = false
+                    var dragConsumedByCollapse = false
                     var horizontalDominated = false
                     val velocityTracker = VelocityTracker()
                     var totalDrag = 0f
@@ -734,7 +744,7 @@ fun FullPlayerContent(
                         totalDragX += delta.x
                         velocityTracker.addPosition(change.uptimeMillis, change.position)
 
-                        if (!dragConsumedByQueue && !horizontalDominated) {
+                        if (!dragConsumedByQueue && !dragConsumedByCollapse && !horizontalDominated) {
                             if (
                                 kotlin.math.abs(totalDragX) > queueDragActivationThresholdPx &&
                                 kotlin.math.abs(totalDragX) > kotlin.math.abs(totalDrag)
@@ -746,19 +756,34 @@ fun FullPlayerContent(
                         val isDraggingUp = totalDrag < -queueDragActivationThresholdPx &&
                             kotlin.math.abs(totalDrag) > kotlin.math.abs(totalDragX)
 
-                        if (isDraggingUp && !dragConsumedByQueue && !horizontalDominated) {
+                        if (isDraggingUp && !dragConsumedByQueue && !dragConsumedByCollapse && !horizontalDominated) {
                             dragConsumedByQueue = true
                             onQueueDragStart()
+                        }
+
+                        val isDraggingDown = isPortraitPanel &&
+                            latestOnCollapseDrag != null &&
+                            totalDrag > collapseDragActivationThresholdPx &&
+                            kotlin.math.abs(totalDrag) > kotlin.math.abs(totalDragX) * 1.25f
+
+                        if (isDraggingDown && !dragConsumedByQueue && !dragConsumedByCollapse && !horizontalDominated && !change.isConsumed) {
+                            dragConsumedByCollapse = true
+                            latestOnCollapseDragStart?.invoke()
                         }
 
                         if (dragConsumedByQueue) {
                             change.consume()
                             onQueueDrag(dragAmount)
+                        } else if (dragConsumedByCollapse) {
+                            change.consume()
+                            latestOnCollapseDrag?.invoke(dragAmount)
                         }
                     }
 
                     val velocity = velocityTracker.calculateVelocity().y
-                    if (dragConsumedByQueue) {
+                    if (dragConsumedByCollapse) {
+                        latestOnCollapseRelease?.invoke(totalDrag, velocity)
+                    } else if (dragConsumedByQueue) {
                         onQueueRelease(totalDrag, velocity)
                     } else if (
                         !horizontalDominated &&
@@ -767,6 +792,15 @@ fun FullPlayerContent(
                         velocity < quickFlickVelocityThreshold
                     ) {
                         onQueueRelease(totalDrag, velocity)
+                    } else if (
+                        isPortraitPanel &&
+                        latestOnCollapseRelease != null &&
+                        !horizontalDominated &&
+                        totalDrag > (collapseDragActivationThresholdPx * 2f) &&
+                        kotlin.math.abs(totalDrag) > kotlin.math.abs(totalDragX) * 1.25f &&
+                        velocity > quickDownFlickVelocityThreshold
+                    ) {
+                        latestOnCollapseRelease?.invoke(totalDrag, velocity)
                     }
                 }
             }
