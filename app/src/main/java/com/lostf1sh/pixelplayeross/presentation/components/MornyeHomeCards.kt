@@ -591,6 +591,7 @@ fun MornyeFeaturedMixesStageSection(
         }
 
         if (entries.size == 1) {
+            val singleCardWidthPx = with(density) { (maxWidth - 32.dp).toPx() }
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -608,13 +609,15 @@ fun MornyeFeaturedMixesStageSection(
                     currentSongId = currentSongId,
                     isPlaying = isPlaying,
                     buttonStyle = buttonStyle,
-                    notchedShape = notchedShape,
-                    notchProgress = 1f,
-                    playButtonOffsetX = with(density) { (heroWidth.toPx() - playBtnDiameterPx).roundToInt() },
-                    playButtonOffsetY = (cardHeightPx - playBtnDiameterPx + overhangPx).roundToInt(),
-                    textAlpha = 1f,
-                    textTranslationX = 0f,
-                    isHero = true,
+                    cardClipModifier = Modifier.clip(notchedShape),
+                    textLayerModifier = Modifier,
+                    playButtonModifier = Modifier.offset {
+                        IntOffset(
+                            (singleCardWidthPx - playBtnDiameterPx).roundToInt(),
+                            (cardHeightPx - playBtnDiameterPx + overhangPx).roundToInt()
+                        )
+                    },
+                    isHeroProvider = { true },
                     onStripTap = {},
                     onPlayPause = onPlayPause,
                     onTimeOfDayMixClick = onTimeOfDayMixClick,
@@ -664,14 +667,31 @@ fun MornyeFeaturedMixesStageSection(
                 modifier = containerModifier
             ) { index ->
                 val entry = entries.getOrNull(index) ?: return@HorizontalMultiBrowseCarousel
-                val drawInfo = carouselItemDrawInfo
-                val maskWidth = drawInfo.size
-                val maxSize = drawInfo.maxSize.coerceAtLeast(1f)
-                val notchProgress = ((maskWidth - minStripPx) / (heroPx - minStripPx).coerceAtLeast(1f)).coerceIn(0f, 1f)
-                val textAlpha = ((maskWidth / maxSize - 0.50f) / 0.30f).coerceIn(0f, 1f)
-                val isHero = maskWidth >= maxSize * 0.72f
-                val playOffsetX = (drawInfo.maskRect.right - playBtnDiameterPx).roundToInt()
-                val playOffsetY = (cardHeightPx - playBtnDiameterPx + overhangPx).roundToInt()
+                val cardClipModifier = Modifier.maskClip(notchedShape)
+                val textLayerModifier = Modifier.graphicsLayer {
+                    val maxSize = carouselItemDrawInfo.maxSize.coerceAtLeast(1f)
+                    val frac = (carouselItemDrawInfo.size / maxSize).coerceIn(0f, 1f)
+                    alpha = ((frac - 0.50f) / 0.30f).coerceIn(0f, 1f)
+                    translationX = carouselItemDrawInfo.maskRect.left
+                }
+                val playButtonModifier = Modifier
+                    .offset {
+                        IntOffset(
+                            (carouselItemDrawInfo.maskRect.right - playBtnDiameterPx).roundToInt(),
+                            (cardHeightPx - playBtnDiameterPx + overhangPx).roundToInt()
+                        )
+                    }
+                    .graphicsLayer {
+                        val np = ((carouselItemDrawInfo.size - minStripPx) / (heroPx - minStripPx).coerceAtLeast(1f)).coerceIn(0f, 1f)
+                        val btnScale = ((np - 0.12f) / 0.88f).coerceIn(0f, 1f)
+                        scaleX = 0.6f + 0.4f * btnScale
+                        scaleY = 0.6f + 0.4f * btnScale
+                        alpha = btnScale
+                    }
+                val isHeroProvider: () -> Boolean = {
+                    val maxSize = carouselItemDrawInfo.maxSize.coerceAtLeast(1f)
+                    carouselItemDrawInfo.size >= maxSize * 0.72f
+                }
 
                 MornyeMixStageItem(
                     entry = entry,
@@ -684,13 +704,10 @@ fun MornyeFeaturedMixesStageSection(
                     currentSongId = currentSongId,
                     isPlaying = isPlaying,
                     buttonStyle = buttonStyle,
-                    notchedShape = notchedShape,
-                    notchProgress = notchProgress,
-                    playButtonOffsetX = playOffsetX,
-                    playButtonOffsetY = playOffsetY,
-                    textAlpha = textAlpha,
-                    textTranslationX = drawInfo.maskRect.left,
-                    isHero = isHero,
+                    cardClipModifier = cardClipModifier,
+                    textLayerModifier = textLayerModifier,
+                    playButtonModifier = playButtonModifier,
+                    isHeroProvider = isHeroProvider,
                     onStripTap = { scope.launch { carouselState.animateScrollToItem(index) } },
                     onPlayPause = onPlayPause,
                     onTimeOfDayMixClick = onTimeOfDayMixClick,
@@ -721,13 +738,10 @@ private fun MornyeMixStageItem(
     currentSongId: String?,
     isPlaying: Boolean,
     buttonStyle: MornyePlayButtonStyle,
-    notchedShape: Shape,
-    notchProgress: Float,
-    playButtonOffsetX: Int,
-    playButtonOffsetY: Int,
-    textAlpha: Float,
-    textTranslationX: Float,
-    isHero: Boolean,
+    cardClipModifier: Modifier,
+    textLayerModifier: Modifier,
+    playButtonModifier: Modifier,
+    isHeroProvider: () -> Boolean,
     onStripTap: () -> Unit,
     onPlayPause: () -> Unit,
     onTimeOfDayMixClick: () -> Unit,
@@ -799,7 +813,7 @@ private fun MornyeMixStageItem(
         }
         is MornyeMixEntry.Pinned -> {
             val playlist = entry.pinned.playlist
-            val baseColor = playlist.customColor?.let { Color(it) } ?: MaterialTheme.colorScheme.secondaryContainer
+            val baseColor = playlist.coverColorArgb?.let { Color(it) } ?: MaterialTheme.colorScheme.secondaryContainer
             eyebrow = "PLAYLIST"
             title = playlist.name
             val count = playlist.songIds.size
@@ -809,7 +823,12 @@ private fun MornyeMixStageItem(
                 lerp(baseColor, Color.Black, 0.55f),
                 lerp(baseColor, Color.Black, 0.80f)
             )
-            artUris = entry.pinned.coverSongs.take(3).map { it.albumArtUriString }
+            artUris = buildList {
+                if (!playlist.coverImageUri.isNullOrBlank()) {
+                    add(playlist.coverImageUri)
+                }
+                entry.pinned.coverSongs.take(3).forEach { add(it.albumArtUriString) }
+            }
             isActiveMix = currentSongId != null && playlist.songIds.contains(currentSongId)
             onCardClick = { onPinnedPlaylistClick(playlist) }
             onCardLongClick = { onPinnedPlaylistLongClick(playlist) }
@@ -837,10 +856,10 @@ private fun MornyeMixStageItem(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(MornyeCardHeight)
-                .clip(notchedShape)
+                .then(cardClipModifier)
                 .combinedClickable(
-                    onClick = { if (isHero) onCardClick() else onStripTap() },
-                    onLongClick = if (isHero) onCardLongClick else null
+                    onClick = { if (isHeroProvider()) onCardClick() else onStripTap() },
+                    onLongClick = onCardLongClick?.let { cb -> { if (isHeroProvider()) cb() } }
                 )
         ) {
             MornyeMixCollageArtwork(
@@ -862,10 +881,7 @@ private fun MornyeMixStageItem(
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .graphicsLayer {
-                        alpha = textAlpha
-                        translationX = textTranslationX
-                    }
+                    .then(textLayerModifier)
                     .padding(start = 20.dp, bottom = 18.dp, end = 94.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
@@ -899,24 +915,15 @@ private fun MornyeMixStageItem(
             }
         }
 
-        if (notchProgress > 0.12f) {
-            val btnScale = ((notchProgress - 0.12f) / 0.88f).coerceIn(0f, 1f)
-            MornyePlayButton(
-                style = buttonStyle,
-                isActive = isActiveMix,
-                isPlaying = isPlaying,
-                enabled = notchProgress > 0.5f,
-                contentDescription = if (isActiveMix && isPlaying) "Pause $title" else "Play $title",
-                onClick = onPlayAction,
-                modifier = Modifier
-                    .offset { IntOffset(playButtonOffsetX, playButtonOffsetY) }
-                    .graphicsLayer {
-                        scaleX = 0.6f + 0.4f * btnScale
-                        scaleY = 0.6f + 0.4f * btnScale
-                        alpha = btnScale
-                    }
-            )
-        }
+        MornyePlayButton(
+            style = buttonStyle,
+            isActive = isActiveMix,
+            isPlaying = isPlaying,
+            enabled = true,
+            contentDescription = if (isActiveMix && isPlaying) "Pause $title" else "Play $title",
+            onClick = { if (isHeroProvider()) onPlayAction() else onStripTap() },
+            modifier = playButtonModifier
+        )
     }
 }
 
@@ -972,6 +979,7 @@ fun MornyeFavoritesStageSection(
             }
 
             if (visibleSongs.size == 1) {
+                val singleCardWidthPx = with(density) { (maxWidth - 32.dp).toPx() }
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -982,13 +990,15 @@ fun MornyeFavoritesStageSection(
                         song = visibleSongs[0],
                         isCurrentSong = currentSongId == visibleSongs[0].id,
                         isPlaying = isPlaying,
-                        notchedShape = notchedShape,
-                        notchProgress = 1f,
-                        playButtonOffsetX = with(density) { (heroWidth.toPx() - playBtnDiameterPx).roundToInt() },
-                        playButtonOffsetY = (cardHeightPx - playBtnDiameterPx + overhangPx).roundToInt(),
-                        textAlpha = 1f,
-                        textTranslationX = 0f,
-                        isHero = true,
+                        cardClipModifier = Modifier.clip(notchedShape),
+                        textLayerModifier = Modifier,
+                        playButtonModifier = Modifier.offset {
+                            IntOffset(
+                                (singleCardWidthPx - playBtnDiameterPx).roundToInt(),
+                                (cardHeightPx - playBtnDiameterPx + overhangPx).roundToInt()
+                            )
+                        },
+                        isHeroProvider = { true },
                         onStripTap = {},
                         onPlayPause = onPlayPause,
                         onSongClick = onSongClick,
@@ -1031,26 +1041,40 @@ fun MornyeFavoritesStageSection(
                     modifier = containerModifier
                 ) { index ->
                     val song = visibleSongs.getOrNull(index) ?: return@HorizontalMultiBrowseCarousel
-                    val drawInfo = carouselItemDrawInfo
-                    val maskWidth = drawInfo.size
-                    val maxSize = drawInfo.maxSize.coerceAtLeast(1f)
-                    val notchProgress = ((maskWidth - minStripPx) / (heroPx - minStripPx).coerceAtLeast(1f)).coerceIn(0f, 1f)
-                    val textAlpha = ((maskWidth / maxSize - 0.50f) / 0.30f).coerceIn(0f, 1f)
-                    val isHero = maskWidth >= maxSize * 0.72f
-                    val playOffsetX = (drawInfo.maskRect.right - playBtnDiameterPx).roundToInt()
-                    val playOffsetY = (cardHeightPx - playBtnDiameterPx + overhangPx).roundToInt()
+                    val cardClipModifier = Modifier.maskClip(notchedShape)
+                    val textLayerModifier = Modifier.graphicsLayer {
+                        val maxSize = carouselItemDrawInfo.maxSize.coerceAtLeast(1f)
+                        val frac = (carouselItemDrawInfo.size / maxSize).coerceIn(0f, 1f)
+                        alpha = ((frac - 0.50f) / 0.30f).coerceIn(0f, 1f)
+                        translationX = carouselItemDrawInfo.maskRect.left
+                    }
+                    val playButtonModifier = Modifier
+                        .offset {
+                            IntOffset(
+                                (carouselItemDrawInfo.maskRect.right - playBtnDiameterPx).roundToInt(),
+                                (cardHeightPx - playBtnDiameterPx + overhangPx).roundToInt()
+                            )
+                        }
+                        .graphicsLayer {
+                            val np = ((carouselItemDrawInfo.size - minStripPx) / (heroPx - minStripPx).coerceAtLeast(1f)).coerceIn(0f, 1f)
+                            val btnScale = ((np - 0.12f) / 0.88f).coerceIn(0f, 1f)
+                            scaleX = 0.6f + 0.4f * btnScale
+                            scaleY = 0.6f + 0.4f * btnScale
+                            alpha = btnScale
+                        }
+                    val isHeroProvider: () -> Boolean = {
+                        val maxSize = carouselItemDrawInfo.maxSize.coerceAtLeast(1f)
+                        carouselItemDrawInfo.size >= maxSize * 0.72f
+                    }
 
                     MornyeFavoriteStageItem(
                         song = song,
                         isCurrentSong = currentSongId == song.id,
                         isPlaying = isPlaying,
-                        notchedShape = notchedShape,
-                        notchProgress = notchProgress,
-                        playButtonOffsetX = playOffsetX,
-                        playButtonOffsetY = playOffsetY,
-                        textAlpha = textAlpha,
-                        textTranslationX = drawInfo.maskRect.left,
-                        isHero = isHero,
+                        cardClipModifier = cardClipModifier,
+                        textLayerModifier = textLayerModifier,
+                        playButtonModifier = playButtonModifier,
+                        isHeroProvider = isHeroProvider,
                         onStripTap = { scope.launch { carouselState.animateScrollToItem(index) } },
                         onPlayPause = onPlayPause,
                         onSongClick = onSongClick,
@@ -1068,13 +1092,10 @@ private fun MornyeFavoriteStageItem(
     song: Song,
     isCurrentSong: Boolean,
     isPlaying: Boolean,
-    notchedShape: Shape,
-    notchProgress: Float,
-    playButtonOffsetX: Int,
-    playButtonOffsetY: Int,
-    textAlpha: Float,
-    textTranslationX: Float,
-    isHero: Boolean,
+    cardClipModifier: Modifier,
+    textLayerModifier: Modifier,
+    playButtonModifier: Modifier,
+    isHeroProvider: () -> Boolean,
     onStripTap: () -> Unit,
     onPlayPause: () -> Unit,
     onSongClick: (Song) -> Unit,
@@ -1089,11 +1110,11 @@ private fun MornyeFavoriteStageItem(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(MornyeCardHeight)
-                .clip(notchedShape)
+                .then(cardClipModifier)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                 .combinedClickable(
-                    onClick = { if (isHero) onSongClick(song) else onStripTap() },
-                    onLongClick = if (isHero) ({ onSongLongClick(song) }) else null
+                    onClick = { if (isHeroProvider()) onSongClick(song) else onStripTap() },
+                    onLongClick = { if (isHeroProvider()) onSongLongClick(song) }
                 )
         ) {
             SmartImage(
@@ -1117,10 +1138,7 @@ private fun MornyeFavoriteStageItem(
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .graphicsLayer {
-                        alpha = textAlpha
-                        translationX = textTranslationX
-                    }
+                    .then(textLayerModifier)
                     .padding(start = 20.dp, bottom = 18.dp, end = 94.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
@@ -1144,23 +1162,20 @@ private fun MornyeFavoriteStageItem(
             }
         }
 
-        if (notchProgress > 0.12f) {
-            val btnScale = ((notchProgress - 0.12f) / 0.88f).coerceIn(0f, 1f)
-            MornyePlayButton(
-                style = MornyePlayButtonStyle.WAVY_COOKIE_9,
-                isActive = isCurrentSong,
-                isPlaying = isPlaying,
-                enabled = notchProgress > 0.5f,
-                contentDescription = if (isCurrentSong && isPlaying) "Pause ${song.title}" else "Play ${song.title}",
-                onClick = { if (isCurrentSong) onPlayPause() else onSongClick(song) },
-                modifier = Modifier
-                    .offset { IntOffset(playButtonOffsetX, playButtonOffsetY) }
-                    .graphicsLayer {
-                        scaleX = 0.6f + 0.4f * btnScale
-                        scaleY = 0.6f + 0.4f * btnScale
-                        alpha = btnScale
-                    }
-            )
-        }
+        MornyePlayButton(
+            style = MornyePlayButtonStyle.WAVY_COOKIE_9,
+            isActive = isCurrentSong,
+            isPlaying = isPlaying,
+            enabled = true,
+            contentDescription = if (isCurrentSong && isPlaying) "Pause ${song.title}" else "Play ${song.title}",
+            onClick = {
+                if (isHeroProvider()) {
+                    if (isCurrentSong) onPlayPause() else onSongClick(song)
+                } else {
+                    onStripTap()
+                }
+            },
+            modifier = playButtonModifier
+        )
     }
 }
