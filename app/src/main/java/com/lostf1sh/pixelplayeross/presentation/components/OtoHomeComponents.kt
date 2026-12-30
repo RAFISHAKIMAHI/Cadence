@@ -29,8 +29,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -71,6 +73,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel
+import androidx.compose.material3.carousel.rememberCarouselState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -88,6 +92,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
@@ -151,6 +156,79 @@ private fun rememberExpressiveCornerRadius(
         label = "homeExpressiveCornerRadius"
     )
     return corner
+}
+
+internal data class ExpressiveEdgeTransform(
+    val scale: Float,
+    val alpha: Float,
+    val pivotX: Float,
+    val pivotY: Float
+)
+
+internal fun computeExpressiveEdgeTransform(
+    itemOffset: Int,
+    itemSize: Int,
+    viewportStart: Int,
+    viewportEnd: Int,
+    isCircular: Boolean
+): ExpressiveEdgeTransform {
+    if (itemSize <= 0) return ExpressiveEdgeTransform(1f, 1f, 0.5f, 0.5f)
+    val itemEnd = itemOffset + itemSize
+    val visibleStart = maxOf(itemOffset, viewportStart)
+    val visibleEnd = minOf(itemEnd, viewportEnd)
+    val visibleFraction = ((visibleEnd - visibleStart).toFloat() / itemSize.toFloat()).coerceIn(0f, 1f)
+    if (visibleFraction >= 0.995f) return ExpressiveEdgeTransform(1f, 1f, 0.5f, 0.5f)
+
+    val isExitingLeading = itemOffset < viewportStart
+    val isExitingTrailing = itemEnd > viewportEnd
+    val pivotX = when {
+        isExitingLeading && !isExitingTrailing -> if (isCircular) 0.88f else 0.92f
+        isExitingTrailing && !isExitingLeading -> if (isCircular) 0.12f else 0.08f
+        else -> 0.5f
+    }
+    val pivotY = if (isCircular) 0.40f else 0.45f
+    val eased = visibleFraction * visibleFraction * (3f - 2f * visibleFraction)
+
+    return if (isCircular) {
+        ExpressiveEdgeTransform(
+            scale = 0.16f + 0.84f * eased,
+            alpha = ((visibleFraction - 0.06f) / 0.58f).coerceIn(0f, 1f),
+            pivotX = pivotX,
+            pivotY = pivotY
+        )
+    } else {
+        ExpressiveEdgeTransform(
+            scale = 0.52f + 0.48f * eased,
+            alpha = ((visibleFraction - 0.08f) / 0.54f).coerceIn(0f, 1f),
+            pivotX = pivotX,
+            pivotY = pivotY
+        )
+    }
+}
+
+private fun Modifier.expressiveEdgeShrink(
+    listState: LazyListState,
+    itemKey: Any,
+    enabled: Boolean,
+    isCircular: Boolean
+): Modifier {
+    if (!enabled) return this
+    return this.graphicsLayer {
+        val layoutInfo = listState.layoutInfo
+        val itemInfo = layoutInfo.visibleItemsInfo.firstOrNull { it.key == itemKey }
+            ?: return@graphicsLayer
+        val transform = computeExpressiveEdgeTransform(
+            itemOffset = itemInfo.offset,
+            itemSize = itemInfo.size,
+            viewportStart = layoutInfo.viewportStartOffset,
+            viewportEnd = layoutInfo.viewportEndOffset,
+            isCircular = isCircular
+        )
+        scaleX = transform.scale
+        scaleY = transform.scale
+        alpha = transform.alpha
+        transformOrigin = TransformOrigin(transform.pivotX, transform.pivotY)
+    }
 }
 
 /**
@@ -576,11 +654,19 @@ data class PinnedHomePlaylistCard(
     val coverSongs: ImmutableList<Song>
 )
 
+private sealed interface FeaturedMixEntry {
+    data object TimeOfDay : FeaturedMixEntry
+    data object Rediscover : FeaturedMixEntry
+    data object YourMix : FeaturedMixEntry
+    data class Pinned(val pinned: PinnedHomePlaylistCard) : FeaturedMixEntry
+}
+
 /**
  * Horizontal carousel of tall gradient mix cards:
  * Time-of-day Mix (with live analog clock artwork), Rediscover (with vinyl artwork), Your Mix,
  * followed by any user-pinned playlists in the exact same tall rounded card shape.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OtoFeaturedMixesCarousel(
     hasDailyMix: Boolean,
@@ -594,6 +680,7 @@ fun OtoFeaturedMixesCarousel(
     onPinnedPlaylistLongClick: (com.lostf1sh.pixelplayeross.data.model.Playlist) -> Unit = {},
     cardWidth: Dp = OtoMixCardWidth,
     archEffectEnabled: Boolean = false,
+    expressiveCarouselEnabled: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val currentTime = remember { LocalTime.now() }
@@ -604,6 +691,117 @@ fun OtoFeaturedMixesCarousel(
             in 17..20 -> R.string.home_oto_mix_evening
             else -> R.string.home_oto_mix_late_night
         }
+    }
+
+    val entries = remember(hasDailyMix, hasRediscover, hasYourMix, pinnedPlaylists) {
+        buildList {
+            if (hasDailyMix) add(FeaturedMixEntry.TimeOfDay)
+            if (hasRediscover) add(FeaturedMixEntry.Rediscover)
+            if (hasYourMix) add(FeaturedMixEntry.YourMix)
+            pinnedPlaylists.forEach { add(FeaturedMixEntry.Pinned(it)) }
+        }
+    }
+
+    if (expressiveCarouselEnabled && entries.size >= 2) {
+        val carouselState = rememberCarouselState { entries.size }
+        val carouselShape = RoundedCornerShape(28.dp)
+        val containerModifier = if (archEffectEnabled) {
+            modifier
+                .fillMaxWidth()
+                .height(OtoMixCardHeight)
+                .padding(horizontal = 16.dp)
+                .clip(carouselShape)
+        } else {
+            modifier
+                .fillMaxWidth()
+                .height(OtoMixCardHeight)
+        }
+
+        HorizontalMultiBrowseCarousel(
+            state = carouselState,
+            preferredItemWidth = maxOf(cardWidth + 56.dp, 248.dp),
+            itemSpacing = 12.dp,
+            contentPadding = if (archEffectEnabled) PaddingValues(0.dp) else PaddingValues(horizontal = 16.dp),
+            modifier = containerModifier
+        ) { index ->
+            val entry = entries.getOrNull(index) ?: return@HorizontalMultiBrowseCarousel
+            val textLayerModifier = Modifier.graphicsLayer {
+                val maxSize = carouselItemDrawInfo.maxSize
+                val frac = if (maxSize > 0f) (carouselItemDrawInfo.size / maxSize).coerceIn(0f, 1f) else 1f
+                alpha = ((frac - 0.55f) / 0.27f).coerceIn(0f, 1f)
+                translationX = carouselItemDrawInfo.maskRect.left
+            }
+            val slotModifier = Modifier
+                .fillMaxSize()
+                .maskClip(carouselShape)
+
+            when (entry) {
+                FeaturedMixEntry.TimeOfDay -> OtoEditorialMixCard(
+                    eyebrow = stringResource(R.string.home_oto_mix_for_this_hour),
+                    title = stringResource(timeOfDayTitleRes),
+                    gradientColors = listOf(
+                        Color(0xFF5D3C36),
+                        Color(0xFF422824),
+                        Color(0xFF261716)
+                    ),
+                    accentColor = Color(0xFFEBCBC5),
+                    onClick = onTimeOfDayMixClick,
+                    cardWidth = cardWidth,
+                    cardModifier = slotModifier,
+                    textLayerModifier = textLayerModifier,
+                    artwork = {
+                        ClockMixArtwork(
+                            hour = currentTime.hour,
+                            minute = currentTime.minute,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                )
+                FeaturedMixEntry.Rediscover -> OtoEditorialMixCard(
+                    eyebrow = stringResource(R.string.home_oto_mix_from_your_past),
+                    title = stringResource(R.string.home_oto_mix_rediscover),
+                    gradientColors = listOf(
+                        Color(0xFF493B5B),
+                        Color(0xFF322741),
+                        Color(0xFF1C1626)
+                    ),
+                    accentColor = Color(0xFFD9CBEB),
+                    onClick = onRediscoverClick,
+                    cardWidth = cardWidth,
+                    cardModifier = slotModifier,
+                    textLayerModifier = textLayerModifier,
+                    artwork = {
+                        VinylMixArtwork(modifier = Modifier.fillMaxSize())
+                    }
+                )
+                FeaturedMixEntry.YourMix -> OtoEditorialMixCard(
+                    eyebrow = stringResource(R.string.home_oto_mix_made_for_you),
+                    title = stringResource(R.string.home_oto_mix_your_mix),
+                    gradientColors = listOf(
+                        Color(0xFF25484E),
+                        Color(0xFF1A3338),
+                        Color(0xFF112126)
+                    ),
+                    accentColor = Color(0xFFBEE3E8),
+                    onClick = onYourMixClick,
+                    cardWidth = cardWidth,
+                    cardModifier = slotModifier,
+                    textLayerModifier = textLayerModifier,
+                    artwork = {
+                        PulseRingsMixArtwork(modifier = Modifier.fillMaxSize())
+                    }
+                )
+                is FeaturedMixEntry.Pinned -> OtoPinnedPlaylistMixCard(
+                    pinned = entry.pinned,
+                    cardWidth = cardWidth,
+                    cardModifier = slotModifier,
+                    textLayerModifier = textLayerModifier,
+                    onClick = { onPinnedPlaylistClick(entry.pinned.playlist) },
+                    onLongClick = { onPinnedPlaylistLongClick(entry.pinned.playlist) }
+                )
+            }
+        }
+        return
     }
 
     val rowModifier = if (archEffectEnabled) {
@@ -725,7 +923,9 @@ private fun OtoPinnedPlaylistMixCard(
     pinned: PinnedHomePlaylistCard,
     cardWidth: Dp,
     onClick: () -> Unit,
-    onLongClick: () -> Unit
+    onLongClick: () -> Unit,
+    cardModifier: Modifier? = null,
+    textLayerModifier: Modifier = Modifier
 ) {
     val playlist = pinned.playlist
     val hasCustomCover = remember(playlist.coverImageUri, playlist.coverColorArgb, playlist.coverIconName) {
@@ -782,15 +982,17 @@ private fun OtoPinnedPlaylistMixCard(
     val cardCorner = rememberExpressiveCornerRadius(interactionSource, idleCorner = 28.dp, pressedCorner = 18.dp)
     val dynamicCardShape = RoundedCornerShape(cardCorner)
 
+    val baseModifier = cardModifier ?: Modifier
+        .width(cardWidth)
+        .height(OtoMixCardHeight)
+        .clip(dynamicCardShape)
+
     Box(
-        modifier = Modifier
-            .width(cardWidth)
-            .height(OtoMixCardHeight)
+        modifier = baseModifier
             .graphicsLayer {
                 scaleX = pressScale
                 scaleY = pressScale
             }
-            .clip(dynamicCardShape)
             .background(
                 brush = Brush.linearGradient(
                     colors = gradientColors,
@@ -877,6 +1079,7 @@ private fun OtoPinnedPlaylistMixCard(
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
+                .then(textLayerModifier)
                 .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
@@ -1223,21 +1426,24 @@ private fun OtoEditorialMixCard(
     accentColor: Color,
     onClick: () -> Unit,
     cardWidth: Dp,
+    cardModifier: Modifier? = null,
+    textLayerModifier: Modifier = Modifier,
     artwork: @Composable () -> Unit
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressScale = rememberExpressivePressScale(interactionSource, pressedScale = 0.96f)
     val cardCorner = rememberExpressiveCornerRadius(interactionSource, idleCorner = 24.dp, pressedCorner = 16.dp)
     val cardShape = RoundedCornerShape(cardCorner)
+    val baseModifier = cardModifier ?: Modifier
+        .width(cardWidth)
+        .height(OtoMixCardHeight)
+        .clip(cardShape)
     Box(
-        modifier = Modifier
-            .width(cardWidth)
-            .height(OtoMixCardHeight)
+        modifier = baseModifier
             .graphicsLayer {
                 scaleX = pressScale
                 scaleY = pressScale
             }
-            .clip(cardShape)
             .background(
                 brush = Brush.linearGradient(
                     colors = gradientColors,
@@ -1268,6 +1474,7 @@ private fun OtoEditorialMixCard(
         Column(
             modifier = Modifier
                 .align(Alignment.BottomStart)
+                .then(textLayerModifier)
                 .padding(start = 18.dp, end = 16.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
@@ -1897,10 +2104,12 @@ fun OtoRecentlyPlayedAlbumsSection(
     onAlbumOptionsClick: (Album) -> Unit,
     onSeeAllClick: () -> Unit,
     archEffectEnabled: Boolean = false,
+    edgeShrinkEnabled: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     if (albums.isEmpty()) return
 
+    val listState = rememberLazyListState()
     val albumArchShape = rememberTopBandArchShape(
         topBandHeight = OtoAlbumCardSize,
         topCornerRadius = 18.dp
@@ -1925,6 +2134,7 @@ fun OtoRecentlyPlayedAlbumsSection(
         }
 
         LazyRow(
+            state = listState,
             modifier = rowModifier,
             contentPadding = if (archEffectEnabled) PaddingValues(0.dp) else PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp)
@@ -1938,7 +2148,13 @@ fun OtoRecentlyPlayedAlbumsSection(
                     album = album,
                     onClick = { onAlbumClick(album) },
                     onPlayClick = { onPlayAlbumClick(album) },
-                    onMoreClick = { onAlbumOptionsClick(album) }
+                    onMoreClick = { onAlbumOptionsClick(album) },
+                    modifier = Modifier.expressiveEdgeShrink(
+                        listState = listState,
+                        itemKey = album.id,
+                        enabled = edgeShrinkEnabled,
+                        isCircular = false
+                    )
                 )
             }
         }
@@ -1948,12 +2164,14 @@ fun OtoRecentlyPlayedAlbumsSection(
 /**
  * Wide banner carousel matching Oto Music's "Top albums" section.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OtoTopAlbumsBannerSection(
     albums: ImmutableList<Album>,
     onAlbumClick: (Album) -> Unit,
     onSeeAllClick: () -> Unit,
     archEffectEnabled: Boolean = false,
+    expressiveCarouselEnabled: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     if (albums.isEmpty()) return
@@ -1967,29 +2185,69 @@ fun OtoTopAlbumsBannerSection(
             onActionClick = onSeeAllClick
         )
 
-        val rowModifier = if (archEffectEnabled) {
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .clip(RoundedCornerShape(22.dp))
-        } else {
-            Modifier.fillMaxWidth()
-        }
+        if (expressiveCarouselEnabled && albums.size >= 2) {
+            val carouselState = rememberCarouselState { albums.size }
+            val carouselShape = RoundedCornerShape(22.dp)
+            val containerModifier = if (archEffectEnabled) {
+                Modifier
+                    .fillMaxWidth()
+                    .height(176.dp)
+                    .padding(horizontal = 16.dp)
+                    .clip(carouselShape)
+            } else {
+                Modifier
+                    .fillMaxWidth()
+                    .height(176.dp)
+            }
 
-        LazyRow(
-            modifier = rowModifier,
-            contentPadding = if (archEffectEnabled) PaddingValues(0.dp) else PaddingValues(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            items(
-                items = albums,
-                key = { "top_album_${it.id}" },
-                contentType = { "oto_top_album_banner" }
-            ) { album ->
+            HorizontalMultiBrowseCarousel(
+                state = carouselState,
+                preferredItemWidth = 286.dp,
+                itemSpacing = 10.dp,
+                contentPadding = if (archEffectEnabled) PaddingValues(0.dp) else PaddingValues(horizontal = 16.dp),
+                modifier = containerModifier
+            ) { index ->
+                val album = albums.getOrNull(index) ?: return@HorizontalMultiBrowseCarousel
+                val textLayerModifier = Modifier.graphicsLayer {
+                    val maxSize = carouselItemDrawInfo.maxSize
+                    val frac = if (maxSize > 0f) (carouselItemDrawInfo.size / maxSize).coerceIn(0f, 1f) else 1f
+                    alpha = ((frac - 0.55f) / 0.27f).coerceIn(0f, 1f)
+                    translationX = carouselItemDrawInfo.maskRect.left
+                }
                 OtoTopAlbumBannerCard(
                     album = album,
-                    onClick = { onAlbumClick(album) }
+                    onClick = { onAlbumClick(album) },
+                    cardModifier = Modifier
+                        .fillMaxSize()
+                        .maskClip(carouselShape),
+                    textLayerModifier = textLayerModifier
                 )
+            }
+        } else {
+            val rowModifier = if (archEffectEnabled) {
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .clip(RoundedCornerShape(22.dp))
+            } else {
+                Modifier.fillMaxWidth()
+            }
+
+            LazyRow(
+                modifier = rowModifier,
+                contentPadding = if (archEffectEnabled) PaddingValues(0.dp) else PaddingValues(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                items(
+                    items = albums,
+                    key = { "top_album_${it.id}" },
+                    contentType = { "oto_top_album_banner" }
+                ) { album ->
+                    OtoTopAlbumBannerCard(
+                        album = album,
+                        onClick = { onAlbumClick(album) }
+                    )
+                }
             }
         }
     }
@@ -1998,21 +2256,24 @@ fun OtoTopAlbumsBannerSection(
 @Composable
 private fun OtoTopAlbumBannerCard(
     album: Album,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    cardModifier: Modifier? = null,
+    textLayerModifier: Modifier = Modifier
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressScale = rememberExpressivePressScale(interactionSource, pressedScale = 0.96f)
     val corner = rememberExpressiveCornerRadius(interactionSource, idleCorner = 22.dp, pressedCorner = 14.dp)
     val shape = RoundedCornerShape(corner)
+    val baseModifier = cardModifier ?: Modifier
+        .width(276.dp)
+        .height(164.dp)
+        .clip(shape)
     Box(
-        modifier = Modifier
-            .width(276.dp)
-            .height(164.dp)
+        modifier = baseModifier
             .graphicsLayer {
                 scaleX = pressScale
                 scaleY = pressScale
             }
-            .clip(shape)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .clickable(
                 interactionSource = interactionSource,
@@ -2041,6 +2302,7 @@ private fun OtoTopAlbumBannerCard(
         Column(
             modifier = Modifier
                 .align(Alignment.BottomStart)
+                .then(textLayerModifier)
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
@@ -2077,10 +2339,12 @@ fun OtoFavoritesSection(
     onSongLongClick: (Song) -> Unit,
     onSeeAllClick: () -> Unit,
     archEffectEnabled: Boolean = false,
+    edgeShrinkEnabled: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     if (songs.isEmpty()) return
 
+    val listState = rememberLazyListState()
     val favoritesArchShape = rememberTopBandArchShape(
         topBandHeight = OtoAlbumCardSize,
         topCornerRadius = 18.dp
@@ -2105,6 +2369,7 @@ fun OtoFavoritesSection(
         }
 
         LazyRow(
+            state = listState,
             modifier = rowModifier,
             contentPadding = if (archEffectEnabled) PaddingValues(0.dp) else PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp)
@@ -2126,6 +2391,12 @@ fun OtoFavoritesSection(
                 Column(
                     modifier = Modifier
                         .width(OtoAlbumCardSize)
+                        .expressiveEdgeShrink(
+                            listState = listState,
+                            itemKey = "fav_song_${song.id}",
+                            enabled = edgeShrinkEnabled,
+                            isCircular = false
+                        )
                         .graphicsLayer {
                             scaleX = pressScale
                             scaleY = pressScale
@@ -2181,14 +2452,15 @@ private fun OtoAlbumCard(
     album: Album,
     onClick: () -> Unit,
     onPlayClick: () -> Unit,
-    onMoreClick: () -> Unit
+    onMoreClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val cardInteraction = remember { MutableInteractionSource() }
     val cardScale = rememberExpressivePressScale(cardInteraction, pressedScale = 0.95f)
     val artCorner = rememberExpressiveCornerRadius(cardInteraction, idleCorner = 18.dp, pressedCorner = 12.dp)
     val artShape = RoundedCornerShape(artCorner)
     Column(
-        modifier = Modifier
+        modifier = modifier
             .width(OtoAlbumCardSize)
             .graphicsLayer {
                 scaleX = cardScale
@@ -2308,6 +2580,7 @@ fun OtoRecentArtistsSection(
     onArtistClick: (Artist) -> Unit,
     onSeeAllClick: () -> Unit,
     archEffectEnabled: Boolean = false,
+    edgeShrinkEnabled: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     OtoArtistsCarouselSection(
@@ -2316,6 +2589,7 @@ fun OtoRecentArtistsSection(
         onArtistClick = onArtistClick,
         onSeeAllClick = onSeeAllClick,
         archEffectEnabled = archEffectEnabled,
+        edgeShrinkEnabled = edgeShrinkEnabled,
         modifier = modifier
     )
 }
@@ -2329,6 +2603,7 @@ fun OtoTopArtistsSection(
     onArtistClick: (Artist) -> Unit,
     onSeeAllClick: () -> Unit,
     archEffectEnabled: Boolean = false,
+    edgeShrinkEnabled: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     OtoArtistsCarouselSection(
@@ -2337,6 +2612,7 @@ fun OtoTopArtistsSection(
         onArtistClick = onArtistClick,
         onSeeAllClick = onSeeAllClick,
         archEffectEnabled = archEffectEnabled,
+        edgeShrinkEnabled = edgeShrinkEnabled,
         modifier = modifier
     )
 }
@@ -2348,10 +2624,12 @@ private fun OtoArtistsCarouselSection(
     onArtistClick: (Artist) -> Unit,
     onSeeAllClick: () -> Unit,
     archEffectEnabled: Boolean,
+    edgeShrinkEnabled: Boolean,
     modifier: Modifier = Modifier
 ) {
     if (artists.isEmpty()) return
 
+    val listState = rememberLazyListState()
     val circularArtistArchShape = rememberTopBandArchShape(
         topBandHeight = OtoArtistAvatarSize,
         topCornerRadius = OtoArtistAvatarSize / 2
@@ -2376,6 +2654,7 @@ private fun OtoArtistsCarouselSection(
         }
 
         LazyRow(
+            state = listState,
             modifier = rowModifier,
             contentPadding = if (archEffectEnabled) PaddingValues(0.dp) else PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp)
@@ -2387,7 +2666,13 @@ private fun OtoArtistsCarouselSection(
             ) { artist ->
                 OtoArtistItem(
                     artist = artist,
-                    onClick = { onArtistClick(artist) }
+                    onClick = { onArtistClick(artist) },
+                    modifier = Modifier.expressiveEdgeShrink(
+                        listState = listState,
+                        itemKey = artist.id,
+                        enabled = edgeShrinkEnabled,
+                        isCircular = true
+                    )
                 )
             }
         }
@@ -2397,7 +2682,8 @@ private fun OtoArtistsCarouselSection(
 @Composable
 private fun OtoArtistItem(
     artist: Artist,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressScale = rememberExpressivePressScale(interactionSource, pressedScale = 0.94f)
@@ -2408,7 +2694,7 @@ private fun OtoArtistItem(
     )
     val avatarShape = RoundedCornerShape(avatarCorner)
     Column(
-        modifier = Modifier
+        modifier = modifier
             .width(OtoArtistAvatarSize)
             .graphicsLayer {
                 scaleX = pressScale

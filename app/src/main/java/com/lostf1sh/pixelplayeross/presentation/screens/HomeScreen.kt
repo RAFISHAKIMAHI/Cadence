@@ -281,6 +281,7 @@ fun HomeScreen(
     val yourMixCardSubtitle = stringResource(R.string.home_oto_mix_your_mix_subtitle)
     val mostPlayedQueueName = stringResource(R.string.home_oto_action_most_played)
     val homeArchConfig = settingsUiState.homeArchEffectConfig
+    val homeMotionConfig = settingsUiState.homeExpressiveMotionConfig
     val homeMotionScheme = MaterialTheme.motionScheme
     val sectionItemFadeIn = remember(homeMotionScheme) { homeMotionScheme.defaultEffectsSpec<Float>() }
     val sectionItemPlacement = remember(homeMotionScheme) {
@@ -511,6 +512,7 @@ fun HomeScreen(
                                         },
                                         cardWidth = if (isWideAdaptive) 216.dp else 190.dp,
                                         archEffectEnabled = homeArchConfig.featuredMixes,
+                                        expressiveCarouselEnabled = homeMotionConfig.featuredMixesCarousel,
                                         onTimeOfDayMixClick = {
                                             if (dailyMixSongs.isNotEmpty()) {
                                                 navController.navigateSafely(Screen.DailyMixScreen.route)
@@ -618,6 +620,7 @@ fun HomeScreen(
                                     OtoRecentlyPlayedAlbumsSection(
                                         albums = displayedRecentAlbums,
                                         archEffectEnabled = homeArchConfig.albumCarousels,
+                                        edgeShrinkEnabled = homeMotionConfig.albumEdgeShrink,
                                         onAlbumClick = { album ->
                                             navController.navigateSafelyReplacing(
                                                 route = Screen.AlbumDetail.createRoute(album.id),
@@ -652,6 +655,7 @@ fun HomeScreen(
                                     OtoRecentArtistsSection(
                                         artists = otoUiState.recentArtists,
                                         archEffectEnabled = homeArchConfig.artistCarousels,
+                                        edgeShrinkEnabled = homeMotionConfig.artistEdgeShrink,
                                         onArtistClick = { artist ->
                                             navController.navigateSafelyReplacing(
                                                 route = Screen.ArtistDetail.createRoute(artist.id),
@@ -773,6 +777,7 @@ fun HomeScreen(
                                     OtoTopAlbumsBannerSection(
                                         albums = otoUiState.topAlbums,
                                         archEffectEnabled = homeArchConfig.albumCarousels,
+                                        expressiveCarouselEnabled = homeMotionConfig.topAlbumsCarousel,
                                         onAlbumClick = { album ->
                                             navController.navigateSafelyReplacing(
                                                 route = Screen.AlbumDetail.createRoute(album.id),
@@ -801,6 +806,7 @@ fun HomeScreen(
                                     OtoTopArtistsSection(
                                         artists = otoUiState.topArtists,
                                         archEffectEnabled = homeArchConfig.artistCarousels,
+                                        edgeShrinkEnabled = homeMotionConfig.artistEdgeShrink,
                                         onArtistClick = { artist ->
                                             navController.navigateSafelyReplacing(
                                                 route = Screen.ArtistDetail.createRoute(artist.id),
@@ -830,6 +836,7 @@ fun HomeScreen(
                                         songs = otoUiState.favoriteSongs,
                                         currentSongId = currentSong?.id,
                                         archEffectEnabled = homeArchConfig.albumCarousels,
+                                        edgeShrinkEnabled = homeMotionConfig.albumEdgeShrink,
                                         onSongClick = { song ->
                                             playerViewModel.showAndPlaySong(
                                                 song = song,

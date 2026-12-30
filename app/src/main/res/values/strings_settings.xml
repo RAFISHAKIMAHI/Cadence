@@ -399,4 +399,22 @@
     <string name="setcat_tablet_side_queue_placement_subtitle">Choose where the queue opens from the tablet right-side player</string>
     <string name="setcat_tablet_side_queue_inside_panel_option">Inside player panel</string>
     <string name="setcat_tablet_side_queue_docked_left_option">Docked left pane</string>
+    <string name="setcat_developer_experiments_subtitle">Feature flags, setup reset, and Home header layout</string>
+    <string name="setcat_developer_tablet_layout_section">Tablet &amp; Player Layout</string>
+    <string name="setcat_developer_tablet_layout_subtitle">Tablet interface mode, sidebar shadow, side player width, and queue</string>
+    <string name="setcat_developer_home_motion_section">Home Expressive Motion</string>
+    <string name="setcat_developer_home_motion_subtitle">Scroll-linked M3 carousels and edge shrink-to-disappear animations</string>
+    <string name="setcat_developer_home_arch_subtitle">Optional rounded arch viewport clipping for Home carousels</string>
+    <string name="setcat_developer_maintenance_subtitle">Regenerate Daily Mix, stats cache, and album art palettes</string>
+    <string name="setcat_developer_diagnostics_subtitle">Crash handler verification tools</string>
+    <string name="setcat_home_motion_all_title">All Home scroll motion</string>
+    <string name="setcat_home_motion_all_subtitle">Toggle all M3 Expressive Home carousels and edge shrink effects together</string>
+    <string name="setcat_home_motion_featured_mixes_title">Featured mixes carousel</string>
+    <string name="setcat_home_motion_featured_mixes_subtitle">Compress side cards into tall pills with smooth text fade on swipe</string>
+    <string name="setcat_home_motion_top_albums_title">Top albums carousel</string>
+    <string name="setcat_home_motion_top_albums_subtitle">Multi-browse hero carousel where outgoing album banners narrow and disappear</string>
+    <string name="setcat_home_motion_album_edge_shrink_title">Albums &amp; Favorites edge shrink</string>
+    <string name="setcat_home_motion_album_edge_shrink_subtitle">Shrink and fade album and favorite cards as they scroll past edges</string>
+    <string name="setcat_home_motion_artist_edge_shrink_title">Artists circular edge shrink</string>
+    <string name="setcat_home_motion_artist_edge_shrink_subtitle">Shrink circular artist avatars down and fade them out at carousel edges</string>
 </resources>
