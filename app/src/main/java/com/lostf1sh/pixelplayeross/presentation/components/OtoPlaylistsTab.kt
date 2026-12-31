@@ -86,6 +86,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -281,7 +282,7 @@ fun OtoPlaylistsTab(
                     .fillMaxHeight()
             ) {
                 val leftPaneGridColumns = if (maxWidth < 250.dp) 1 else 2
-                val allowHeroCollapse = maxHeight < 520.dp
+                val allowHeroCollapse = true
                 val density = LocalDensity.current
                 val maxCollapsePx = remember(density) { with(density) { (114.dp - 48.dp).toPx() } }
                 var collapseOffsetPx by remember { mutableFloatStateOf(0f) }
@@ -685,7 +686,7 @@ fun OtoPlaylistsTab(
                 BoxWithConstraints(
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    val allowHeroCollapse = maxHeight < 520.dp
+                    val allowHeroCollapse = true
                     val density = LocalDensity.current
                     val maxCollapsePx = remember(density) { with(density) { (114.dp - 48.dp).toPx() } }
                     var collapseOffsetPx by remember { mutableFloatStateOf(0f) }
@@ -1271,21 +1272,26 @@ private fun OtoPlaylistGridCard(
                 )
             }
 
-            // Bottom-left translucent dark circular play button
+            // Bottom-left muted Material 3 accent circular play button
+            val playContainerColor = lerp(
+                MaterialTheme.colorScheme.primaryContainer,
+                MaterialTheme.colorScheme.surfaceContainerHigh,
+                0.28f
+            ).copy(alpha = 0.92f)
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .padding(10.dp)
                     .size(36.dp)
                     .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = 0.56f))
+                    .background(playContainerColor)
                     .clickable(onClick = onPlayClick),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Rounded.PlayArrow,
                     contentDescription = stringResource(R.string.cd_play_playlist),
-                    tint = Color.White,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.size(21.dp)
                 )
             }

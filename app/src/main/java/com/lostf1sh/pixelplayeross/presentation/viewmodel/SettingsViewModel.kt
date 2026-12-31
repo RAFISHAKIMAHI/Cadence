@@ -91,6 +91,8 @@ data class SettingsUiState(
     val tabletSideQueuePlacement: String = com.lostf1sh.pixelplayeross.data.preferences.TabletSideQueuePlacement.INSIDE_PANEL,
     val tabletOverlaySidebarShadow: Boolean = false,
     val tabletMiniPlayerCenterOnScreen: Boolean = true,
+    val tabletHomeLeftEdgeShadow: Boolean = false,
+    val tabletHomeRightEdgeShadow: Boolean = true,
     val homeMornyeCardStyle: Boolean = false,
     val homeMornyeMixPlayButtonShape: String = com.lostf1sh.pixelplayeross.data.preferences.MornyeMixPlayButtonShape.ROUNDED_SQUARE,
     val homeArchEffectConfig: com.lostf1sh.pixelplayeross.data.preferences.HomeArchEffectConfig =
@@ -360,6 +362,18 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             userPreferencesRepository.tabletMiniPlayerCenterOnScreenFlow.collect { enabled ->
                 _uiState.update { it.copy(tabletMiniPlayerCenterOnScreen = enabled) }
+            }
+        }
+
+        viewModelScope.launch {
+            userPreferencesRepository.tabletHomeLeftEdgeShadowFlow.collect { enabled ->
+                _uiState.update { it.copy(tabletHomeLeftEdgeShadow = enabled) }
+            }
+        }
+
+        viewModelScope.launch {
+            userPreferencesRepository.tabletHomeRightEdgeShadowFlow.collect { enabled ->
+                _uiState.update { it.copy(tabletHomeRightEdgeShadow = enabled) }
             }
         }
 
@@ -1232,6 +1246,14 @@ class SettingsViewModel @Inject constructor(
 
     fun setTabletMiniPlayerCenterOnScreen(enabled: Boolean) {
         viewModelScope.launch { userPreferencesRepository.setTabletMiniPlayerCenterOnScreen(enabled) }
+    }
+
+    fun setTabletHomeLeftEdgeShadow(enabled: Boolean) {
+        viewModelScope.launch { userPreferencesRepository.setTabletHomeLeftEdgeShadow(enabled) }
+    }
+
+    fun setTabletHomeRightEdgeShadow(enabled: Boolean) {
+        viewModelScope.launch { userPreferencesRepository.setTabletHomeRightEdgeShadow(enabled) }
     }
 
     fun setHomeMornyeCardStyle(enabled: Boolean) {

@@ -26,9 +26,21 @@ val LocalContentPaneDimensionsState = compositionLocalOf<State<Pair<Float, Float
 
 /**
  * True when the redesigned tablet right-side player panel is actively open in push mode,
- * signaling horizontal carousels/shelves to softly fade their trailing edge before the gutter.
+ * signaling horizontal carousels/shelves to show a subtle right-edge shadow before the gutter.
  */
 val LocalIsTabletSidePanelOpen = compositionLocalOf { false }
+
+/**
+ * Developer-configurable visibility of subtle horizontal edge light shadows on Home shelves.
+ * [leftEnabled] is off by default; [rightEnabled] is on by default (only shown when the
+ * tablet side player is expanded).
+ */
+data class TabletHomeEdgeShadows(
+    val leftEnabled: Boolean = false,
+    val rightEnabled: Boolean = true
+)
+
+val LocalTabletHomeEdgeShadows = compositionLocalOf { TabletHomeEdgeShadows() }
 
 /**
  * True when the redesigned split tablet interface is active for the current window.
