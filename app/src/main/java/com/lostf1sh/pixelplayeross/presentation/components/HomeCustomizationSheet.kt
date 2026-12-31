@@ -94,6 +94,15 @@ fun HomeCustomizationSheet(
     var recentAlbumsLimit by remember(currentConfig) {
         mutableIntStateOf(currentConfig.recentAlbumsLimit)
     }
+    var mornyeTopAlbums by remember(currentConfig) {
+        mutableStateOf(currentConfig.mornyeTopAlbums)
+    }
+    var mornyeFeaturedMixes by remember(currentConfig) {
+        mutableStateOf(currentConfig.mornyeFeaturedMixes)
+    }
+    var mornyeFavorites by remember(currentConfig) {
+        mutableStateOf(currentConfig.mornyeFavorites)
+    }
 
     val lazyListState = rememberLazyListState()
     val reorderableState = rememberReorderableLazyListState(lazyListState) { from, to ->
@@ -144,6 +153,9 @@ fun HomeCustomizationSheet(
                         recentlyAddedLimit = HomeLayoutConfig.DEFAULT_RECENTLY_ADDED_LIMIT
                         recentAlbumsSort = HomeAlbumsSort.RECENTLY_PLAYED
                         recentAlbumsLimit = HomeLayoutConfig.DEFAULT_RECENT_ALBUMS_LIMIT
+                        mornyeTopAlbums = true
+                        mornyeFeaturedMixes = false
+                        mornyeFavorites = false
                     }
                 ) {
                     Icon(
@@ -331,6 +343,78 @@ fun HomeCustomizationSheet(
                         }
                     }
                 }
+
+                item(key = "section_stage_cards_divider") {
+                    HorizontalDivider(
+                        modifier = Modifier.padding(vertical = 8.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                    )
+                }
+
+                item(key = "stage_cards_options") {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = stringResource(R.string.home_custom_stage_cards_header),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = stringResource(R.string.home_custom_stage_cards_subtitle),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+
+                        @Composable
+                        fun StageCardToggleRow(
+                            label: String,
+                            checked: Boolean,
+                            onCheckedChange: (Boolean) -> Unit
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(16.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainer,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { onCheckedChange(!checked) }
+                                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        fontWeight = FontWeight.Medium,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Switch(
+                                        checked = checked,
+                                        onCheckedChange = onCheckedChange
+                                    )
+                                }
+                            }
+                        }
+
+                        StageCardToggleRow(
+                            label = stringResource(R.string.home_custom_section_top_albums),
+                            checked = mornyeTopAlbums,
+                            onCheckedChange = { mornyeTopAlbums = it }
+                        )
+                        StageCardToggleRow(
+                            label = stringResource(R.string.home_custom_section_featured_mixes),
+                            checked = mornyeFeaturedMixes,
+                            onCheckedChange = { mornyeFeaturedMixes = it }
+                        )
+                        StageCardToggleRow(
+                            label = stringResource(R.string.home_custom_section_favorites),
+                            checked = mornyeFavorites,
+                            onCheckedChange = { mornyeFavorites = it }
+                        )
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(14.dp))
@@ -353,7 +437,10 @@ fun HomeCustomizationSheet(
                                 recentlyAddedSort = recentlyAddedSort,
                                 recentlyAddedLimit = recentlyAddedLimit,
                                 recentAlbumsSort = recentAlbumsSort,
-                                recentAlbumsLimit = recentAlbumsLimit
+                                recentAlbumsLimit = recentAlbumsLimit,
+                                mornyeTopAlbums = mornyeTopAlbums,
+                                mornyeFeaturedMixes = mornyeFeaturedMixes,
+                                mornyeFavorites = mornyeFavorites
                             )
                         )
                     }

@@ -72,6 +72,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lostf1sh.pixelplayeross.R
+import com.lostf1sh.pixelplayeross.data.model.Album
 import com.lostf1sh.pixelplayeross.data.model.Playlist
 import com.lostf1sh.pixelplayeross.data.model.Song
 import com.lostf1sh.pixelplayeross.data.preferences.MornyeMixPlayButtonShape
@@ -643,6 +644,7 @@ fun MornyeFeaturedMixesStageSection(
                 Modifier
                     .fillMaxWidth()
                     .height(MornyeTotalHeight)
+                    .padding(horizontal = 16.dp)
                     .horizontalEdgeFade(
                         enabled = useTabletEdgeFade,
                         fadeWidth = 20.dp,
@@ -663,7 +665,7 @@ fun MornyeFeaturedMixesStageSection(
                 itemSpacing = 8.dp,
                 minSmallItemWidth = 56.dp,
                 maxSmallItemWidth = 72.dp,
-                contentPadding = if (archEffectEnabled) PaddingValues(0.dp) else PaddingValues(horizontal = 16.dp),
+                contentPadding = PaddingValues(0.dp),
                 modifier = containerModifier
             ) { index ->
                 val entry = entries.getOrNull(index) ?: return@HorizontalMultiBrowseCarousel
@@ -1017,6 +1019,7 @@ fun MornyeFavoritesStageSection(
                     Modifier
                         .fillMaxWidth()
                         .height(MornyeTotalHeight)
+                        .padding(horizontal = 16.dp)
                         .horizontalEdgeFade(
                             enabled = useTabletEdgeFade,
                             fadeWidth = 20.dp,
@@ -1037,7 +1040,7 @@ fun MornyeFavoritesStageSection(
                     itemSpacing = 8.dp,
                     minSmallItemWidth = 56.dp,
                     maxSmallItemWidth = 72.dp,
-                    contentPadding = if (archEffectEnabled) PaddingValues(0.dp) else PaddingValues(horizontal = 16.dp),
+                    contentPadding = PaddingValues(0.dp),
                     modifier = containerModifier
                 ) { index ->
                     val song = visibleSongs.getOrNull(index) ?: return@HorizontalMultiBrowseCarousel
@@ -1171,6 +1174,256 @@ private fun MornyeFavoriteStageItem(
             onClick = {
                 if (isHeroProvider()) {
                     if (isCurrentSong) onPlayPause() else onSongClick(song)
+                } else {
+                    onStripTap()
+                }
+            },
+            modifier = playButtonModifier
+        )
+    }
+}
+
+/**
+ * Mornye-inspired notched hero stage carousel for Top Albums (enabled by default).
+ * Uses Mornye's 9-petal wavy cookie play button in the bottom-right notch.
+ */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@Composable
+fun MornyeTopAlbumsStageSection(
+    albums: ImmutableList<Album>,
+    currentAlbumId: Long?,
+    isPlaying: Boolean,
+    onPlayPause: () -> Unit,
+    onAlbumClick: (Album) -> Unit,
+    onPlayAlbumClick: (Album) -> Unit,
+    onSeeAllClick: () -> Unit,
+    archEffectEnabled: Boolean = false,
+    modifier: Modifier = Modifier
+) {
+    val visibleAlbums = remember(albums) { albums.take(16) }
+    if (visibleAlbums.isEmpty()) return
+
+    val useTabletEdgeFade = LocalUseRedesignedTabletInterface.current || rememberIsTabletLayout()
+    val density = LocalDensity.current
+    val scope = rememberCoroutineScope()
+    val playBtnDiameterPx = with(density) { MornyePlayDiameter.toPx() }
+    val cardHeightPx = with(density) { MornyeCardHeight.toPx() }
+    val overhangPx = with(density) { MornyePlayOverhangBottom.toPx() }
+    val minStripPx = with(density) { MornyeMinStripWidth.toPx() }
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        OtoSectionHeader(
+            title = stringResource(R.string.home_oto_top_albums),
+            onActionClick = onSeeAllClick
+        )
+
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val heroWidth = computeMornyeHeroWidthDp(maxWidth.value, visibleAlbums.size).dp
+            val heroPx = with(density) { heroWidth.toPx() }
+            val notchedShape = remember(heroWidth) {
+                MornyeStageNotchedShape(
+                    cornerRadius = MornyeCardCorner,
+                    playRadius = MornyePlayRadius,
+                    playOverhangBottom = MornyePlayOverhangBottom,
+                    notchGap = MornyeNotchGap,
+                    minStripWidth = MornyeMinStripWidth,
+                    heroWidth = heroWidth
+                )
+            }
+
+            if (visibleAlbums.size == 1) {
+                val singleCardWidthPx = with(density) { (maxWidth - 32.dp).toPx() }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(MornyeTotalHeight)
+                        .padding(horizontal = 16.dp)
+                ) {
+                    MornyeTopAlbumStageItem(
+                        album = visibleAlbums[0],
+                        isCurrentAlbum = currentAlbumId == visibleAlbums[0].id,
+                        isPlaying = isPlaying,
+                        cardClipModifier = Modifier.clip(notchedShape),
+                        textLayerModifier = Modifier,
+                        playButtonModifier = Modifier.offset {
+                            IntOffset(
+                                (singleCardWidthPx - playBtnDiameterPx).roundToInt(),
+                                (cardHeightPx - playBtnDiameterPx + overhangPx).roundToInt()
+                            )
+                        },
+                        isHeroProvider = { true },
+                        onStripTap = {},
+                        onPlayPause = onPlayPause,
+                        onAlbumClick = onAlbumClick,
+                        onPlayAlbumClick = onPlayAlbumClick
+                    )
+                }
+            } else {
+                val carouselState = rememberCarouselState { visibleAlbums.size }
+                val containerModifier = if (archEffectEnabled) {
+                    Modifier
+                        .fillMaxWidth()
+                        .height(MornyeTotalHeight)
+                        .padding(horizontal = 16.dp)
+                        .clip(RoundedCornerShape(MornyeCardCorner))
+                } else {
+                    Modifier
+                        .fillMaxWidth()
+                        .height(MornyeTotalHeight)
+                        .padding(horizontal = 16.dp)
+                        .horizontalEdgeFade(
+                            enabled = useTabletEdgeFade,
+                            fadeWidth = 20.dp,
+                            startStrength = { if (carouselState.currentItem > 0 || carouselState.isScrollInProgress) 1f else 0f },
+                            endStrength = {
+                                if (visibleAlbums.size > 1 && (carouselState.currentItem < visibleAlbums.size - 1 || carouselState.isScrollInProgress)) {
+                                    1f
+                                } else {
+                                    0f
+                                }
+                            }
+                        )
+                }
+
+                HorizontalMultiBrowseCarousel(
+                    state = carouselState,
+                    preferredItemWidth = heroWidth,
+                    itemSpacing = 8.dp,
+                    minSmallItemWidth = 56.dp,
+                    maxSmallItemWidth = 72.dp,
+                    contentPadding = PaddingValues(0.dp),
+                    modifier = containerModifier
+                ) { index ->
+                    val album = visibleAlbums.getOrNull(index) ?: return@HorizontalMultiBrowseCarousel
+                    val cardClipModifier = Modifier.maskClip(notchedShape)
+                    val textLayerModifier = Modifier.graphicsLayer {
+                        val maxSize = carouselItemDrawInfo.maxSize.coerceAtLeast(1f)
+                        val frac = (carouselItemDrawInfo.size / maxSize).coerceIn(0f, 1f)
+                        alpha = ((frac - 0.50f) / 0.30f).coerceIn(0f, 1f)
+                        translationX = carouselItemDrawInfo.maskRect.left
+                    }
+                    val playButtonModifier = Modifier
+                        .offset {
+                            IntOffset(
+                                (carouselItemDrawInfo.maskRect.right - playBtnDiameterPx).roundToInt(),
+                                (cardHeightPx - playBtnDiameterPx + overhangPx).roundToInt()
+                            )
+                        }
+                        .graphicsLayer {
+                            val np = ((carouselItemDrawInfo.size - minStripPx) / (heroPx - minStripPx).coerceAtLeast(1f)).coerceIn(0f, 1f)
+                            val btnScale = ((np - 0.12f) / 0.88f).coerceIn(0f, 1f)
+                            scaleX = 0.6f + 0.4f * btnScale
+                            scaleY = 0.6f + 0.4f * btnScale
+                            alpha = btnScale
+                        }
+                    val isHeroProvider: () -> Boolean = {
+                        val maxSize = carouselItemDrawInfo.maxSize.coerceAtLeast(1f)
+                        carouselItemDrawInfo.size >= maxSize * 0.72f
+                    }
+
+                    MornyeTopAlbumStageItem(
+                        album = album,
+                        isCurrentAlbum = currentAlbumId == album.id,
+                        isPlaying = isPlaying,
+                        cardClipModifier = cardClipModifier,
+                        textLayerModifier = textLayerModifier,
+                        playButtonModifier = playButtonModifier,
+                        isHeroProvider = isHeroProvider,
+                        onStripTap = { scope.launch { carouselState.animateScrollToItem(index) } },
+                        onPlayPause = onPlayPause,
+                        onAlbumClick = onAlbumClick,
+                        onPlayAlbumClick = onPlayAlbumClick
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MornyeTopAlbumStageItem(
+    album: Album,
+    isCurrentAlbum: Boolean,
+    isPlaying: Boolean,
+    cardClipModifier: Modifier,
+    textLayerModifier: Modifier,
+    playButtonModifier: Modifier,
+    isHeroProvider: () -> Boolean,
+    onStripTap: () -> Unit,
+    onPlayPause: () -> Unit,
+    onAlbumClick: (Album) -> Unit,
+    onPlayAlbumClick: (Album) -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(MornyeTotalHeight)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(MornyeCardHeight)
+                .then(cardClipModifier)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .clickable(onClick = { if (isHeroProvider()) onAlbumClick(album) else onStripTap() })
+        ) {
+            SmartImage(
+                model = album.albumArtUriString,
+                contentDescription = stringResource(R.string.cd_album_art_for_title, album.title),
+                targetSize = OtoAlbumArtSize,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0.38f to Color.Transparent,
+                            0.78f to Color.Black.copy(alpha = 0.72f),
+                            1.0f to Color.Black.copy(alpha = 0.90f)
+                        )
+                    )
+            )
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .then(textLayerModifier)
+                    .padding(start = 20.dp, bottom = 18.dp, end = 94.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = album.title,
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 20.sp
+                    ),
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = album.artist,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                    color = Color.White.copy(alpha = 0.84f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+
+        MornyePlayButton(
+            style = MornyePlayButtonStyle.WAVY_COOKIE_9,
+            isActive = isCurrentAlbum,
+            isPlaying = isPlaying,
+            enabled = true,
+            contentDescription = if (isCurrentAlbum && isPlaying) "Pause ${album.title}" else "Play ${album.title}",
+            onClick = {
+                if (isHeroProvider()) {
+                    if (isCurrentAlbum) onPlayPause() else onPlayAlbumClick(album)
                 } else {
                     onStripTap()
                 }

@@ -2125,7 +2125,13 @@ private fun OtoCompactSongTile(
     val shape = RoundedCornerShape(animatedCorner)
     val artShape = RoundedCornerShape(animatedArtCorner)
     val colors = MaterialTheme.colorScheme
-    val containerColor = lerp(colors.surfaceContainerLow, colors.primaryContainer, highlightProgress)
+    val isDarkTheme = LocalPixelPlayerDarkTheme.current
+    val activePillContainer = if (isDarkTheme) {
+        lerp(colors.primaryContainer, colors.surfaceContainerLowest, 0.36f)
+    } else {
+        lerp(colors.primaryContainer, colors.primary, 0.14f)
+    }
+    val containerColor = lerp(colors.surfaceContainerLow, activePillContainer, highlightProgress)
     val titleColor = lerp(colors.onSurface, colors.onPrimaryContainer, highlightProgress)
     val artistColor = lerp(
         colors.onSurfaceVariant,

@@ -83,7 +83,7 @@ const val MIN_TABLET_PLAYER_WIDTH_PERCENT = 26
 const val MAX_TABLET_PLAYER_WIDTH_PERCENT = 50
 const val DEFAULT_TABLET_PLAYER_WIDTH_PERCENT = 34
 
-const val CURRENT_HOME_LAYOUT_SCHEMA_VERSION = 3
+const val CURRENT_HOME_LAYOUT_SCHEMA_VERSION = 4
 
 object MornyeMixPlayButtonShape {
     const val ROUNDED_SQUARE = "rounded_square"
@@ -91,7 +91,7 @@ object MornyeMixPlayButtonShape {
 }
 
 /**
- * Developer-switchable arch clipping controls for Home tab carousels.
+ * Developer-switchable rounded viewport clipping controls for Home tab carousels.
  * Off by default; users can toggle all sections together or individually.
  */
 data class HomeArchEffectConfig(
@@ -106,13 +106,13 @@ data class HomeArchEffectConfig(
 
 /**
  * Developer-switchable scroll-linked Material 3 Expressive motion controls for Home tab carousels.
- * Enabled by default; users can toggle all sections together or individually.
+ * Off by default; users can toggle all sections together or individually.
  */
 data class HomeExpressiveMotionConfig(
-    val featuredMixesCarousel: Boolean = true,
-    val topAlbumsCarousel: Boolean = true,
-    val albumEdgeShrink: Boolean = true,
-    val artistEdgeShrink: Boolean = true
+    val featuredMixesCarousel: Boolean = false,
+    val topAlbumsCarousel: Boolean = false,
+    val albumEdgeShrink: Boolean = false,
+    val artistEdgeShrink: Boolean = false
 ) {
     val allEnabled: Boolean
         get() = featuredMixesCarousel && topAlbumsCarousel && albumEdgeShrink && artistEdgeShrink
@@ -271,6 +271,12 @@ constructor(
                 booleanPreferencesKey("tablet_mini_player_center_screen")
         val HOME_MORNYE_CARD_STYLE =
                 booleanPreferencesKey("home_mornye_card_style")
+        val HOME_MORNYE_TOP_ALBUMS =
+                booleanPreferencesKey("home_mornye_top_albums")
+        val HOME_MORNYE_FEATURED_MIXES =
+                booleanPreferencesKey("home_mornye_featured_mixes")
+        val HOME_MORNYE_FAVORITES =
+                booleanPreferencesKey("home_mornye_favorites")
         val HOME_MORNYE_MIX_PLAY_BUTTON_SHAPE =
                 stringPreferencesKey("home_mornye_mix_play_button_shape")
         val HOME_ARCH_FEATURED_MIXES =
@@ -1006,10 +1012,19 @@ constructor(
                 com.lostf1sh.pixelplayeross.data.model.HomeSectionId.parseHidden(storedHiddenRaw)
             }
             val (effectiveOrder, effectiveHidden) = if (
-                storedSchemaVersion < CURRENT_HOME_LAYOUT_SCHEMA_VERSION
+                storedSchemaVersion < 3
             ) {
                 com.lostf1sh.pixelplayeross.data.model.HomeSectionId.DEFAULT_ORDER to
                     com.lostf1sh.pixelplayeross.data.model.HomeSectionId.DEFAULT_HIDDEN
+            } else if (storedSchemaVersion < CURRENT_HOME_LAYOUT_SCHEMA_VERSION) {
+                val mutable = rawOrder.toMutableList()
+                val topTracksIdx = mutable.indexOf(com.lostf1sh.pixelplayeross.data.model.HomeSectionId.TOP_TRACKS)
+                val recentlyAddedIdx = mutable.indexOf(com.lostf1sh.pixelplayeross.data.model.HomeSectionId.RECENTLY_ADDED)
+                if (topTracksIdx >= 0 && recentlyAddedIdx >= 0 && topTracksIdx < recentlyAddedIdx) {
+                    mutable[topTracksIdx] = com.lostf1sh.pixelplayeross.data.model.HomeSectionId.RECENTLY_ADDED
+                    mutable[recentlyAddedIdx] = com.lostf1sh.pixelplayeross.data.model.HomeSectionId.TOP_TRACKS
+                }
+                mutable.toList() to parsedHidden
             } else {
                 rawOrder to parsedHidden
             }
@@ -1028,19 +1043,23 @@ constructor(
                 ),
                 recentAlbumsLimit = (preferences[PreferencesKeys.HOME_RECENT_ALBUMS_LIMIT]
                     ?: com.lostf1sh.pixelplayeross.data.model.HomeLayoutConfig.DEFAULT_RECENT_ALBUMS_LIMIT)
-                    .coerceIn(4, 24)
+                    .coerceIn(4, 24),
+                mornyeTopAlbums = preferences[PreferencesKeys.HOME_MORNYE_TOP_ALBUMS] ?: true,
+                mornyeFeaturedMixes = preferences[PreferencesKeys.HOME_MORNYE_FEATURED_MIXES] ?: false,
+                mornyeFavorites = preferences[PreferencesKeys.HOME_MORNYE_FAVORITES] ?: false
             )
         }.distinctUntilChanged()
 
     /**
-     * Performs a one-time migration to Home defaults v3 (updated section order/visibility
-     * and default Search pill header style). Subsequent user edits are preserved because
-     * [PreferencesKeys.HOME_LAYOUT_SCHEMA_VERSION] is bumped to [CURRENT_HOME_LAYOUT_SCHEMA_VERSION].
+     * Performs one-time migrations for Home layout defaults:
+     * - < 3: applies updated section order/visibility and Search pill header style.
+     * - == 3: swaps Top tracks and Recently added songs in stored order.
+     * - < 4: initializes per-section Mornye stage card defaults (Top albums ON, Mixes & Favorites OFF).
      */
     suspend fun ensureHomeDefaultsV3Migrated() {
         dataStore.edit { preferences ->
             val storedSchemaVersion = preferences[PreferencesKeys.HOME_LAYOUT_SCHEMA_VERSION] ?: 0
-            if (storedSchemaVersion < CURRENT_HOME_LAYOUT_SCHEMA_VERSION) {
+            if (storedSchemaVersion < 3) {
                 preferences[PreferencesKeys.HOME_SECTION_ORDER] =
                     com.lostf1sh.pixelplayeross.data.model.HomeSectionId.serializeOrder(
                         com.lostf1sh.pixelplayeross.data.model.HomeSectionId.DEFAULT_ORDER
@@ -1050,6 +1069,23 @@ constructor(
                         com.lostf1sh.pixelplayeross.data.model.HomeSectionId.DEFAULT_HIDDEN
                     )
                 preferences[PreferencesKeys.HOME_TOP_BAR_STYLE] = HomeTopBarStyle.SEARCH_PILL
+            } else if (storedSchemaVersion < CURRENT_HOME_LAYOUT_SCHEMA_VERSION) {
+                val rawOrder = com.lostf1sh.pixelplayeross.data.model.HomeSectionId.parseOrder(
+                    preferences[PreferencesKeys.HOME_SECTION_ORDER]
+                ).toMutableList()
+                val topTracksIdx = rawOrder.indexOf(com.lostf1sh.pixelplayeross.data.model.HomeSectionId.TOP_TRACKS)
+                val recentlyAddedIdx = rawOrder.indexOf(com.lostf1sh.pixelplayeross.data.model.HomeSectionId.RECENTLY_ADDED)
+                if (topTracksIdx >= 0 && recentlyAddedIdx >= 0 && topTracksIdx < recentlyAddedIdx) {
+                    rawOrder[topTracksIdx] = com.lostf1sh.pixelplayeross.data.model.HomeSectionId.RECENTLY_ADDED
+                    rawOrder[recentlyAddedIdx] = com.lostf1sh.pixelplayeross.data.model.HomeSectionId.TOP_TRACKS
+                    preferences[PreferencesKeys.HOME_SECTION_ORDER] =
+                        com.lostf1sh.pixelplayeross.data.model.HomeSectionId.serializeOrder(rawOrder)
+                }
+            }
+            if (storedSchemaVersion < CURRENT_HOME_LAYOUT_SCHEMA_VERSION) {
+                preferences[PreferencesKeys.HOME_MORNYE_TOP_ALBUMS] = true
+                preferences[PreferencesKeys.HOME_MORNYE_FEATURED_MIXES] = false
+                preferences[PreferencesKeys.HOME_MORNYE_FAVORITES] = false
                 preferences[PreferencesKeys.HOME_LAYOUT_SCHEMA_VERSION] = CURRENT_HOME_LAYOUT_SCHEMA_VERSION
             }
         }
@@ -1065,6 +1101,9 @@ constructor(
             preferences[PreferencesKeys.HOME_RECENTLY_ADDED_LIMIT] = config.recentlyAddedLimit
             preferences[PreferencesKeys.HOME_RECENT_ALBUMS_SORT] = config.recentAlbumsSort.storageKey
             preferences[PreferencesKeys.HOME_RECENT_ALBUMS_LIMIT] = config.recentAlbumsLimit
+            preferences[PreferencesKeys.HOME_MORNYE_TOP_ALBUMS] = config.mornyeTopAlbums
+            preferences[PreferencesKeys.HOME_MORNYE_FEATURED_MIXES] = config.mornyeFeaturedMixes
+            preferences[PreferencesKeys.HOME_MORNYE_FAVORITES] = config.mornyeFavorites
             preferences[PreferencesKeys.HOME_LAYOUT_SCHEMA_VERSION] = CURRENT_HOME_LAYOUT_SCHEMA_VERSION
         }
     }
@@ -2045,10 +2084,10 @@ constructor(
     val homeExpressiveMotionConfigFlow: Flow<HomeExpressiveMotionConfig> =
         dataStore.data.map { preferences ->
             HomeExpressiveMotionConfig(
-                featuredMixesCarousel = preferences[PreferencesKeys.HOME_MOTION_FEATURED_MIXES_CAROUSEL] ?: true,
-                topAlbumsCarousel = preferences[PreferencesKeys.HOME_MOTION_TOP_ALBUMS_CAROUSEL] ?: true,
-                albumEdgeShrink = preferences[PreferencesKeys.HOME_MOTION_ALBUM_EDGE_SHRINK] ?: true,
-                artistEdgeShrink = preferences[PreferencesKeys.HOME_MOTION_ARTIST_EDGE_SHRINK] ?: true
+                featuredMixesCarousel = preferences[PreferencesKeys.HOME_MOTION_FEATURED_MIXES_CAROUSEL] ?: false,
+                topAlbumsCarousel = preferences[PreferencesKeys.HOME_MOTION_TOP_ALBUMS_CAROUSEL] ?: false,
+                albumEdgeShrink = preferences[PreferencesKeys.HOME_MOTION_ALBUM_EDGE_SHRINK] ?: false,
+                artistEdgeShrink = preferences[PreferencesKeys.HOME_MOTION_ARTIST_EDGE_SHRINK] ?: false
             )
         }.distinctUntilChanged()
 

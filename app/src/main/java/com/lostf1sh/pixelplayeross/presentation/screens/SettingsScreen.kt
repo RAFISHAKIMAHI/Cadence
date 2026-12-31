@@ -127,7 +127,7 @@ fun SettingsScreen(
 
     val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val minTopBarHeight = 64.dp + statusBarHeight
-    val maxTopBarHeight = 180.dp 
+    val maxTopBarHeight = 136.dp + statusBarHeight
 
     val minTopBarHeightPx = with(density) { minTopBarHeight.toPx() }
     val maxTopBarHeightPx = with(density) { maxTopBarHeight.toPx() }
@@ -135,6 +135,13 @@ fun SettingsScreen(
     val uiState by settingsViewModel.uiState.collectAsStateWithLifecycle()
 
     val topBarHeight = remember { Animatable(maxTopBarHeightPx) }
+    LaunchedEffect(maxTopBarHeightPx) {
+        if (lazyListState.firstVisibleItemIndex == 0 && lazyListState.firstVisibleItemScrollOffset == 0) {
+            topBarHeight.snapTo(maxTopBarHeightPx)
+        } else if (topBarHeight.value < minTopBarHeightPx) {
+            topBarHeight.snapTo(minTopBarHeightPx)
+        }
+    }
     val collapseFraction by remember(minTopBarHeightPx, maxTopBarHeightPx) {
         derivedStateOf {
             1f - ((topBarHeight.value - minTopBarHeightPx) /
@@ -386,6 +393,124 @@ fun SettingsScreen(
                                 embeddedInTwoPane = true
                             )
                         }
+                    }
+                }
+            }
+        } else if (com.lostf1sh.pixelplayeross.presentation.utils.LocalUseRedesignedTabletInterface.current) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            top = statusBarHeight + com.lostf1sh.pixelplayeross.presentation.utils.ADAPTIVE_TOP_BAR_TOP_OFFSET,
+                            bottom = 6.dp,
+                            start = 12.dp,
+                            end = 16.dp
+                        )
+                        .height(com.lostf1sh.pixelplayeross.presentation.utils.ADAPTIVE_TOP_BAR_HEIGHT),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    FilledIconButton(
+                        onClick = onNavigationIconClick,
+                        colors = IconButtonDefaults.filledIconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            contentColor = MaterialTheme.colorScheme.onSurface
+                        ),
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = stringResource(R.string.auth_cd_back),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    Text(
+                        text = stringResource(R.string.settings_top_bar_title),
+                        fontFamily = com.lostf1sh.pixelplayeross.ui.theme.RoundedSans,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontSize = 26.sp,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                LazyColumn(
+                    state = lazyListState,
+                    contentPadding = PaddingValues(
+                        top = 4.dp,
+                        start = 16.dp,
+                        end = 16.dp,
+                        bottom = MiniPlayerHeight + navBarInset + 16.dp
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    item {
+                        Surface(
+                            onClick = { isSearchActive = true },
+                            shape = RoundedCornerShape(28.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(56.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(horizontal = 20.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Search,
+                                    contentDescription = stringResource(R.string.search),
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                                Spacer(modifier = Modifier.width(16.dp))
+                                Text(
+                                    text = stringResource(R.string.settings_search_hint),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
+                    }
+
+                    item {
+                        val colorScheme = MaterialTheme.colorScheme
+                        ExpressiveSettingsGroup {
+                            mainSettingsEntries.forEachIndexed { index, entry ->
+                                val shape = settingsGroupItemShape(index, mainSettingsEntries.size)
+                                val colors = colorScheme.settingsIconColors(entry.iconTone)
+
+                                when (entry) {
+                                    is MainSettingsEntry.Category -> ExpressiveCategoryItem(
+                                        category = entry.category,
+                                        customColors = colors,
+                                        onClick = { navController.navigateSafely(entry.route) },
+                                        shape = shape
+                                    )
+                                    is MainSettingsEntry.Destination -> ExpressiveNavigationItem(
+                                        title = stringResource(entry.titleRes),
+                                        subtitle = stringResource(entry.subtitleRes),
+                                        icon = entry.icon,
+                                        colors = colors,
+                                        onClick = { navController.navigateSafely(entry.route) },
+                                        shape = shape
+                                    )
+                                }
+                                if (index < mainSettingsEntries.lastIndex) {
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(32.dp))
                     }
                 }
             }

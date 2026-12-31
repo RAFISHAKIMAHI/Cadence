@@ -173,6 +173,37 @@ internal fun computeTabletMiniPlayerLeftDp(
     }
 }
 
+internal data class TabletMiniPlayerBoundsDp(
+    val leftDp: Float,
+    val widthDp: Float
+)
+
+internal fun computeTabletMiniPlayerBoundsDp(
+    containerWidthDp: Float,
+    sidebarOccupiedWidthDp: Float,
+    centerOnScreen: Boolean,
+    isSplitDetail: Boolean
+): TabletMiniPlayerBoundsDp {
+    val availableContentWidth = (containerWidthDp - sidebarOccupiedWidthDp).coerceAtLeast(240f)
+    if (isSplitDetail) {
+        val leftPaneWidth =
+            availableContentWidth * com.lostf1sh.pixelplayeross.presentation.utils.DETAIL_SPLIT_LEFT_FRACTION
+        val maxFit = (availableContentWidth - 24f).coerceAtLeast(220f)
+        val width = (leftPaneWidth - 24f).coerceIn(220f, minOf(430f, maxFit))
+        val maxLeft = (containerWidthDp - width - 12f).coerceAtLeast(0f)
+        val left = (sidebarOccupiedWidthDp + 12f).coerceAtMost(maxLeft)
+        return TabletMiniPlayerBoundsDp(leftDp = left, widthDp = width)
+    }
+    val width = minOf(430f, (availableContentWidth - 32f).coerceAtLeast(240f))
+    val left = computeTabletMiniPlayerLeftDp(
+        containerWidthDp = containerWidthDp,
+        sidebarOccupiedWidthDp = sidebarOccupiedWidthDp,
+        miniWidthDp = width,
+        centerOnScreen = centerOnScreen
+    )
+    return TabletMiniPlayerBoundsDp(leftDp = left, widthDp = width)
+}
+
 /**
  * Responsive player host for the redesigned tablet interface:
  *
@@ -203,6 +234,7 @@ fun TabletResponsivePlayerHost(
     sideQueuePlacement: String = TabletSideQueuePlacement.INSIDE_PANEL,
     sidePanelPushesContent: Boolean,
     centerMiniPlayerOnScreen: Boolean = true,
+    isSplitDetail: Boolean = false,
     playerMode: TabletPlayerMode,
     onPlayerModeChange: (TabletPlayerMode) -> Unit,
     sidePanelMorphProgress: Animatable<Float, AnimationVector1D>,
@@ -503,16 +535,16 @@ fun TabletResponsivePlayerHost(
     }
 
     // Geometry interpolation:
-    // 1) Floating bottom-centre capsule (MINI)
-    val availableContentWidth = (containerWidth - sidebarOccupiedWidth).coerceAtLeast(240.dp)
-    val miniWidth = minOf(430.dp, (availableContentWidth - 32.dp).coerceAtLeast(240.dp))
-    val miniHeight = MiniPlayerHeight
-    val miniLeft = computeTabletMiniPlayerLeftDp(
+    // 1) Floating bottom-centre capsule (MINI) — docked in left pane on split detail routes
+    val miniBounds = computeTabletMiniPlayerBoundsDp(
         containerWidthDp = containerWidth.value,
         sidebarOccupiedWidthDp = sidebarOccupiedWidth.value,
-        miniWidthDp = miniWidth.value,
-        centerOnScreen = centerMiniPlayerOnScreen
-    ).dp
+        centerOnScreen = centerMiniPlayerOnScreen,
+        isSplitDetail = isSplitDetail
+    )
+    val miniWidth = miniBounds.widthDp.dp
+    val miniHeight = MiniPlayerHeight
+    val miniLeft = miniBounds.leftDp.dp
     val miniTop = (containerHeight - navBarInset - 16.dp - miniHeight).coerceAtLeast(statusBarInset + 8.dp)
     val miniCorner = 32.dp
 

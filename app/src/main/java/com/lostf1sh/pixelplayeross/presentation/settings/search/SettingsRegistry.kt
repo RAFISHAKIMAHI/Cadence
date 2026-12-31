@@ -1001,18 +1001,6 @@ object SettingsRegistry {
                 onToggle = { viewModel, checked -> viewModel.setTabletMiniPlayerCenterOnScreen(checked) }
             ),
             SettingSpec(
-                id = "developer_home_mornye_card_style",
-                itemKey = "item_developer_home_mornye_card_style",
-                titleRes = R.string.setcat_home_mornye_card_style_title,
-                subtitleRes = R.string.setcat_home_mornye_card_style_subtitle,
-                category = SettingsCategory.DEVELOPER,
-                subscreenRoute = Screen.SettingsCategory.createRoute("developer"),
-                type = SettingType.SWITCH,
-                keywordsStatic = listOf("home", "mornye", "stage", "notch", "card", "carousel", "mixes", "favorites", "wavy", "cookie"),
-                getValue = { it.homeMornyeCardStyle },
-                onToggle = { viewModel, checked -> viewModel.setHomeMornyeCardStyle(checked) }
-            ),
-            SettingSpec(
                 id = "developer_home_mornye_mix_play_button_shape",
                 itemKey = "item_developer_home_mornye_mix_play_button_shape",
                 titleRes = R.string.setcat_home_mornye_mix_play_button_shape_title,

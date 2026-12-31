@@ -357,6 +357,8 @@
     <string name="home_oto_favorites">Favorites</string>
     <string name="home_custom_recently_added_options">RECENTLY ADDED SORT &amp; COUNT</string>
     <string name="home_custom_recent_albums_options">RECENT ALBUMS SORT &amp; COUNT</string>
+    <string name="home_custom_stage_cards_header">MORPH STAGE CARDS</string>
+    <string name="home_custom_stage_cards_subtitle">Use notched hero stage cards with overhanging play buttons for individual Home sections</string>
     <string name="home_custom_sort_newest">Newest first</string>
     <string name="home_custom_sort_oldest">Oldest first</string>
     <string name="home_custom_sort_title">Title (A–Z)</string>

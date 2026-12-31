@@ -1465,6 +1465,7 @@ class MainActivity : ComponentActivity() {
                         sideQueuePlacement = tabletSideQueuePlacement,
                         sidePanelPushesContent = sidePanelPushesContent,
                         centerMiniPlayerOnScreen = tabletMiniPlayerCenterOnScreen,
+                        isSplitDetail = isSplitDetail,
                         playerMode = tabletPlayerMode,
                         onPlayerModeChange = { nextMode ->
                             tabletPlayerMode = nextMode

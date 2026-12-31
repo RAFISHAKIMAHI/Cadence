@@ -36,7 +36,7 @@ class HomeSectionConfigTest {
     }
 
     @Test
-    fun `default layout v3 applies requested section order and hides only on repeat and top artists`() {
+    fun `default layout v4 swaps recently added and top tracks and sets mornye stage defaults`() {
         val defaults = HomeLayoutConfig()
 
         assertEquals(
@@ -46,8 +46,8 @@ class HomeSectionConfigTest {
                 HomeSectionId.RECENTLY_PLAYED_SONGS,
                 HomeSectionId.TOP_ALBUMS,
                 HomeSectionId.RECENT_ARTISTS,
-                HomeSectionId.TOP_TRACKS,
                 HomeSectionId.RECENTLY_ADDED,
+                HomeSectionId.TOP_TRACKS,
                 HomeSectionId.RECENTLY_PLAYED_ALBUMS,
                 HomeSectionId.FAVORITES,
                 HomeSectionId.LISTENING_STATS,
@@ -68,13 +68,17 @@ class HomeSectionConfigTest {
         assertTrue(defaults.isVisible(HomeSectionId.RECENTLY_PLAYED_SONGS))
         assertTrue(defaults.isVisible(HomeSectionId.TOP_ALBUMS))
         assertTrue(defaults.isVisible(HomeSectionId.RECENT_ARTISTS))
-        assertTrue(defaults.isVisible(HomeSectionId.TOP_TRACKS))
         assertTrue(defaults.isVisible(HomeSectionId.RECENTLY_ADDED))
+        assertTrue(defaults.isVisible(HomeSectionId.TOP_TRACKS))
         assertTrue(defaults.isVisible(HomeSectionId.RECENTLY_PLAYED_ALBUMS))
         assertTrue(defaults.isVisible(HomeSectionId.FAVORITES))
         assertTrue(defaults.isVisible(HomeSectionId.LISTENING_STATS))
 
         assertFalse(defaults.isVisible(HomeSectionId.ON_REPEAT))
         assertFalse(defaults.isVisible(HomeSectionId.TOP_ARTISTS))
+
+        assertTrue(defaults.mornyeTopAlbums)
+        assertFalse(defaults.mornyeFeaturedMixes)
+        assertFalse(defaults.mornyeFavorites)
     }
 }
