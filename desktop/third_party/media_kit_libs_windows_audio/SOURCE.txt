@@ -1,0 +1,11 @@
+Plugin: media_kit_libs_windows_audio 1.0.9 (MIT)
+https://github.com/media-kit/media-kit/tree/main/libs/windows/media_kit_libs_windows_audio
+
+x64 and ARM64 libmpv: audio-only LGPL bundles, 20251213
+https://github.com/media-kit/libmpv-win32-audio-cmake/releases/tag/20251213
+Build recipes: https://github.com/media-kit/libmpv-win32-audio-cmake
+mpv source: https://github.com/mpv-player/mpv/tree/v0.35.1 (commit 140ec21)
+FFmpeg build flags: --disable-gpl --disable-nonfree --enable-version3 --disable-vulkan
+mpv build flags: -Dgpl=false -Dvulkan=disabled -Dlibplacebo=disabled -Dgl=disabled
+No Vulkan or GPU driver runtime is required; only standard Windows OS libraries.
+LGPL-3.0 / LGPL-2.1-or-later: https://www.gnu.org/licenses/lgpl-3.0.html

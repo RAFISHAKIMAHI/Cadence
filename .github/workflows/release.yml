@@ -10,6 +10,7 @@ on:
       - "**.md"
       - "LICENSE"
       - ".github/**"
+      - "desktop/**"
   workflow_dispatch:
 
 permissions:
