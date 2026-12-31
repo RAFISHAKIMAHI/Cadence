@@ -1,0 +1,31 @@
+Mornye
+Copyright 2026 zarzet
+SPDX-License-Identifier: LGPL-3.0-only
+Repository: https://github.com/mornyeapp/Mornye
+
+The following files in Cadence Desktop were adapted from Mornye under the
+terms of the GNU Lesser General Public License v3.0 only (LGPL-3.0-only).
+Per LGPL-3.0 section 3, combined distribution with Cadence (GPL-3.0-or-later)
+is permitted while preserving these copyright and license notices.
+
+Adapted components:
+1. desktop/third_party/media_kit_libs_windows_audio/
+   - Adapted from Mornye's third_party/media_kit_libs_windows_audio wrapper
+     (original plugin: media_kit_libs_windows_audio 1.0.9, MIT,
+     Copyright (c) 2021 & onwards Hitesh Kumar Saini).
+   - Downloads SHA-256 verified LGPL libmpv-2.dll from zhongfly/mpv-winbuild.
+2. desktop/lib/services/audio/mpv_audio_filter_chain.dart
+   - Adapted from Mornye's lib/services/media_kit_audio_filters.dart.
+   - Builds libavfilter EQ, preamp, balance, peak limiter, and tempo chains.
+3. desktop/lib/services/audio/media_kit_playback_engine.dart
+   - Adapted from Mornye's lib/services/media_kit_playback_deck.dart.
+   - Implements gapless weak-drain hook, WASAPI exclusive mode with automatic
+     shared fallback and stall detection, cubic volume mapping, and stream info.
+4. desktop/lib/services/windows/windows_smtc_service.dart
+   - Adapted from Mornye's lib/services/media_session_smtc.dart.
+   - Integrates Windows SMTC via smtc_windows and a loopback HTTP art server.
+5. desktop/windows/runner/taskbar_controls.h and taskbar_controls.cpp
+   - Adapted from Mornye's windows/runner/taskbar_controls.{h,cpp}.
+   - Implements Win32 ITaskbarList3 thumbnail toolbar buttons and progress bar.
+
+Full LGPL-3.0-only text: assets/licenses/LGPL-3.0.txt
