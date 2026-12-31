@@ -76,8 +76,6 @@ import com.lostf1sh.pixelplayeross.data.model.Album
 import com.lostf1sh.pixelplayeross.data.model.Playlist
 import com.lostf1sh.pixelplayeross.data.model.Song
 import com.lostf1sh.pixelplayeross.data.preferences.MornyeMixPlayButtonShape
-import com.lostf1sh.pixelplayeross.presentation.utils.LocalUseRedesignedTabletInterface
-import com.lostf1sh.pixelplayeross.presentation.utils.rememberIsTabletLayout
 import java.time.LocalTime
 import kotlin.math.PI
 import kotlin.math.atan2
@@ -334,23 +332,9 @@ private val MornyeCloverShape: Shape = MornyeCookieShape(
     amplitude = 0.17f,
     phaseOffsetRad = PI.toFloat()
 )
-private val MornyeRoundedSquareButtonShape: Shape = RoundedCornerShape(22.dp)
-
-private enum class MornyePlayButtonStyle {
-    WAVY_COOKIE_9,
-    ROUNDED_SQUARE,
-    CIRCLE
-}
-
-private fun String.toMornyeMixButtonStyle(): MornyePlayButtonStyle =
-    when (this) {
-        MornyeMixPlayButtonShape.CIRCLE -> MornyePlayButtonStyle.CIRCLE
-        else -> MornyePlayButtonStyle.ROUNDED_SQUARE
-    }
 
 @Composable
 private fun MornyePlayButton(
-    style: MornyePlayButtonStyle,
     isActive: Boolean,
     isPlaying: Boolean,
     enabled: Boolean,
@@ -366,10 +350,17 @@ private fun MornyePlayButton(
         label = "mornyePlayBtnScale"
     )
 
+    val isSpinning = isActive && isPlaying
+    val cookieMorph by animateFloatAsState(
+        targetValue = if (isSpinning) 1f else 0f,
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow),
+        label = "mornyePlayBtnCookieMorph"
+    )
+
     val rotationAnim = remember { Animatable(0f) }
-    LaunchedEffect(style, isActive, isPlaying) {
-        if (style == MornyePlayButtonStyle.WAVY_COOKIE_9 && isActive && isPlaying) {
-            while (isActive && isPlaying && coroutineContext.isActive) {
+    LaunchedEffect(isSpinning) {
+        if (isSpinning) {
+            while (coroutineContext.isActive) {
                 val start = rotationAnim.value % 360f
                 rotationAnim.snapTo(start)
                 rotationAnim.animateTo(
@@ -380,10 +371,10 @@ private fun MornyePlayButton(
         }
     }
 
-    val shape = when (style) {
-        MornyePlayButtonStyle.WAVY_COOKIE_9 -> MornyeCookie9Shape
-        MornyePlayButtonStyle.ROUNDED_SQUARE -> MornyeRoundedSquareButtonShape
-        MornyePlayButtonStyle.CIRCLE -> CircleShape
+    val animatedShape: Shape = if (cookieMorph > 0.005f) {
+        MornyeCookieShape(lobes = 9, amplitude = 0.08f * cookieMorph)
+    } else {
+        CircleShape
     }
     val containerColor = if (isActive) {
         MaterialTheme.colorScheme.primary
@@ -404,12 +395,14 @@ private fun MornyePlayButton(
                 scaleY = pressScale
             }
             .semantics { this.contentDescription = contentDescription }
-            .clip(shape)
             .clickable(
                 enabled = enabled,
                 role = Role.Button,
                 interactionSource = interactionSource,
-                indication = androidx.compose.material3.ripple(bounded = true),
+                indication = androidx.compose.material3.ripple(
+                    bounded = false,
+                    radius = MornyePlayRadius
+                ),
                 onClick = onClick
             ),
         contentAlignment = Alignment.Center
@@ -418,17 +411,17 @@ private fun MornyePlayButton(
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
-                    if (style == MornyePlayButtonStyle.WAVY_COOKIE_9) {
+                    if (cookieMorph > 0.005f) {
                         rotationZ = rotationAnim.value
                     }
                 },
-            shape = shape,
+            shape = animatedShape,
             color = containerColor,
             shadowElevation = 3.dp,
             tonalElevation = 0.dp
         ) {}
         Icon(
-            imageVector = if (isActive && isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+            imageVector = if (isSpinning) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
             contentDescription = null,
             tint = contentColor,
             modifier = Modifier.size(34.dp)
@@ -567,8 +560,8 @@ fun MornyeFeaturedMixesStageSection(
     }
     if (entries.isEmpty()) return
 
-    val buttonStyle = remember(mixPlayButtonShape) { mixPlayButtonShape.toMornyeMixButtonStyle() }
-    val useTabletEdgeFade = LocalUseRedesignedTabletInterface.current || rememberIsTabletLayout()
+    @Suppress("UNUSED_VARIABLE")
+    val ignoredButtonShape = mixPlayButtonShape
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val playBtnDiameterPx = with(density) { MornyePlayDiameter.toPx() }
@@ -609,7 +602,6 @@ fun MornyeFeaturedMixesStageSection(
                     yourMixSongs = yourMixSongs,
                     currentSongId = currentSongId,
                     isPlaying = isPlaying,
-                    buttonStyle = buttonStyle,
                     cardClipModifier = Modifier.clip(notchedShape),
                     textLayerModifier = Modifier,
                     playButtonModifier = Modifier.offset {
@@ -645,18 +637,6 @@ fun MornyeFeaturedMixesStageSection(
                     .fillMaxWidth()
                     .height(MornyeTotalHeight)
                     .padding(horizontal = 16.dp)
-                    .horizontalEdgeFade(
-                        enabled = useTabletEdgeFade,
-                        fadeWidth = 20.dp,
-                        startStrength = { if (carouselState.currentItem > 0 || carouselState.isScrollInProgress) 1f else 0f },
-                        endStrength = {
-                            if (entries.size > 1 && (carouselState.currentItem < entries.size - 1 || carouselState.isScrollInProgress)) {
-                                1f
-                            } else {
-                                0f
-                            }
-                        }
-                    )
             }
 
             HorizontalMultiBrowseCarousel(
@@ -705,7 +685,6 @@ fun MornyeFeaturedMixesStageSection(
                     yourMixSongs = yourMixSongs,
                     currentSongId = currentSongId,
                     isPlaying = isPlaying,
-                    buttonStyle = buttonStyle,
                     cardClipModifier = cardClipModifier,
                     textLayerModifier = textLayerModifier,
                     playButtonModifier = playButtonModifier,
@@ -739,7 +718,6 @@ private fun MornyeMixStageItem(
     yourMixSongs: ImmutableList<Song>,
     currentSongId: String?,
     isPlaying: Boolean,
-    buttonStyle: MornyePlayButtonStyle,
     cardClipModifier: Modifier,
     textLayerModifier: Modifier,
     playButtonModifier: Modifier,
@@ -918,7 +896,6 @@ private fun MornyeMixStageItem(
         }
 
         MornyePlayButton(
-            style = buttonStyle,
             isActive = isActiveMix,
             isPlaying = isPlaying,
             enabled = true,
@@ -931,7 +908,7 @@ private fun MornyeMixStageItem(
 
 /**
  * Mornye-inspired notched hero stage carousel for Favorites songs.
- * Always keeps Mornye's default 9-petal wavy cookie play/pause button in the bottom-right notch.
+ * Play button starts as a circle and morphs into a rotating 9-petal flowery cookie while playing.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
@@ -949,7 +926,6 @@ fun MornyeFavoritesStageSection(
     val visibleSongs = remember(songs) { songs.take(20) }
     if (visibleSongs.isEmpty()) return
 
-    val useTabletEdgeFade = LocalUseRedesignedTabletInterface.current || rememberIsTabletLayout()
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val playBtnDiameterPx = with(density) { MornyePlayDiameter.toPx() }
@@ -1020,18 +996,6 @@ fun MornyeFavoritesStageSection(
                         .fillMaxWidth()
                         .height(MornyeTotalHeight)
                         .padding(horizontal = 16.dp)
-                        .horizontalEdgeFade(
-                            enabled = useTabletEdgeFade,
-                            fadeWidth = 20.dp,
-                            startStrength = { if (carouselState.currentItem > 0 || carouselState.isScrollInProgress) 1f else 0f },
-                            endStrength = {
-                                if (visibleSongs.size > 1 && (carouselState.currentItem < visibleSongs.size - 1 || carouselState.isScrollInProgress)) {
-                                    1f
-                                } else {
-                                    0f
-                                }
-                            }
-                        )
                 }
 
                 HorizontalMultiBrowseCarousel(
@@ -1166,7 +1130,6 @@ private fun MornyeFavoriteStageItem(
         }
 
         MornyePlayButton(
-            style = MornyePlayButtonStyle.WAVY_COOKIE_9,
             isActive = isCurrentSong,
             isPlaying = isPlaying,
             enabled = true,
@@ -1185,7 +1148,7 @@ private fun MornyeFavoriteStageItem(
 
 /**
  * Mornye-inspired notched hero stage carousel for Top Albums (enabled by default).
- * Uses Mornye's 9-petal wavy cookie play button in the bottom-right notch.
+ * Play button starts as a circle and morphs into a rotating 9-petal flowery cookie while playing.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
@@ -1203,7 +1166,6 @@ fun MornyeTopAlbumsStageSection(
     val visibleAlbums = remember(albums) { albums.take(16) }
     if (visibleAlbums.isEmpty()) return
 
-    val useTabletEdgeFade = LocalUseRedesignedTabletInterface.current || rememberIsTabletLayout()
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val playBtnDiameterPx = with(density) { MornyePlayDiameter.toPx() }
@@ -1274,18 +1236,6 @@ fun MornyeTopAlbumsStageSection(
                         .fillMaxWidth()
                         .height(MornyeTotalHeight)
                         .padding(horizontal = 16.dp)
-                        .horizontalEdgeFade(
-                            enabled = useTabletEdgeFade,
-                            fadeWidth = 20.dp,
-                            startStrength = { if (carouselState.currentItem > 0 || carouselState.isScrollInProgress) 1f else 0f },
-                            endStrength = {
-                                if (visibleAlbums.size > 1 && (carouselState.currentItem < visibleAlbums.size - 1 || carouselState.isScrollInProgress)) {
-                                    1f
-                                } else {
-                                    0f
-                                }
-                            }
-                        )
                 }
 
                 HorizontalMultiBrowseCarousel(
@@ -1416,7 +1366,6 @@ private fun MornyeTopAlbumStageItem(
         }
 
         MornyePlayButton(
-            style = MornyePlayButtonStyle.WAVY_COOKIE_9,
             isActive = isCurrentAlbum,
             isPlaying = isPlaying,
             enabled = true,

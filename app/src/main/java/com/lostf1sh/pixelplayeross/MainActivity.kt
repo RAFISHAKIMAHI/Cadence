@@ -959,6 +959,16 @@ class MainActivity : ComponentActivity() {
             )
         val tabletMiniPlayerCenterOnScreen by userPreferencesRepository.tabletMiniPlayerCenterOnScreenFlow
             .collectAsStateWithLifecycle(initialValue = true)
+        val tabletHomeLeftEdgeShadow by userPreferencesRepository.tabletHomeLeftEdgeShadowFlow
+            .collectAsStateWithLifecycle(initialValue = false)
+        val tabletHomeRightEdgeShadow by userPreferencesRepository.tabletHomeRightEdgeShadowFlow
+            .collectAsStateWithLifecycle(initialValue = true)
+        val tabletHomeEdgeShadows = remember(tabletHomeLeftEdgeShadow, tabletHomeRightEdgeShadow) {
+            com.lostf1sh.pixelplayeross.presentation.utils.TabletHomeEdgeShadows(
+                leftEnabled = tabletHomeLeftEdgeShadow,
+                rightEnabled = tabletHomeRightEdgeShadow
+            )
+        }
         val isTabletRedesignedEligible =
             com.lostf1sh.pixelplayeross.presentation.utils.rememberIsTabletRedesignedEligible()
         val useRedesignedTablet = isTabletRedesignedEligible &&
@@ -1285,6 +1295,42 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
+                    val targetSidePanelPushDp = if (
+                        useRedesignedTablet &&
+                        sidePanelPushesContent &&
+                        showPlayerContentInitially &&
+                        !shouldHideMiniPlayer &&
+                        tabletPlayerMode == com.lostf1sh.pixelplayeross.presentation.components.TabletPlayerMode.SIDE_PANEL
+                    ) {
+                        effectiveSidePanelWidth +
+                            12.dp +
+                            com.lostf1sh.pixelplayeross.presentation.components.TabletSidePanelGutterWidth
+                    } else {
+                        0.dp
+                    }
+                    val targetContentPaneWidthDp = (
+                        containerWidth -
+                            (if (shouldHideTabletSidebar) 0.dp else tabletSidebarOccupiedWidth) -
+                            targetSidePanelPushDp
+                        ).value.coerceAtLeast(240f)
+
+                    LaunchedEffect(
+                        useRedesignedTablet,
+                        sidePanelPushesContent,
+                        targetContentPaneWidthDp,
+                        containerHeight.value,
+                        isDraggingSidePanel
+                    ) {
+                        if (useRedesignedTablet && sidePanelPushesContent && !isDraggingSidePanel) {
+                            val current = contentPaneDimensionsState.value
+                            if (kotlin.math.abs(targetContentPaneWidthDp - current.first) >= 0.5f ||
+                                kotlin.math.abs(containerHeight.value - current.second) >= 0.5f
+                            ) {
+                                contentPaneDimensionsState.value = targetContentPaneWidthDp to containerHeight.value
+                            }
+                        }
+                    }
+
                     Scaffold(
                         modifier = Modifier
                             .weight(1f)
@@ -1331,7 +1377,11 @@ class MainActivity : ComponentActivity() {
                         modifier = Modifier
                             .fillMaxSize()
                             .onSizeChanged { size ->
-                                if (size.width > 0 && size.height > 0) {
+                                val isSidePanelMorphAnimating = useRedesignedTablet &&
+                                    sidePanelPushesContent &&
+                                    tabletSidePanelMorphProgress.isRunning &&
+                                    !isDraggingSidePanel
+                                if (!isSidePanelMorphAnimating && size.width > 0 && size.height > 0) {
                                     val next = with(density) { size.width.toDp().value to size.height.toDp().value }
                                     val current = contentPaneDimensionsState.value
                                     if (kotlin.math.abs(next.first - current.first) >= 0.5f ||
@@ -1344,7 +1394,8 @@ class MainActivity : ComponentActivity() {
                     ) {
                         CompositionLocalProvider(
                             com.lostf1sh.pixelplayeross.presentation.utils.LocalContentPaneDimensionsState provides contentPaneDimensionsState,
-                            com.lostf1sh.pixelplayeross.presentation.utils.LocalIsTabletSidePanelOpen provides isTabletSidePanelActivelyPushing
+                            com.lostf1sh.pixelplayeross.presentation.utils.LocalIsTabletSidePanelOpen provides isTabletSidePanelActivelyPushing,
+                            com.lostf1sh.pixelplayeross.presentation.utils.LocalTabletHomeEdgeShadows provides tabletHomeEdgeShadows
                         ) {
                             AppNavigation(
                                 playerViewModel = playerViewModel,

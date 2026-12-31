@@ -1496,6 +1496,8 @@ fun SettingsCategoryScreen(
                                     "item_developer_tablet_interface_style",
                                     "item_developer_tablet_overlay_sidebar_shadow",
                                     "item_developer_tablet_mini_player_center_screen",
+                                    "item_developer_tablet_home_right_edge_shadow",
+                                    "item_developer_tablet_home_left_edge_shadow",
                                     "item_developer_tablet_player_auto_width",
                                     "item_developer_tablet_player_width",
                                     "item_developer_tablet_side_queue_placement"
@@ -1533,6 +1535,22 @@ fun SettingsCategoryScreen(
                                     onCheckedChange = settingsViewModel::setTabletMiniPlayerCenterOnScreen,
                                     leadingIcon = { Icon(Icons.Rounded.GridView, null, tint = MaterialTheme.colorScheme.secondary) },
                                     modifier = Modifier.settingHighlight("item_developer_tablet_mini_player_center_screen", highlightKey)
+                                )
+                                SwitchSettingItem(
+                                    title = stringResource(R.string.setcat_tablet_home_right_edge_shadow_title),
+                                    subtitle = stringResource(R.string.setcat_tablet_home_right_edge_shadow_subtitle),
+                                    checked = uiState.tabletHomeRightEdgeShadow,
+                                    onCheckedChange = settingsViewModel::setTabletHomeRightEdgeShadow,
+                                    leadingIcon = { Icon(Icons.Rounded.GridView, null, tint = MaterialTheme.colorScheme.secondary) },
+                                    modifier = Modifier.settingHighlight("item_developer_tablet_home_right_edge_shadow", highlightKey)
+                                )
+                                SwitchSettingItem(
+                                    title = stringResource(R.string.setcat_tablet_home_left_edge_shadow_title),
+                                    subtitle = stringResource(R.string.setcat_tablet_home_left_edge_shadow_subtitle),
+                                    checked = uiState.tabletHomeLeftEdgeShadow,
+                                    onCheckedChange = settingsViewModel::setTabletHomeLeftEdgeShadow,
+                                    leadingIcon = { Icon(Icons.Rounded.GridView, null, tint = MaterialTheme.colorScheme.secondary) },
+                                    modifier = Modifier.settingHighlight("item_developer_tablet_home_left_edge_shadow", highlightKey)
                                 )
                                 SwitchSettingItem(
                                     title = stringResource(R.string.setcat_tablet_player_auto_width_title),

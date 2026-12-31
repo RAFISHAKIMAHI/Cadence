@@ -1001,6 +1001,30 @@ object SettingsRegistry {
                 onToggle = { viewModel, checked -> viewModel.setTabletMiniPlayerCenterOnScreen(checked) }
             ),
             SettingSpec(
+                id = "developer_tablet_home_right_edge_shadow",
+                itemKey = "item_developer_tablet_home_right_edge_shadow",
+                titleRes = R.string.setcat_tablet_home_right_edge_shadow_title,
+                subtitleRes = R.string.setcat_tablet_home_right_edge_shadow_subtitle,
+                category = SettingsCategory.DEVELOPER,
+                subscreenRoute = Screen.SettingsCategory.createRoute("developer"),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("tablet", "home", "right", "edge", "shadow", "fade", "carousel", "player", "panel"),
+                getValue = { it.tabletHomeRightEdgeShadow },
+                onToggle = { viewModel, checked -> viewModel.setTabletHomeRightEdgeShadow(checked) }
+            ),
+            SettingSpec(
+                id = "developer_tablet_home_left_edge_shadow",
+                itemKey = "item_developer_tablet_home_left_edge_shadow",
+                titleRes = R.string.setcat_tablet_home_left_edge_shadow_title,
+                subtitleRes = R.string.setcat_tablet_home_left_edge_shadow_subtitle,
+                category = SettingsCategory.DEVELOPER,
+                subscreenRoute = Screen.SettingsCategory.createRoute("developer"),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("tablet", "home", "left", "edge", "shadow", "fade", "carousel", "sidebar"),
+                getValue = { it.tabletHomeLeftEdgeShadow },
+                onToggle = { viewModel, checked -> viewModel.setTabletHomeLeftEdgeShadow(checked) }
+            ),
+            SettingSpec(
                 id = "developer_home_mornye_mix_play_button_shape",
                 itemKey = "item_developer_home_mornye_mix_play_button_shape",
                 titleRes = R.string.setcat_home_mornye_mix_play_button_shape_title,

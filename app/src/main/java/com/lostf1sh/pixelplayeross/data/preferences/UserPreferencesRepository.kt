@@ -269,6 +269,10 @@ constructor(
                 booleanPreferencesKey("tablet_overlay_sidebar_shadow")
         val TABLET_MINI_PLAYER_CENTER_SCREEN =
                 booleanPreferencesKey("tablet_mini_player_center_screen")
+        val TABLET_HOME_LEFT_EDGE_SHADOW =
+                booleanPreferencesKey("tablet_home_left_edge_shadow")
+        val TABLET_HOME_RIGHT_EDGE_SHADOW =
+                booleanPreferencesKey("tablet_home_right_edge_shadow")
         val HOME_MORNYE_CARD_STYLE =
                 booleanPreferencesKey("home_mornye_card_style")
         val HOME_MORNYE_TOP_ALBUMS =
@@ -2005,6 +2009,28 @@ constructor(
     suspend fun setTabletMiniPlayerCenterOnScreen(enabled: Boolean) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.TABLET_MINI_PLAYER_CENTER_SCREEN] = enabled
+        }
+    }
+
+    val tabletHomeLeftEdgeShadowFlow: Flow<Boolean> =
+        dataStore.data.map { preferences ->
+            preferences[PreferencesKeys.TABLET_HOME_LEFT_EDGE_SHADOW] ?: false
+        }.distinctUntilChanged()
+
+    suspend fun setTabletHomeLeftEdgeShadow(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.TABLET_HOME_LEFT_EDGE_SHADOW] = enabled
+        }
+    }
+
+    val tabletHomeRightEdgeShadowFlow: Flow<Boolean> =
+        dataStore.data.map { preferences ->
+            preferences[PreferencesKeys.TABLET_HOME_RIGHT_EDGE_SHADOW] ?: true
+        }.distinctUntilChanged()
+
+    suspend fun setTabletHomeRightEdgeShadow(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.TABLET_HOME_RIGHT_EDGE_SHADOW] = enabled
         }
     }
 

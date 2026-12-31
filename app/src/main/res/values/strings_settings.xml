@@ -419,6 +419,10 @@
     <string name="setcat_home_motion_artist_edge_shrink_subtitle">Shrink circular artist avatars down and fade them out at carousel edges</string>
     <string name="setcat_tablet_mini_player_center_screen_title">Center mini-player on screen</string>
     <string name="setcat_tablet_mini_player_center_screen_subtitle">Align the floating tablet mini-player with the full screen center and navigation bar. Turn off to center within the content area.</string>
+    <string name="setcat_tablet_home_right_edge_shadow_title">Home right-edge light shadow</string>
+    <string name="setcat_tablet_home_right_edge_shadow_subtitle">Show a subtle right-edge shadow on scrollable Home rows when the tablet side player is expanded.</string>
+    <string name="setcat_tablet_home_left_edge_shadow_title">Home left-edge light shadow</string>
+    <string name="setcat_tablet_home_left_edge_shadow_subtitle">Show a subtle left-edge shadow on scrollable Home rows after scrolling past items.</string>
     <string name="setcat_developer_mornye_style_section">Mornye Card Style</string>
     <string name="setcat_developer_mornye_style_subtitle">Notched hero stage carousel for Featured mixes, pinned playlists, and Favorites</string>
     <string name="setcat_home_mornye_card_style_title">Enable Mornye stage cards</string>

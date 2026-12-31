@@ -120,6 +120,7 @@ import com.lostf1sh.pixelplayeross.data.model.Artist
 import com.lostf1sh.pixelplayeross.data.model.Song
 import com.lostf1sh.pixelplayeross.presentation.components.subcomps.PlayingEqIcon
 import com.lostf1sh.pixelplayeross.presentation.utils.LocalIsTabletSidePanelOpen
+import com.lostf1sh.pixelplayeross.presentation.utils.LocalTabletHomeEdgeShadows
 import com.lostf1sh.pixelplayeross.presentation.utils.LocalUseRedesignedTabletInterface
 import com.lostf1sh.pixelplayeross.presentation.utils.rememberIsTabletLayout
 import com.lostf1sh.pixelplayeross.ui.theme.LocalPixelPlayerDarkTheme
@@ -137,6 +138,17 @@ private val OtoArtistAvatarSize = 144.dp
 private val OtoCompactArtSize = Size(240, 240)
 internal val OtoAlbumArtSize = Size(420, 420)
 internal const val OTO_TOP_ALBUM_BANNER_HEIGHT_DP = 158f
+
+@Composable
+private fun rememberHomeEdgeShadowState(): Triple<Boolean, Boolean, Color> {
+    val edgeShadows = LocalTabletHomeEdgeShadows.current
+    val isSidePanelOpen = LocalIsTabletSidePanelOpen.current
+    val isDark = LocalPixelPlayerDarkTheme.current
+    val showLeft = edgeShadows.leftEnabled
+    val showRight = edgeShadows.rightEnabled && isSidePanelOpen
+    val shadowColor = if (isDark) Color.Black.copy(alpha = 0.34f) else Color.Black.copy(alpha = 0.14f)
+    return Triple(showLeft, showRight, shadowColor)
+}
 
 internal fun computeTopAlbumBannerWidthDp(availableWidthDp: Float): Float {
     if (availableWidthDp <= 0f) return 286f
@@ -721,7 +733,7 @@ fun OtoFeaturedMixesCarousel(
         }
     }
 
-    val useTabletEdgeFade = LocalUseRedesignedTabletInterface.current || rememberIsTabletLayout()
+    val (showLeftShadow, showRightShadow, edgeShadowColor) = rememberHomeEdgeShadowState()
     if (expressiveCarouselEnabled && entries.size >= 2) {
         val carouselState = rememberCarouselState { entries.size }
         val carouselShape = RoundedCornerShape(28.dp)
@@ -735,12 +747,13 @@ fun OtoFeaturedMixesCarousel(
             modifier
                 .fillMaxWidth()
                 .height(OtoMixCardHeight)
-                .horizontalEdgeFade(
-                    enabled = useTabletEdgeFade,
-                    fadeWidth = 20.dp,
-                    startStrength = { if (carouselState.currentItem > 0 || carouselState.isScrollInProgress) 1f else 0f },
+                .horizontalEdgeLightShadow(
+                    enabled = showLeftShadow || showRightShadow,
+                    shadowColor = edgeShadowColor,
+                    shadowWidth = 18.dp,
+                    startStrength = { if (showLeftShadow && (carouselState.currentItem > 0 || carouselState.isScrollInProgress)) 1f else 0f },
                     endStrength = {
-                        if (entries.size > 1 && (carouselState.currentItem < entries.size - 1 || carouselState.isScrollInProgress)) {
+                        if (showRightShadow && entries.size > 1 && (carouselState.currentItem < entries.size - 1 || carouselState.isScrollInProgress)) {
                             1f
                         } else {
                             0f
@@ -845,10 +858,12 @@ fun OtoFeaturedMixesCarousel(
     } else {
         modifier
             .fillMaxWidth()
-            .horizontalEdgeFade(
-                enabled = useTabletEdgeFade,
+            .horizontalEdgeLightShadow(
+                showStartShadow = showLeftShadow,
+                showEndShadow = showRightShadow,
                 listState = listState,
-                fadeWidth = 22.dp
+                shadowColor = edgeShadowColor,
+                shadowWidth = 18.dp
             )
     }
 
@@ -2027,8 +2042,7 @@ fun OtoVariableWidthSongShelfSection(
     if (visibleSongs.isEmpty()) return
 
     val scrollState = rememberScrollState()
-    val isSidePanelOpen = LocalIsTabletSidePanelOpen.current
-    val useTabletEdgeFade = LocalUseRedesignedTabletInterface.current || rememberIsTabletLayout()
+    val (showLeftShadow, showRightShadow, edgeShadowColor) = rememberHomeEdgeShadowState()
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -2047,10 +2061,12 @@ fun OtoVariableWidthSongShelfSection(
         } else {
             Modifier
                 .fillMaxWidth()
-                .horizontalEdgeFade(
-                    enabled = useTabletEdgeFade || isSidePanelOpen,
+                .horizontalEdgeLightShadow(
+                    showStartShadow = showLeftShadow,
+                    showEndShadow = showRightShadow,
                     scrollState = scrollState,
-                    fadeWidth = 22.dp
+                    shadowColor = edgeShadowColor,
+                    shadowWidth = 18.dp
                 )
         }
 
@@ -2229,7 +2245,7 @@ fun OtoRecentlyPlayedAlbumsSection(
     if (albums.isEmpty()) return
 
     val listState = rememberLazyListState()
-    val useTabletEdgeFade = LocalUseRedesignedTabletInterface.current || rememberIsTabletLayout()
+    val (showLeftShadow, showRightShadow, edgeShadowColor) = rememberHomeEdgeShadowState()
     val albumArchShape = rememberTopBandArchShape(
         topBandHeight = OtoAlbumCardSize,
         topCornerRadius = 18.dp
@@ -2252,10 +2268,12 @@ fun OtoRecentlyPlayedAlbumsSection(
         } else {
             Modifier
                 .fillMaxWidth()
-                .horizontalEdgeFade(
-                    enabled = useTabletEdgeFade,
+                .horizontalEdgeLightShadow(
+                    showStartShadow = showLeftShadow,
+                    showEndShadow = showRightShadow,
                     listState = listState,
-                    fadeWidth = 22.dp
+                    shadowColor = edgeShadowColor,
+                    shadowWidth = 18.dp
                 )
         }
 
@@ -2302,7 +2320,7 @@ fun OtoTopAlbumsBannerSection(
 ) {
     if (albums.isEmpty()) return
 
-    val useTabletEdgeFade = LocalUseRedesignedTabletInterface.current || rememberIsTabletLayout()
+    val (showLeftShadow, showRightShadow, edgeShadowColor) = rememberHomeEdgeShadowState()
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -2329,12 +2347,13 @@ fun OtoTopAlbumsBannerSection(
                     Modifier
                         .fillMaxWidth()
                         .height(bannerHeight)
-                        .horizontalEdgeFade(
-                            enabled = useTabletEdgeFade,
-                            fadeWidth = 20.dp,
-                            startStrength = { if (carouselState.currentItem > 0 || carouselState.isScrollInProgress) 1f else 0f },
+                        .horizontalEdgeLightShadow(
+                            enabled = showLeftShadow || showRightShadow,
+                            shadowColor = edgeShadowColor,
+                            shadowWidth = 18.dp,
+                            startStrength = { if (showLeftShadow && (carouselState.currentItem > 0 || carouselState.isScrollInProgress)) 1f else 0f },
                             endStrength = {
-                                if (albums.size > 1 && (carouselState.currentItem < albums.size - 1 || carouselState.isScrollInProgress)) {
+                                if (showRightShadow && albums.size > 1 && (carouselState.currentItem < albums.size - 1 || carouselState.isScrollInProgress)) {
                                     1f
                                 } else {
                                     0f
@@ -2378,10 +2397,12 @@ fun OtoTopAlbumsBannerSection(
                 } else {
                     Modifier
                         .fillMaxWidth()
-                        .horizontalEdgeFade(
-                            enabled = useTabletEdgeFade,
+                        .horizontalEdgeLightShadow(
+                            showStartShadow = showLeftShadow,
+                            showEndShadow = showRightShadow,
                             listState = listState,
-                            fadeWidth = 22.dp
+                            shadowColor = edgeShadowColor,
+                            shadowWidth = 18.dp
                         )
                 }
 
@@ -2503,7 +2524,7 @@ fun OtoFavoritesSection(
     if (songs.isEmpty()) return
 
     val listState = rememberLazyListState()
-    val useTabletEdgeFade = LocalUseRedesignedTabletInterface.current || rememberIsTabletLayout()
+    val (showLeftShadow, showRightShadow, edgeShadowColor) = rememberHomeEdgeShadowState()
     val favoritesArchShape = rememberTopBandArchShape(
         topBandHeight = OtoAlbumCardSize,
         topCornerRadius = 18.dp
@@ -2526,10 +2547,12 @@ fun OtoFavoritesSection(
         } else {
             Modifier
                 .fillMaxWidth()
-                .horizontalEdgeFade(
-                    enabled = useTabletEdgeFade,
+                .horizontalEdgeLightShadow(
+                    showStartShadow = showLeftShadow,
+                    showEndShadow = showRightShadow,
                     listState = listState,
-                    fadeWidth = 22.dp
+                    shadowColor = edgeShadowColor,
+                    shadowWidth = 18.dp
                 )
         }
 
@@ -2795,7 +2818,7 @@ private fun OtoArtistsCarouselSection(
     if (artists.isEmpty()) return
 
     val listState = rememberLazyListState()
-    val useTabletEdgeFade = LocalUseRedesignedTabletInterface.current || rememberIsTabletLayout()
+    val (showLeftShadow, showRightShadow, edgeShadowColor) = rememberHomeEdgeShadowState()
     val circularArtistArchShape = rememberTopBandArchShape(
         topBandHeight = OtoArtistAvatarSize,
         topCornerRadius = OtoArtistAvatarSize / 2
@@ -2818,10 +2841,12 @@ private fun OtoArtistsCarouselSection(
         } else {
             Modifier
                 .fillMaxWidth()
-                .horizontalEdgeFade(
-                    enabled = useTabletEdgeFade,
+                .horizontalEdgeLightShadow(
+                    showStartShadow = showLeftShadow,
+                    showEndShadow = showRightShadow,
                     listState = listState,
-                    fadeWidth = 22.dp
+                    shadowColor = edgeShadowColor,
+                    shadowWidth = 18.dp
                 )
         }
 
