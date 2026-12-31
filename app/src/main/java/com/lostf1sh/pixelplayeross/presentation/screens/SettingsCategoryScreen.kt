@@ -1631,19 +1631,10 @@ fun SettingsCategoryScreen(
                                 title = stringResource(R.string.setcat_developer_mornye_style_section),
                                 subtitle = stringResource(R.string.setcat_developer_mornye_style_subtitle),
                                 itemKeys = setOf(
-                                    "item_developer_home_mornye_card_style",
                                     "item_developer_home_mornye_mix_play_button_shape"
                                 ),
                                 highlightKey = highlightKey
                             ) {
-                                SwitchSettingItem(
-                                    title = stringResource(R.string.setcat_home_mornye_card_style_title),
-                                    subtitle = stringResource(R.string.setcat_home_mornye_card_style_subtitle),
-                                    checked = uiState.homeMornyeCardStyle,
-                                    onCheckedChange = settingsViewModel::setHomeMornyeCardStyle,
-                                    leadingIcon = { Icon(Icons.Rounded.GridView, null, tint = MaterialTheme.colorScheme.primary) },
-                                    modifier = Modifier.settingHighlight("item_developer_home_mornye_card_style", highlightKey)
-                                )
                                 ThemeSelectorItem(
                                     label = stringResource(R.string.setcat_home_mornye_mix_play_button_shape_title),
                                     description = stringResource(R.string.setcat_home_mornye_mix_play_button_shape_subtitle),

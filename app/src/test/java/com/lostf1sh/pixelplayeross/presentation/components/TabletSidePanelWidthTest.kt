@@ -201,4 +201,26 @@ class TabletSidePanelWidthTest {
 
         assertEquals(465f, left, 0.01f)
     }
+
+    @Test
+    fun `split detail routes dock mini player inside left pane on tablet portrait and landscape`() {
+        val portraitBounds = computeTabletMiniPlayerBoundsDp(
+            containerWidthDp = 800f,
+            sidebarOccupiedWidthDp = 0f,
+            centerOnScreen = true,
+            isSplitDetail = true
+        )
+        val landscapeBounds = computeTabletMiniPlayerBoundsDp(
+            containerWidthDp = 1280f,
+            sidebarOccupiedWidthDp = 80f,
+            centerOnScreen = true,
+            isSplitDetail = true
+        )
+
+        assertEquals(12f, portraitBounds.leftDp, 0.01f)
+        assertTrue(portraitBounds.leftDp + portraitBounds.widthDp <= 800f * 0.42f + 0.01f)
+
+        assertEquals(92f, landscapeBounds.leftDp, 0.01f)
+        assertTrue(landscapeBounds.leftDp + landscapeBounds.widthDp <= 80f + 1200f * 0.42f + 0.01f)
+    }
 }

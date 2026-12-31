@@ -32,8 +32,8 @@ enum class HomeSectionId(
             RECENTLY_PLAYED_SONGS,
             TOP_ALBUMS,
             RECENT_ARTISTS,
-            TOP_TRACKS,
             RECENTLY_ADDED,
+            TOP_TRACKS,
             RECENTLY_PLAYED_ALBUMS,
             FAVORITES,
             LISTENING_STATS,
@@ -118,7 +118,10 @@ data class HomeLayoutConfig(
     val recentlyAddedSort: HomeRecentlyAddedSort = HomeRecentlyAddedSort.NEWEST_FIRST,
     val recentlyAddedLimit: Int = DEFAULT_RECENTLY_ADDED_LIMIT,
     val recentAlbumsSort: HomeAlbumsSort = HomeAlbumsSort.RECENTLY_PLAYED,
-    val recentAlbumsLimit: Int = DEFAULT_RECENT_ALBUMS_LIMIT
+    val recentAlbumsLimit: Int = DEFAULT_RECENT_ALBUMS_LIMIT,
+    val mornyeTopAlbums: Boolean = true,
+    val mornyeFeaturedMixes: Boolean = false,
+    val mornyeFavorites: Boolean = false
 ) {
     val visibleSections: List<HomeSectionId>
         get() = HomeSectionId.sanitizeOrder(orderedSections).filterNot { it in hiddenSections }

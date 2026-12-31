@@ -111,6 +111,7 @@ import com.lostf1sh.pixelplayeross.data.model.HomeRecentlyAddedSort
 import com.lostf1sh.pixelplayeross.data.model.HomeSectionId
 import com.lostf1sh.pixelplayeross.presentation.components.MornyeFavoritesStageSection
 import com.lostf1sh.pixelplayeross.presentation.components.MornyeFeaturedMixesStageSection
+import com.lostf1sh.pixelplayeross.presentation.components.MornyeTopAlbumsStageSection
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterIsInstance
@@ -529,7 +530,7 @@ fun HomeScreen(
                                     key = "oto_featured_mixes",
                                     contentType = "oto_featured_mixes"
                                 ) {
-                                    if (mornyeStyleEnabled) {
+                                    if (homeLayoutConfig.mornyeFeaturedMixes) {
                                         val immutableDailyMix = remember(dailyMixSongs) { dailyMixSongs.toImmutableList() }
                                         val immutableYourMix = remember(yourMixSongs) { yourMixSongs.toImmutableList() }
                                         MornyeFeaturedMixesStageSection(
@@ -894,25 +895,52 @@ fun HomeScreen(
                                     key = "oto_top_albums",
                                     contentType = "oto_top_albums"
                                 ) {
-                                    OtoTopAlbumsBannerSection(
-                                        albums = otoUiState.topAlbums,
-                                        archEffectEnabled = homeArchConfig.albumCarousels,
-                                        expressiveCarouselEnabled = homeMotionConfig.topAlbumsCarousel,
-                                        onAlbumClick = { album ->
-                                            navController.navigateSafelyReplacing(
-                                                route = Screen.AlbumDetail.createRoute(album.id),
-                                                patternToPop = Screen.AlbumDetail.route
+                                    if (homeLayoutConfig.mornyeTopAlbums) {
+                                        MornyeTopAlbumsStageSection(
+                                            albums = otoUiState.topAlbums,
+                                            currentAlbumId = currentSong?.albumId,
+                                            isPlaying = isPlaying,
+                                            onPlayPause = { playerViewModel.playPause() },
+                                            onAlbumClick = { album ->
+                                                navController.navigateSafelyReplacing(
+                                                    route = Screen.AlbumDetail.createRoute(album.id),
+                                                    patternToPop = Screen.AlbumDetail.route
+                                                )
+                                            },
+                                            onPlayAlbumClick = { album ->
+                                                playerViewModel.playAlbum(album)
+                                            },
+                                            onSeeAllClick = {
+                                                navController.navigateToTopLevelSafely(Screen.Albums.route)
+                                            },
+                                            archEffectEnabled = homeArchConfig.albumCarousels,
+                                            modifier = Modifier.animateItem(
+                                                fadeInSpec = sectionItemFadeIn,
+                                                placementSpec = sectionItemPlacement,
+                                                fadeOutSpec = sectionItemFadeOut
                                             )
-                                        },
-                                        onSeeAllClick = {
-                                            navController.navigateToTopLevelSafely(Screen.Albums.route)
-                                        },
-                                        modifier = Modifier.animateItem(
-                                            fadeInSpec = sectionItemFadeIn,
-                                            placementSpec = sectionItemPlacement,
-                                            fadeOutSpec = sectionItemFadeOut
                                         )
-                                    )
+                                    } else {
+                                        OtoTopAlbumsBannerSection(
+                                            albums = otoUiState.topAlbums,
+                                            archEffectEnabled = homeArchConfig.albumCarousels,
+                                            expressiveCarouselEnabled = homeMotionConfig.topAlbumsCarousel,
+                                            onAlbumClick = { album ->
+                                                navController.navigateSafelyReplacing(
+                                                    route = Screen.AlbumDetail.createRoute(album.id),
+                                                    patternToPop = Screen.AlbumDetail.route
+                                                )
+                                            },
+                                            onSeeAllClick = {
+                                                navController.navigateToTopLevelSafely(Screen.Albums.route)
+                                            },
+                                            modifier = Modifier.animateItem(
+                                                fadeInSpec = sectionItemFadeIn,
+                                                placementSpec = sectionItemPlacement,
+                                                fadeOutSpec = sectionItemFadeOut
+                                            )
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -952,7 +980,7 @@ fun HomeScreen(
                                     key = "oto_favorites",
                                     contentType = "oto_favorites"
                                 ) {
-                                    if (mornyeStyleEnabled) {
+                                    if (homeLayoutConfig.mornyeFavorites) {
                                         MornyeFavoritesStageSection(
                                             songs = otoUiState.favoriteSongs,
                                             currentSongId = currentSong?.id,
