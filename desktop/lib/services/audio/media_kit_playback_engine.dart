@@ -10,6 +10,7 @@ import 'dart:math' as math;
 
 import 'package:ffi/ffi.dart';
 import 'package:media_kit/media_kit.dart';
+import 'package:path/path.dart' as p;
 
 import 'mpv_audio_filter_chain.dart';
 import 'playback_engine.dart';
@@ -125,7 +126,14 @@ class MediaKitPlaybackEngine implements PlaybackEngine {
   @override
   Future<void> initialize() async {
     if (_initialized || _disposed) return;
-    MediaKit.ensureInitialized();
+    String? explicitLibmpv;
+    if (Platform.isWindows) {
+      final adjacent = p.join(p.dirname(Platform.resolvedExecutable), 'libmpv-2.dll');
+      if (File(adjacent).existsSync()) {
+        explicitLibmpv = adjacent;
+      }
+    }
+    MediaKit.ensureInitialized(libmpv: explicitLibmpv);
 
     final player = NativePlayer(
       configuration: const PlayerConfiguration(
@@ -144,8 +152,6 @@ class MediaKitPlaybackEngine implements PlaybackEngine {
       _setProp('gapless-audio', 'no'),
       _setProp('volume-max', '200'),
       if (_headlessNullAudio) _setProp('ao', 'null'),
-      if (!_headlessNullAudio && Platform.isWindows)
-        _setProp('wasapi-exclusive-buffer', 'default'),
     ]);
 
     _subs.add(

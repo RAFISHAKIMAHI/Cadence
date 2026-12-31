@@ -9,10 +9,10 @@ Adapted Components from Mornye:
   See assets/licenses/MORNYE_NOTICE.txt and assets/licenses/LGPL-3.0.txt.
 
 Dynamic Playback Engine (libmpv):
-  Source: https://github.com/zhongfly/mpv-winbuild/releases/tag/2026-12-30-26d96d4092
-  mpv commit: https://github.com/mpv-player/mpv/tree/26d96d4092
-  License: LGPL-2.1-or-later (dynamically linked as libmpv-2.dll)
-  See assets/licenses/LIBMPV_SOURCE.txt and assets/licenses/LGPL-2.1.txt.
+  Source: https://github.com/media-kit/libmpv-win32-audio-cmake/releases/tag/20251213
+  mpv version: v0.35.1 (commit 140ec21, -Dgpl=false -Dvulkan=disabled)
+  License: LGPL-3.0 / LGPL-2.1-or-later (dynamically linked as libmpv-2.dll)
+  See assets/licenses/LIBMPV_SOURCE.txt, LGPL-3.0.txt, and LGPL-2.1.txt.
 
 Third-Party Notices:
   See assets/licenses/THIRD_PARTY_NOTICES.md for the complete list of

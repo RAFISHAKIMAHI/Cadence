@@ -13,9 +13,9 @@ Application source code is licensed under **GPL-3.0-or-later** (`GPL-3.0.txt`).
 - **License:** LGPL-3.0-only (`LGPL-3.0.txt`, see `MORNYE_NOTICE.txt` for adapted file list).
 
 ## Native Audio Engine (Dynamically Linked)
-- **libmpv (`libmpv-2.dll`)** — LGPL-2.1-or-later (`LGPL-2.1.txt`).  
-  Baseline x86_64 LGPL build from `zhongfly/mpv-winbuild` release `2026-12-30-26d96d4092` (`mpv-player/mpv` commit `26d96d4092`). See `LIBMPV_SOURCE.txt`.
-- **FFmpeg libraries (inside libmpv LGPL build)** — LGPL-2.1-or-later. Built without GPL or nonfree components.
+- **libmpv (`libmpv-2.dll`)** — LGPL-3.0 / LGPL-2.1-or-later (`LGPL-3.0.txt`, `LGPL-2.1.txt`).  
+  Baseline x86_64 audio-only LGPL build from `media-kit/libmpv-win32-audio-cmake` release `20251213` (`mpv-player/mpv` `v0.35.1` / `140ec21`, built with `-Dgpl=false -Dvulkan=disabled -Dlibplacebo=disabled -Dgl=disabled`). No Vulkan/GPU runtime required. See `LIBMPV_SOURCE.txt`.
+- **FFmpeg libraries (inside libmpv LGPL build)** — LGPL-3.0 / LGPL-2.1-or-later (`--disable-gpl --disable-nonfree --enable-version3 --disable-vulkan`).
 
 ## Fonts
 - **Google Sans Flex (`GoogleSansFlex.ttf`)** — Copyright 2015 Google LLC, SIL Open Font License 1.1 (`GOOGLE_SANS_FLEX_OFL.txt`).

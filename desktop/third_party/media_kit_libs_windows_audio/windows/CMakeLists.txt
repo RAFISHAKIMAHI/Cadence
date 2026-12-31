@@ -5,17 +5,17 @@ option(MEDIA_KIT_LIBS_AVAILABLE "package:media_kit libraries are available." ON)
 set(PROJECT_NAME "media_kit_libs_windows_audio")
 project(${PROJECT_NAME} LANGUAGES CXX)
 
-set(LIBMPV_RELEASE "2026-12-30-26d96d4092")
+set(LIBMPV_RELEASE "20251213")
 if(FLUTTER_TARGET_PLATFORM STREQUAL "windows-arm64" OR
    CMAKE_GENERATOR_PLATFORM MATCHES "^(ARM64|arm64)$" OR
    CMAKE_SYSTEM_PROCESSOR MATCHES "^(ARM64|arm64|aarch64)$")
-  set(LIBMPV "mpv-dev-lgpl-aarch64-20261230-git-26d96d4092.7z")
-  set(LIBMPV_HASH "SHA256=81426a1cfad7519df72651e60d5bdc1d84291913bad401e6c655c3f053869b83")
+  set(LIBMPV "mpv-dev-aarch64-20251213-git-140ec21.7z")
+  set(LIBMPV_HASH "SHA256=904062ce25811025af5c96b02fc90612eff9567659378caf30cc13a1953eb654")
 else()
-  set(LIBMPV "mpv-dev-lgpl-x86_64-20261230-git-26d96d4092.7z")
-  set(LIBMPV_HASH "SHA256=4b219e4d25a2fb6b2e343147d5a96d715740b2a394b25297de8ff212dc10153f")
+  set(LIBMPV "mpv-dev-x86_64-20251213-git-140ec21.7z")
+  set(LIBMPV_HASH "SHA256=a4d4e82a7bf218ef939e4090e0c19e11a0f660aae9d9297a2973c1582c2239a0")
 endif()
-set(LIBMPV_URL "https://github.com/zhongfly/mpv-winbuild/releases/download/${LIBMPV_RELEASE}/${LIBMPV}")
+set(LIBMPV_URL "https://github.com/media-kit/libmpv-win32-audio-cmake/releases/download/${LIBMPV_RELEASE}/${LIBMPV}")
 
 set(LIBMPV_ARCHIVE "${CMAKE_CURRENT_BINARY_DIR}/${LIBMPV}")
 set(LIBMPV_SRC "${CMAKE_CURRENT_BINARY_DIR}/${LIBMPV}-extracted")

@@ -129,7 +129,7 @@ All exported functions catch panics via `std::panic::catch_unwind` and never unw
 |---|---|---|---|
 | Cadence | GPL-3.0-or-later | App source | Preserves upstream PixelPlayerOSS / PixelPlayer notices |
 | Mornye adapted files | LGPL-3.0-only | Adapted audio deck, filters, SMTC, taskbar, media_kit wrapper | Copyright 2026 zarzet; compatible with GPL-3.0 under LGPLv3 §3 |
-| `libmpv-2.dll` (`zhongfly/mpv-winbuild` `2026-12-30-26d96d4092`) | LGPL-2.1+ | Dynamically linked DLL | Baseline x86_64 LGPL build (no GPL/nonfree flags); SHA-256 verified |
+| `libmpv-2.dll` (`media-kit/libmpv-win32-audio-cmake` `20251213`) | LGPL-3.0 / LGPL-2.1+ | Dynamically linked DLL | Audio-only baseline x86_64 LGPL build (mpv `v0.35.1`, `--disable-gpl --disable-nonfree --enable-version3 --disable-vulkan`); no Vulkan/GPU runtime dependency; SHA-256 verified |
 | `media_kit` / `media_kit_libs_windows_audio` | MIT | Dart package + CMake wrapper | Copyright Hitesh Kumar Saini & contributors |
 | `smtc_windows` (`1.1.0`) | MIT | Dart/WinRT plugin | Requires `flutter_rust_bridge = 2.11.1` |
 | Google Sans Flex (`GoogleSansFlex.ttf`) | SIL OFL 1.1 | Bundled font | Copyright 2015 Google LLC |

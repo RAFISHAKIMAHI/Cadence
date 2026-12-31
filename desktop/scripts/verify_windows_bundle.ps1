@@ -70,6 +70,29 @@ New-Item -ItemType Directory -Force $ExtractDir, $TestMediaDir | Out-Null
 try {
     Expand-Archive -Path $ZipPath -DestinationPath $ExtractDir -Force
 
+    # Verify both native DLLs load cleanly with exact Win32 error codes if missing dependencies occur.
+    Add-Type -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+public static class CadenceDllProbe {
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    public static extern IntPtr LoadLibraryExW(string path, IntPtr file, uint flags);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    public static extern bool FreeLibrary(IntPtr handle);
+}
+"@
+    $LOAD_WITH_ALTERED_SEARCH_PATH = 0x00000008
+    foreach ($dll in @('cadence_backend.dll', 'libmpv-2.dll')) {
+        $dllFull = Join-Path $ExtractDir $dll
+        $h = [CadenceDllProbe]::LoadLibraryExW($dllFull, [IntPtr]::Zero, $LOAD_WITH_ALTERED_SEARCH_PATH)
+        if ($h -eq [IntPtr]::Zero) {
+            $err = [Runtime.InteropServices.Marshal]::GetLastWin32Error()
+            throw "LoadLibraryExW failed for $dllFull with Win32 error $err"
+        }
+        [void][CadenceDllProbe]::FreeLibrary($h)
+        Write-Host "LoadLibraryExW OK: $dll"
+    }
+
     # Generate a real 1-second 44.1kHz stereo 16-bit PCM WAV file for smoke testing
     $WavPath = Join-Path $TestMediaDir 'smoke_tone.wav'
     $sampleRate = 44100
