@@ -36,17 +36,17 @@ class HomeSectionConfigTest {
     }
 
     @Test
-    fun `default layout v4 swaps recently added and top tracks and sets mornye stage defaults`() {
+    fun `default layout v5 swaps recently played and recently added and sets mornye stage defaults`() {
         val defaults = HomeLayoutConfig()
 
         assertEquals(
             listOf(
                 HomeSectionId.QUICK_ACTIONS,
                 HomeSectionId.FEATURED_MIXES,
-                HomeSectionId.RECENTLY_PLAYED_SONGS,
+                HomeSectionId.RECENTLY_ADDED,
                 HomeSectionId.TOP_ALBUMS,
                 HomeSectionId.RECENT_ARTISTS,
-                HomeSectionId.RECENTLY_ADDED,
+                HomeSectionId.RECENTLY_PLAYED_SONGS,
                 HomeSectionId.TOP_TRACKS,
                 HomeSectionId.RECENTLY_PLAYED_ALBUMS,
                 HomeSectionId.FAVORITES,

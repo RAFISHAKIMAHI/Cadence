@@ -29,10 +29,10 @@ enum class HomeSectionId(
         val DEFAULT_ORDER: List<HomeSectionId> = listOf(
             QUICK_ACTIONS,
             FEATURED_MIXES,
-            RECENTLY_PLAYED_SONGS,
+            RECENTLY_ADDED,
             TOP_ALBUMS,
             RECENT_ARTISTS,
-            RECENTLY_ADDED,
+            RECENTLY_PLAYED_SONGS,
             TOP_TRACKS,
             RECENTLY_PLAYED_ALBUMS,
             FAVORITES,

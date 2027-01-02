@@ -55,6 +55,12 @@ void main() {
     await tester.pumpWidget(CadenceDesktopApp(appState: appState));
     await tester.pumpAndSettle();
 
+    // Verify Home default order swaps Recently Added ahead of Recently Played
+    expect(
+      HomeSectionId.defaultOrder.indexOf(HomeSectionId.recentlyAdded),
+      lessThan(HomeSectionId.defaultOrder.indexOf(HomeSectionId.recentlyPlayed)),
+    );
+
     // Verify Windows 7.0.0 badge and Home screen sections appear
     expect(find.text('Windows 7.0.0'), findsOneWidget);
     expect(find.text('Top Albums'), findsOneWidget);
@@ -64,6 +70,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Cadence'), findsOneWidget);
     expect(find.text('v7.0.0'), findsOneWidget);
+
+    // Navigate to Playlists and verify M3 Expressive Favorites & History hero cards render cleanly
+    await tester.tap(find.text('Playlists'));
+    await tester.pumpAndSettle();
+    expect(find.text('Favorites'), findsOneWidget);
+    expect(find.text('History'), findsOneWidget);
 
     // Navigate to Settings and verify About section + Home Customization
     await tester.tap(find.text('Settings'));
