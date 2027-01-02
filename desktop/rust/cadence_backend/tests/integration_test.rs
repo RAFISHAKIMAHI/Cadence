@@ -171,7 +171,7 @@ fn c_abi_roundtrip_works_safely() {
     unsafe { cadence_free_string(ptr) };
     let val: Value = serde_json::from_str(&text).unwrap();
     assert_eq!(val["ok"], true);
-    assert_eq!(val["data"]["version"], "6.8.1");
+    assert_eq!(val["data"]["version"], "7.0.0");
 
     let ev_ptr = cadence_poll_events();
     assert!(!ev_ptr.is_null());

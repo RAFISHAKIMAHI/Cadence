@@ -1,7 +1,7 @@
 # Cadence Windows Desktop Port — Technical Audit & Architecture
 
-**Version:** Cadence `6.8.1 Beta` (Windows x64)  
-**Companion Release:** Cadence `6.8.1` (Android Stable — unchanged)  
+**Version:** Cadence `7.0.0` (Windows x64)  
+**Companion Release:** Cadence `7.0.0` (Android)  
 **Stack:** Flutter (Dart) UI · Rust (`cadence_backend.dll`) native library/DB/watcher backend · `media_kit` / LGPL `libmpv-2.dll` audio engine (adapted from Mornye) · Win32 / WinRT desktop integrations
 
 ---

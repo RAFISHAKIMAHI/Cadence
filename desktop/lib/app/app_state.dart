@@ -29,6 +29,55 @@ enum PlayerPresentation { mini, sidePanel, fullScreen }
 
 enum FullScreenRightPane { lyrics, queue }
 
+/// Home screen sections matching Android `HomeSectionConfig.kt`.
+enum HomeSectionId {
+  quickActions('quick_actions', 'Quick Actions'),
+  featuredMixes('featured_mixes', 'Featured Mixes'),
+  recentlyPlayed('recently_played', 'Recently Played'),
+  topAlbums('top_albums', 'Top Albums'),
+  artists('artists', 'Artists'),
+  recentlyAdded('recently_added', 'Recently Added'),
+  topTracks('top_tracks', 'Top Tracks'),
+  favorites('favorites', 'Favorites'),
+  listeningStats('listening_stats', 'Listening Stats'),
+  playlists('playlists', 'Playlists');
+
+  const HomeSectionId(this.storageKey, this.label);
+  final String storageKey;
+  final String label;
+
+  static const List<HomeSectionId> defaultOrder = [
+    quickActions,
+    featuredMixes,
+    recentlyPlayed,
+    topAlbums,
+    artists,
+    recentlyAdded,
+    topTracks,
+    favorites,
+    listeningStats,
+    playlists,
+  ];
+
+  static HomeSectionId? fromKey(String key) {
+    for (final s in values) {
+      if (s.storageKey == key) return s;
+    }
+    return null;
+  }
+
+  static List<HomeSectionId> sanitizeOrder(List<HomeSectionId> raw) {
+    final seen = <HomeSectionId>[];
+    for (final item in raw) {
+      if (!seen.contains(item)) seen.add(item);
+    }
+    for (final item in defaultOrder) {
+      if (!seen.contains(item)) seen.add(item);
+    }
+    return seen;
+  }
+}
+
 @immutable
 class DetailRoute {
   const DetailRoute.album(this.album)
@@ -87,6 +136,10 @@ class CadenceAppState extends ChangeNotifier {
   CadenceThemeMode _themeMode = CadenceThemeMode.dark;
   bool _dynamicArtworkTint = true;
   bool _mornyeStageCards = true;
+  bool _mornyeFeaturedMixes = false;
+  bool _mornyeFavorites = false;
+  List<HomeSectionId> _homeSectionOrder = List.of(HomeSectionId.defaultOrder);
+  Set<HomeSectionId> _hiddenHomeSections = {};
   Color? _artworkSeedColor;
 
   // Library state
@@ -123,6 +176,13 @@ class CadenceAppState extends ChangeNotifier {
   CadenceThemeMode get themeMode => _themeMode;
   bool get dynamicArtworkTint => _dynamicArtworkTint;
   bool get mornyeStageCards => _mornyeStageCards;
+  bool get mornyeTopAlbums => _mornyeStageCards;
+  bool get mornyeFeaturedMixes => _mornyeFeaturedMixes;
+  bool get mornyeFavorites => _mornyeFavorites;
+  List<HomeSectionId> get homeSectionOrder => List.unmodifiable(_homeSectionOrder);
+  Set<HomeSectionId> get hiddenHomeSections => Set.unmodifiable(_hiddenHomeSections);
+  List<HomeSectionId> get visibleHomeSections =>
+      _homeSectionOrder.where((s) => !_hiddenHomeSections.contains(s)).toList();
   Color? get artworkSeedColor => _dynamicArtworkTint ? _artworkSeedColor : null;
   bool get loadingLibrary => _loadingLibrary;
   String get songsSort => _songsSort;
@@ -161,6 +221,25 @@ class CadenceAppState extends ChangeNotifier {
     };
     _dynamicArtworkTint = s['dynamic_artwork_tint'] as bool? ?? true;
     _mornyeStageCards = s['mornye_stage_cards'] as bool? ?? true;
+    _mornyeFeaturedMixes = s['mornye_featured_mixes'] as bool? ?? false;
+    _mornyeFavorites = s['mornye_favorites'] as bool? ?? false;
+    final rawOrder = s['home_section_order']?.toString();
+    if (rawOrder != null && rawOrder.trim().isNotEmpty) {
+      final parsed = rawOrder
+          .split(',')
+          .map((e) => HomeSectionId.fromKey(e.trim()))
+          .whereType<HomeSectionId>()
+          .toList();
+      _homeSectionOrder = HomeSectionId.sanitizeOrder(parsed);
+    }
+    final rawHidden = s['home_hidden_sections']?.toString();
+    if (rawHidden != null && rawHidden.trim().isNotEmpty) {
+      _hiddenHomeSections = rawHidden
+          .split(',')
+          .map((e) => HomeSectionId.fromKey(e.trim()))
+          .whereType<HomeSectionId>()
+          .toSet();
+    }
     _sidePanelWidth =
         ((s['side_panel_width'] as num?)?.toDouble() ?? 360.0).clamp(300.0, 500.0);
     _sidebarExpanded = s['sidebar_expanded'] as bool? ?? false;
@@ -342,7 +421,9 @@ class CadenceAppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void setMornyeStageCards(bool enabled) {
+  void setMornyeStageCards(bool enabled) => setMornyeTopAlbums(enabled);
+
+  void setMornyeTopAlbums(bool enabled) {
     _mornyeStageCards = enabled;
     if (backend.isAvailable) {
       unawaited(backend.setSetting('mornye_stage_cards', enabled));
@@ -350,11 +431,83 @@ class CadenceAppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setMornyeFeaturedMixes(bool enabled) {
+    _mornyeFeaturedMixes = enabled;
+    if (backend.isAvailable) {
+      unawaited(backend.setSetting('mornye_featured_mixes', enabled));
+    }
+    notifyListeners();
+  }
+
+  void setMornyeFavorites(bool enabled) {
+    _mornyeFavorites = enabled;
+    if (backend.isAvailable) {
+      unawaited(backend.setSetting('mornye_favorites', enabled));
+    }
+    notifyListeners();
+  }
+
+  void toggleHomeSectionVisible(HomeSectionId section, bool visible) {
+    final next = Set<HomeSectionId>.from(_hiddenHomeSections);
+    if (visible) {
+      next.remove(section);
+    } else {
+      next.add(section);
+    }
+    _hiddenHomeSections = next;
+    if (backend.isAvailable) {
+      unawaited(
+        backend.setSetting(
+          'home_hidden_sections',
+          _hiddenHomeSections.map((e) => e.storageKey).join(','),
+        ),
+      );
+    }
+    notifyListeners();
+  }
+
+  void moveHomeSection(int oldIndex, int newIndex) {
+    if (oldIndex < 0 ||
+        oldIndex >= _homeSectionOrder.length ||
+        newIndex < 0 ||
+        newIndex >= _homeSectionOrder.length ||
+        oldIndex == newIndex) {
+      return;
+    }
+    final next = List<HomeSectionId>.from(_homeSectionOrder);
+    final item = next.removeAt(oldIndex);
+    next.insert(newIndex, item);
+    _homeSectionOrder = next;
+    if (backend.isAvailable) {
+      unawaited(
+        backend.setSetting(
+          'home_section_order',
+          _homeSectionOrder.map((e) => e.storageKey).join(','),
+        ),
+      );
+    }
+    notifyListeners();
+  }
+
+  void resetHomeLayout() {
+    _homeSectionOrder = List.of(HomeSectionId.defaultOrder);
+    _hiddenHomeSections = {};
+    _mornyeStageCards = true;
+    _mornyeFeaturedMixes = false;
+    _mornyeFavorites = false;
+    if (backend.isAvailable) {
+      unawaited(backend.setSetting('home_section_order', ''));
+      unawaited(backend.setSetting('home_hidden_sections', ''));
+      unawaited(backend.setSetting('mornye_stage_cards', true));
+      unawaited(backend.setSetting('mornye_featured_mixes', false));
+      unawaited(backend.setSetting('mornye_favorites', false));
+    }
+    notifyListeners();
+  }
+
   void onTrackChanged(Song? song) {
     _syncArtworkSeed(song);
-    final title = song == null
-        ? 'Cadence 6.8.1 Beta'
-        : '${song.title} — ${song.artist} · Cadence 6.8.1 Beta';
+    final title = song == null ? 'Cadence' : '${song.title} — ${song.artist} · Cadence';
     unawaited(WindowsPlatformChannels.setWindowTitle(title));
   }
 

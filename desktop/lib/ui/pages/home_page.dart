@@ -47,7 +47,7 @@ class HomePage extends StatelessWidget {
                   Text(
                     hasLibrary
                         ? '${appState.summary.songCount} tracks • ${appState.summary.albumCount} albums • ${appState.summary.artistCount} artists'
-                        : 'Add a local music folder to start listening on Cadence 6.8.1 Beta.',
+                        : 'Add a local music folder to start listening on Cadence 7.0.0.',
                     style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13.5),
                   ),
                 ],
@@ -74,8 +74,18 @@ class HomePage extends StatelessWidget {
             onAddFolder: () => _addFolder(context),
             onOpenSettings: () => appState.navigate(NavDestination.settings),
           )
-        else ...[
-          // Quick actions row
+        else
+          for (final section in appState.visibleHomeSections)
+            ..._buildSection(context, section),
+      ],
+    );
+  }
+
+  List<Widget> _buildSection(BuildContext context, HomeSectionId section) {
+    final scheme = Theme.of(context).colorScheme;
+    switch (section) {
+      case HomeSectionId.quickActions:
+        return [
           Wrap(
             spacing: 10,
             runSpacing: 10,
@@ -103,98 +113,179 @@ class HomePage extends StatelessWidget {
               ),
               _QuickActionChip(
                 icon: Icons.bar_chart_rounded,
-                label: 'Listening Stats',
+                label: 'Stats',
                 onTap: () => appState.navigate(NavDestination.stats),
               ),
             ],
           ),
-          const SizedBox(height: 28),
-          // Featured Mixes row
-          if (appState.mixes.timeOfDaySongs.isNotEmpty) ...[
-            _SectionHeader(title: 'Featured Mixes'),
-            const SizedBox(height: 12),
-            SizedBox(
-              height: 146,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                children: [
-                  _MixBannerCard(
-                    title: 'For This Hour',
-                    subtitle: '${appState.mixes.timeOfDaySongs.length} tracks picked for now',
-                    colors: const [Color(0xFF5D3C36), Color(0xFF261716)],
-                    icon: Icons.schedule_rounded,
-                    onTap: () => appState.audio
-                        .playQueue(appState.mixes.timeOfDaySongs, shuffle: true),
-                  ),
-                  const SizedBox(width: 14),
-                  _MixBannerCard(
-                    title: 'Rediscover',
-                    subtitle: '${appState.mixes.rediscoverSongs.length} tracks to revisit',
-                    colors: const [Color(0xFF493B5B), Color(0xFF1C1626)],
-                    icon: Icons.history_rounded,
-                    onTap: () => appState.audio
-                        .playQueue(appState.mixes.rediscoverSongs, shuffle: true),
-                  ),
-                  const SizedBox(width: 14),
-                  _MixBannerCard(
-                    title: 'Your Mix',
-                    subtitle: '${appState.mixes.yourMixSongs.length} favorites & top picks',
-                    colors: const [Color(0xFF25484E), Color(0xFF112126)],
-                    icon: Icons.auto_awesome_rounded,
-                    onTap: () => appState.audio
-                        .playQueue(appState.mixes.yourMixSongs, shuffle: true),
-                  ),
-                ],
+          const SizedBox(height: 26),
+        ];
+
+      case HomeSectionId.featuredMixes:
+        if (appState.mixes.timeOfDaySongs.isEmpty) return const [];
+        return [
+          const _SectionHeader(title: 'Featured Mixes'),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 152,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                _MixBannerCard(
+                  title: 'For This Hour',
+                  subtitle: '${appState.mixes.timeOfDaySongs.length} tracks picked for now',
+                  colors: const [Color(0xFF5D3C36), Color(0xFF261716)],
+                  icon: Icons.schedule_rounded,
+                  useMornyeStyle: appState.mornyeFeaturedMixes,
+                  onTap: () => appState.audio
+                      .playQueue(appState.mixes.timeOfDaySongs, shuffle: true),
+                ),
+                const SizedBox(width: 14),
+                _MixBannerCard(
+                  title: 'Rediscover',
+                  subtitle: '${appState.mixes.rediscoverSongs.length} tracks to revisit',
+                  colors: const [Color(0xFF493B5B), Color(0xFF1C1626)],
+                  icon: Icons.history_rounded,
+                  useMornyeStyle: appState.mornyeFeaturedMixes,
+                  onTap: () => appState.audio
+                      .playQueue(appState.mixes.rediscoverSongs, shuffle: true),
+                ),
+                const SizedBox(width: 14),
+                _MixBannerCard(
+                  title: 'Your Mix',
+                  subtitle: '${appState.mixes.yourMixSongs.length} favorites & top picks',
+                  colors: const [Color(0xFF25484E), Color(0xFF112126)],
+                  icon: Icons.auto_awesome_rounded,
+                  useMornyeStyle: appState.mornyeFeaturedMixes,
+                  onTap: () => appState.audio
+                      .playQueue(appState.mixes.yourMixSongs, shuffle: true),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 26),
+        ];
+
+      case HomeSectionId.recentlyPlayed:
+        final recent = appState.mixes.rediscoverSongs.take(14).toList();
+        if (recent.isEmpty) return const [];
+        return [
+          _SectionHeader(
+            title: 'Recently Played',
+            onSeeAll: () => appState.navigate(NavDestination.songs),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 212,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: recent.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 14),
+              itemBuilder: (context, i) => _SquareSongCard(
+                song: recent[i],
+                onTap: () => appState.audio.playQueue(recent, startIndex: i),
               ),
             ),
-            const SizedBox(height: 28),
-          ],
-          // Top Albums (Mornye-style notched stage carousel with morphing cookie button)
-          if (appState.albums.isNotEmpty) ...[
-            _SectionHeader(
-              title: 'Top Albums',
-              onSeeAll: () => appState.navigate(NavDestination.albums),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              height: 214,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: appState.albums.take(12).length,
-                separatorBuilder: (_, _) => const SizedBox(width: 14),
-                itemBuilder: (context, i) {
-                  final album = appState.albums[i];
-                  final current = appState.audio.currentSong;
-                  final isActiveAlbum = current != null &&
-                      current.album == album.name &&
-                      current.albumArtist == album.artist;
-                  if (appState.mornyeStageCards) {
-                    return MornyeAlbumStageCard(
-                      album: album,
-                      isActiveAlbum: isActiveAlbum,
-                      isPlaying: appState.audio.isPlaying,
-                      onOpen: () => appState.openDetail(DetailRoute.album(album)),
-                      onPlay: () async {
-                        if (isActiveAlbum) {
-                          await appState.audio.togglePlayPause();
-                        } else {
-                          final tracks = await appState.backend
-                              .getAlbumSongs(album.name, artist: album.artist);
-                          await appState.audio.playQueue(tracks);
-                        }
-                      },
-                    );
-                  }
-                  return _StandardAlbumCard(
+          ),
+          const SizedBox(height: 26),
+        ];
+
+      case HomeSectionId.topAlbums:
+        if (appState.albums.isEmpty) return const [];
+        return [
+          _SectionHeader(
+            title: 'Top Albums',
+            onSeeAll: () => appState.navigate(NavDestination.albums),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 214,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: appState.albums.take(12).length,
+              separatorBuilder: (_, _) => const SizedBox(width: 14),
+              itemBuilder: (context, i) {
+                final album = appState.albums[i];
+                final current = appState.audio.currentSong;
+                final isActiveAlbum = current != null &&
+                    current.album == album.name &&
+                    current.albumArtist == album.artist;
+                if (appState.mornyeTopAlbums) {
+                  return MornyeAlbumStageCard(
                     album: album,
-                    onTap: () => appState.openDetail(DetailRoute.album(album)),
+                    isActiveAlbum: isActiveAlbum,
+                    isPlaying: appState.audio.isPlaying,
+                    onOpen: () => appState.openDetail(DetailRoute.album(album)),
+                    onPlay: () async {
+                      if (isActiveAlbum) {
+                        await appState.audio.togglePlayPause();
+                      } else {
+                        final tracks = await appState.backend
+                            .getAlbumSongs(album.name, artist: album.artist);
+                        await appState.audio.playQueue(tracks);
+                      }
+                    },
                   );
-                },
-              ),
+                }
+                return _StandardAlbumCard(
+                  album: album,
+                  onTap: () => appState.openDetail(DetailRoute.album(album)),
+                );
+              },
             ),
-            const SizedBox(height: 28),
-          ],
-          // Recently Added
+          ),
+          const SizedBox(height: 26),
+        ];
+
+      case HomeSectionId.artists:
+        if (appState.artists.isEmpty) return const [];
+        return [
+          _SectionHeader(
+            title: 'Artists',
+            onSeeAll: () => appState.navigate(NavDestination.artists),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 170,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: appState.artists.take(14).length,
+              separatorBuilder: (_, _) => const SizedBox(width: 16),
+              itemBuilder: (context, i) {
+                final artist = appState.artists[i];
+                return InkWell(
+                  borderRadius: BorderRadius.circular(18),
+                  onTap: () => appState.openDetail(DetailRoute.artist(artist.name)),
+                  child: SizedBox(
+                    width: 126,
+                    child: Column(
+                      children: [
+                        ArtworkWidget(
+                          path: artist.artworkPath,
+                          size: 118,
+                          circular: true,
+                          fallbackIcon: Icons.person_rounded,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          artist.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 26),
+        ];
+
+      case HomeSectionId.recentlyAdded:
+        return [
           _SectionHeader(
             title: 'Recently Added',
             onSeeAll: () => appState.navigate(NavDestination.songs),
@@ -215,53 +306,159 @@ class HomePage extends StatelessWidget {
               },
             ),
           ),
-          if (appState.artists.isNotEmpty) ...[
-            const SizedBox(height: 28),
-            _SectionHeader(
-              title: 'Artists',
-              onSeeAll: () => appState.navigate(NavDestination.artists),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              height: 170,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: appState.artists.take(14).length,
-                separatorBuilder: (_, _) => const SizedBox(width: 16),
-                itemBuilder: (context, i) {
-                  final artist = appState.artists[i];
-                  return InkWell(
-                    borderRadius: BorderRadius.circular(18),
-                    onTap: () => appState.openDetail(DetailRoute.artist(artist.name)),
-                    child: SizedBox(
-                      width: 126,
-                      child: Column(
-                        children: [
-                          ArtworkWidget(
-                            path: artist.artworkPath,
-                            size: 118,
-                            circular: true,
-                            fallbackIcon: Icons.person_rounded,
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            artist.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
+          const SizedBox(height: 26),
+        ];
+
+      case HomeSectionId.topTracks:
+        final top = appState.mixes.yourMixSongs.take(12).toList();
+        if (top.isEmpty) return const [];
+        return [
+          _SectionHeader(
+            title: 'Top Tracks',
+            onSeeAll: () => appState.navigate(NavDestination.stats),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 212,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: top.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 14),
+              itemBuilder: (context, i) => _SquareSongCard(
+                song: top[i],
+                onTap: () => appState.audio.playQueue(top, startIndex: i),
               ),
             ),
-          ],
-        ],
-      ],
-    );
+          ),
+          const SizedBox(height: 26),
+        ];
+
+      case HomeSectionId.favorites:
+        if (appState.favorites.isEmpty) return const [];
+        return [
+          _SectionHeader(
+            title: 'Favorites',
+            onSeeAll: () => appState.audio.playQueue(appState.favorites, startIndex: 0),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 214,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: appState.favorites.take(14).length,
+              separatorBuilder: (_, _) => const SizedBox(width: 14),
+              itemBuilder: (context, i) {
+                final song = appState.favorites[i];
+                if (appState.mornyeFavorites) {
+                  return MornyeAlbumStageCard(
+                    album: AlbumSummary(
+                      name: song.title,
+                      artist: song.artist,
+                      songCount: 1,
+                      totalDurationMs: song.durationMs,
+                      artworkPath: song.artworkPath,
+                    ),
+                    isActiveAlbum: appState.audio.currentSong?.id == song.id,
+                    isPlaying: appState.audio.isPlaying,
+                    onOpen: () =>
+                        appState.audio.playQueue(appState.favorites, startIndex: i),
+                    onPlay: () {
+                      if (appState.audio.currentSong?.id == song.id) {
+                        appState.audio.togglePlayPause();
+                      } else {
+                        appState.audio.playQueue(appState.favorites, startIndex: i);
+                      }
+                    },
+                  );
+                }
+                return _SquareSongCard(
+                  song: song,
+                  onTap: () => appState.audio.playQueue(appState.favorites, startIndex: i),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 26),
+        ];
+
+      case HomeSectionId.listeningStats:
+        return [
+          _SectionHeader(
+            title: 'Listening Stats',
+            onSeeAll: () => appState.navigate(NavDestination.stats),
+          ),
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: scheme.surfaceContainer,
+              borderRadius: BorderRadius.circular(24),
+            ),
+            child: Wrap(
+              spacing: 28,
+              runSpacing: 12,
+              children: [
+                _MiniStat('Tracks', '${appState.summary.songCount}'),
+                _MiniStat('Albums', '${appState.summary.albumCount}'),
+                _MiniStat('Artists', '${appState.summary.artistCount}'),
+                _MiniStat('Total Plays', '${appState.stats.totalPlays}'),
+              ],
+            ),
+          ),
+          const SizedBox(height: 26),
+        ];
+
+      case HomeSectionId.playlists:
+        if (appState.playlists.isEmpty) return const [];
+        return [
+          _SectionHeader(
+            title: 'Playlists',
+            onSeeAll: () => appState.navigate(NavDestination.playlists),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 164,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: appState.playlists.take(12).length,
+              separatorBuilder: (_, _) => const SizedBox(width: 14),
+              itemBuilder: (context, i) {
+                final pl = appState.playlists[i];
+                return InkWell(
+                  borderRadius: BorderRadius.circular(20),
+                  onTap: () => appState.openDetail(DetailRoute.playlist(pl)),
+                  child: Container(
+                    width: 184,
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: scheme.surfaceContainer,
+                      borderRadius: BorderRadius.circular(22),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(Icons.queue_music_rounded, color: scheme.primary, size: 28),
+                        const Spacer(),
+                        Text(
+                          pl.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+                        ),
+                        Text(
+                          '${pl.songCount} tracks',
+                          style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 26),
+        ];
+    }
   }
 }
 
@@ -310,55 +507,91 @@ class _MixBannerCard extends StatelessWidget {
     required this.colors,
     required this.icon,
     required this.onTap,
+    this.useMornyeStyle = false,
   });
   final String title;
   final String subtitle;
   final List<Color> colors;
   final IconData icon;
   final VoidCallback onTap;
+  final bool useMornyeStyle;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      borderRadius: BorderRadius.circular(24),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Ink(
-          width: 260,
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: colors,
+    final content = Ink(
+      width: 260,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: colors,
+        ),
+      ),
+      padding: EdgeInsets.fromLTRB(16, 16, useMornyeStyle ? 68 : 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: Colors.white.withValues(alpha: 0.85), size: 28),
+          const Spacer(),
+          Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 19,
+              fontWeight: FontWeight.w700,
             ),
           ),
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(icon, color: Colors.white.withValues(alpha: 0.85), size: 28),
-              const Spacer(),
-              Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 19,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                subtitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: Colors.white.withValues(alpha: 0.78), fontSize: 12.5),
-              ),
-            ],
+          const SizedBox(height: 2),
+          Text(
+            subtitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: Colors.white.withValues(alpha: 0.78), fontSize: 12.5),
           ),
-        ),
+        ],
+      ),
+    );
+
+    if (!useMornyeStyle) {
+      return Material(
+        borderRadius: BorderRadius.circular(24),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(onTap: onTap, child: content),
+      );
+    }
+
+    return SizedBox(
+      width: 260,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned.fill(
+            child: ClipPath(
+              clipper: const MornyeNotchedCardClipper(
+                cornerRadius: 26,
+                buttonRadius: 28,
+                notchGap: 6,
+              ),
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(onTap: onTap, child: content),
+              ),
+            ),
+          ),
+          Positioned(
+            right: -1,
+            bottom: -1,
+            child: MornyeMorphPlayButton(
+              isActive: false,
+              isPlaying: false,
+              size: 54,
+              tooltip: 'Play $title',
+              onPressed: onTap,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -452,7 +685,7 @@ class _EmptyHomeCard extends StatelessWidget {
           ),
           const SizedBox(height: 18),
           Text(
-            'Welcome to Cadence 6.8.1 Beta',
+            'Welcome to Cadence 7.0.0',
             style: Theme.of(context).textTheme.headlineSmall,
           ),
           const SizedBox(height: 8),
@@ -482,6 +715,31 @@ class _EmptyHomeCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _MiniStat extends StatelessWidget {
+  const _MiniStat(this.label, this.value);
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          value,
+          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+        ),
+        Text(
+          label,
+          style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+        ),
+      ],
     );
   }
 }

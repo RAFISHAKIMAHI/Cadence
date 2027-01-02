@@ -141,7 +141,7 @@ class FakeBackend implements LibraryBackend {
   @override
   String? get unavailableReason => null;
   @override
-  Future<Map<String, dynamic>> ping() async => {'status': 'ok', 'version': '6.8.1'};
+  Future<Map<String, dynamic>> ping() async => {'status': 'ok', 'version': '7.0.0'};
   @override
   Future<LibrarySummary> getLibrarySummary() async => LibrarySummary(
         songCount: songs.length,
