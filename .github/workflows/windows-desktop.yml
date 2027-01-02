@@ -14,17 +14,31 @@ on:
       - "desktop/**"
       - ".github/workflows/windows-desktop.yml"
   workflow_dispatch:
+    inputs:
+      publish_to_release:
+        description: "Attach Windows Beta assets to an existing GitHub release (preserves Android APK)"
+        type: boolean
+        default: false
+      release_tag:
+        description: "Existing GitHub release tag (e.g. v6.8.1)"
+        type: string
+        default: "v6.8.1"
+      source_run_id:
+        description: "Optional green Windows Desktop Build run ID to publish without rebuilding"
+        type: string
+        default: ""
 
 permissions:
   contents: read
 
 concurrency:
-  group: windows-desktop-${{ github.ref }}
-  cancel-in-progress: true
+  group: windows-desktop-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 jobs:
   build-windows-x64:
     name: Windows x64 Beta (6.8.1)
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.source_run_id == '' }}
     runs-on: windows-2022
     defaults:
       run:
@@ -122,3 +136,106 @@ jobs:
             desktop/build/release/Cadence-6.8.1-Windows-x64-Beta-Setup.exe
           if-no-files-found: error
           retention-days: 30
+
+  publish-windows-beta:
+    name: Publish Windows Beta to Existing Release
+    runs-on: ubuntu-latest
+    needs: [build-windows-x64]
+    if: >-
+      !cancelled() &&
+      github.event_name == 'workflow_dispatch' &&
+      inputs.publish_to_release == true &&
+      (needs.build-windows-x64.result == 'success' || needs.build-windows-x64.result == 'skipped')
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Download verified Windows Beta artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.source_run_id != '' && inputs.source_run_id || github.run_id }}
+        run: |
+          mkdir -p release-assets
+          gh run download "$RUN_ID" -n Cadence-6.8.1-Windows-x64-Beta -D release-assets
+          ls -lh release-assets
+          test -s release-assets/Cadence-6.8.1-Windows-x64-Beta.zip
+          test -s release-assets/Cadence-6.8.1-Windows-x64-Beta-Setup.exe
+
+      - name: Upload Windows Beta assets & update existing release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          BEFORE_JSON="$(gh release view "$TAG" --json tagName,name,isPrerelease,assets)"
+          echo "$BEFORE_JSON"
+          APK_DIGEST_BEFORE="$(echo "$BEFORE_JSON" | jq -r '.assets[] | select(.name == "Cadence-6.8.1.apk") | .digest')"
+          test -n "$APK_DIGEST_BEFORE"
+
+          ZIP_SHA="$(sha256sum release-assets/Cadence-6.8.1-Windows-x64-Beta.zip | awk '{print $1}')"
+          EXE_SHA="$(sha256sum release-assets/Cadence-6.8.1-Windows-x64-Beta-Setup.exe | awk '{print $1}')"
+
+          # Upload WITHOUT --clobber so existing Android assets can never be overwritten
+          gh release upload "$TAG" \
+            release-assets/Cadence-6.8.1-Windows-x64-Beta.zip \
+            release-assets/Cadence-6.8.1-Windows-x64-Beta-Setup.exe
+
+          cat <<EOF > release_notes.md
+          ## Android — Stable 6.8.1
+
+          > **Status:** Stable (\`Cadence-6.8.1.apk\`, unchanged)
+
+          ### What's Changed
+          * Fix tablet grid transitions, Mornye play button morph, home edge shadows, and playlists UI by @RAFISHAKIMAHI in https://github.com/RAFISHAKIMAHI/Cadence/pull/32
+
+
+          **Full Changelog**: https://github.com/RAFISHAKIMAHI/Cadence/compare/v6.8.0...v6.8.1
+
+          ---
+
+          ## Windows — Beta 6.8.1
+
+          > **Status:** Beta (\`Windows x64\` only — the Android \`6.8.1\` release above remains Stable and untouched)
+
+          First Windows desktop Beta port of Cadence built with **Flutter (Dart)**, **Rust (\`cadence_backend.dll\`)**, and a Mornye-adapted **\`media_kit\` + audio-only LGPL \`libmpv-2.dll\`** playback engine.
+
+          ### Downloads
+          | Package | Description | SHA-256 |
+          |---|---|---|
+          | \`Cadence-6.8.1-Windows-x64-Beta-Setup.exe\` | Per-user Inno Setup installer (Start Menu shortcut + optional "Open with Cadence" file associations; no admin required) | \`${EXE_SHA}\` |
+          | \`Cadence-6.8.1-Windows-x64-Beta.zip\` | Portable archive (extract and run \`cadence.exe\`; bundles VC++ runtime, \`cadence_backend.dll\`, \`libmpv-2.dll\`, and \`licenses/\`) | \`${ZIP_SHA}\` |
+
+          ### Highlights
+          - **Tablet-derived desktop UI:** Collapsible pill sidebar (switches to overlay at narrow widths), Mornye-style notched stage carousel, floating capsule mini-player, pushed/resizable right-side player panel, and 3-segment full-screen player (synced lyrics & reorderable queue).
+          - **Native Rust backend (\`cadence_backend.dll\`):** SQLite (WAL + FTS5) library storage, incremental folder scanner, live \`notify\` folder watcher, \`lofty\` metadata / ReplayGain / embedded & sidecar \`.lrc\`/\`.txt\` lyrics extraction, SHA-256 deduplicated cover cache, playlists, listening stats, mixes, and \`catch_unwind\`-guarded C-ABI via \`dart:ffi\`.
+          - **Audio playback engine (\`media_kit\` + LGPL \`libmpv-2.dll\`):** Audio-only baseline x86_64 build (MP3, FLAC, WAV, AAC, ALAC, M4A, OGG, Opus, AIFF, WavPack, etc.), gapless next-track pre-queueing, 10-band libavfilter equalizer with Nyquist clamping, ReplayGain, cubic volume scaling, playback speed control, and no Vulkan/GPU driver dependency.
+          - **Windows desktop integrations:** Windows System Media Transport Controls (SMTC) with ephemeral \`127.0.0.1\` loopback artwork server, \`ITaskbarList3\` thumbnail toolbar & taskbar progress bar, immersive dark titlebar, \`F11\` borderless fullscreen, PerMonitorV2 DPI scaling, keyboard shortcuts, drag-and-drop import, and context menus.
+          - **Added via PR:** https://github.com/RAFISHAKIMAHI/Cadence/pull/33
+
+          ### Beta Notes & Known Limitations
+          - **Unsigned Beta binary:** Windows SmartScreen may show an "Unknown publisher" warning on first launch (\`More info\` → \`Run anyway\`).
+          - **WASAPI exclusive mode & bit-perfect output:** Software conditions (exclusive request, unity volume, neutral EQ, ReplayGain off, 1.0× speed, sample-rate matching diagnostics) and automatic stall fallback are implemented and unit-tested. Headless CI (\`windows-2022\`) has no physical audio hardware/DAC, so real-device WASAPI exclusive mode and bit-perfect delivery require testing on physical Windows audio hardware during Beta.
+          - **Audio-only \`libmpv\` build:** Uses \`media-kit/libmpv-win32-audio-cmake\` \`20251213\` (mpv \`v0.35.1\`) to avoid the \`vulkan-1.dll\` runtime requirement; the newer mpv \`wasapi-exclusive-buffer\` tuning property is omitted because \`v0.35.1\` uses the driver's default buffer period.
+          - **Beta scope:** Windows x64 only (no ARM64 Windows build yet); optional "Open with Cadence" registration never overrides existing default audio associations.
+
+          ### Open-Source Attribution & Licensing
+          - **Cadence** — GPL-3.0-or-later (preserves upstream PixelPlayerOSS / PixelPlayer notices).
+          - **Mornye adapted components** (\`media_kit_playback_engine.dart\`, \`mpv_audio_filter_chain.dart\`, \`windows_smtc_service.dart\`, \`taskbar_controls.{h,cpp}\`, \`media_kit_libs_windows_audio\`) — Copyright 2026 zarzet, **LGPL-3.0-only**.
+          - **\`libmpv-2.dll\` & bundled FFmpeg** — \`media-kit/libmpv-win32-audio-cmake\` release \`20251213\` (\`--disable-gpl --disable-nonfree --enable-version3 --disable-vulkan\`, \`-Dgpl=false -Dvulkan=disabled\`), **LGPL-3.0 / LGPL-2.1-or-later**.
+          - **\`media_kit\` / \`media_kit_libs_windows_audio\` / \`smtc_windows\`** — MIT (\`flutter_rust_bridge\` pinned to \`2.11.1\` for \`smtc_windows\` ABI compatibility).
+          - **Google Sans Flex** — SIL Open Font License 1.1.
+          - Complete license texts and source notices are bundled inside \`licenses/\` and viewable in-app under **Settings → Open-source licenses**.
+          EOF
+          sed -i 's/^          //' release_notes.md
+
+          # Never pass --prerelease (Android 6.8.1 on this release is Stable)
+          gh release edit "$TAG" --notes-file release_notes.md
+
+          AFTER_JSON="$(gh release view "$TAG" --json tagName,name,isPrerelease,assets,url)"
+          echo "$AFTER_JSON"
+          test "$(echo "$AFTER_JSON" | jq -r '.isPrerelease')" = "false"
+          APK_DIGEST_AFTER="$(echo "$AFTER_JSON" | jq -r '.assets[] | select(.name == "Cadence-6.8.1.apk") | .digest')"
+          test "$APK_DIGEST_AFTER" = "$APK_DIGEST_BEFORE"
+          echo "$AFTER_JSON" | jq -e '.assets[] | select(.name == "Cadence-6.8.1-Windows-x64-Beta.zip")' >/dev/null
+          echo "$AFTER_JSON" | jq -e '.assets[] | select(.name == "Cadence-6.8.1-Windows-x64-Beta-Setup.exe")' >/dev/null
+          echo "Verified v6.8.1 release: Android APK untouched ($APK_DIGEST_AFTER), both Windows Beta assets live."
