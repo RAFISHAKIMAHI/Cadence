@@ -307,7 +307,7 @@
     <string name="home_oto_mix_rediscover">Rediscover</string>
     <string name="home_oto_mix_made_for_you">MADE FOR YOU</string>
     <string name="home_oto_mix_your_mix">Your\nMix</string>
-    <string name="home_oto_recently_added_songs">Recently added songs</string>
+    <string name="home_oto_recently_added_songs">Recently added</string>
     <string name="home_oto_recently_played_albums">Recently played albums</string>
     <string name="home_oto_recent_artists">Recent Artists</string>
     <string name="home_oto_your_library_eyebrow">YOUR LIBRARY</string>
@@ -340,7 +340,7 @@
     <string name="home_custom_section_quick_actions">Quick actions</string>
     <string name="home_custom_section_featured_mixes">Featured mixes</string>
     <string name="home_custom_section_recently_played_songs">Recently played</string>
-    <string name="home_custom_section_recently_added">Recently added songs</string>
+    <string name="home_custom_section_recently_added">Recently added</string>
     <string name="home_custom_section_recent_albums">Recently played albums</string>
     <string name="home_custom_section_recent_artists">Recent artists</string>
     <string name="home_custom_section_listening_stats">Listening stats</string>

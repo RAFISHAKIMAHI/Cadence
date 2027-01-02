@@ -49,10 +49,10 @@ enum HomeSectionId {
   static const List<HomeSectionId> defaultOrder = [
     quickActions,
     featuredMixes,
-    recentlyPlayed,
+    recentlyAdded,
     topAlbums,
     artists,
-    recentlyAdded,
+    recentlyPlayed,
     topTracks,
     favorites,
     listeningStats,
@@ -224,13 +224,36 @@ class CadenceAppState extends ChangeNotifier {
     _mornyeFeaturedMixes = s['mornye_featured_mixes'] as bool? ?? false;
     _mornyeFavorites = s['mornye_favorites'] as bool? ?? false;
     final rawOrder = s['home_section_order']?.toString();
+    final homeSchema = (s['home_layout_schema_version'] as num?)?.toInt() ?? 0;
     if (rawOrder != null && rawOrder.trim().isNotEmpty) {
       final parsed = rawOrder
           .split(',')
           .map((e) => HomeSectionId.fromKey(e.trim()))
           .whereType<HomeSectionId>()
           .toList();
-      _homeSectionOrder = HomeSectionId.sanitizeOrder(parsed);
+      final sanitized = HomeSectionId.sanitizeOrder(parsed);
+      if (homeSchema < 2) {
+        final recentlyPlayedIdx = sanitized.indexOf(HomeSectionId.recentlyPlayed);
+        final recentlyAddedIdx = sanitized.indexOf(HomeSectionId.recentlyAdded);
+        if (recentlyPlayedIdx >= 0 &&
+            recentlyAddedIdx >= 0 &&
+            recentlyPlayedIdx < recentlyAddedIdx) {
+          sanitized[recentlyPlayedIdx] = HomeSectionId.recentlyAdded;
+          sanitized[recentlyAddedIdx] = HomeSectionId.recentlyPlayed;
+        }
+        if (backend.isAvailable) {
+          unawaited(
+            backend.setSetting(
+              'home_section_order',
+              sanitized.map((e) => e.storageKey).join(','),
+            ),
+          );
+          unawaited(backend.setSetting('home_layout_schema_version', 2));
+        }
+      }
+      _homeSectionOrder = sanitized;
+    } else if (homeSchema < 2 && backend.isAvailable) {
+      unawaited(backend.setSetting('home_layout_schema_version', 2));
     }
     final rawHidden = s['home_hidden_sections']?.toString();
     if (rawHidden != null && rawHidden.trim().isNotEmpty) {
@@ -485,6 +508,7 @@ class CadenceAppState extends ChangeNotifier {
           _homeSectionOrder.map((e) => e.storageKey).join(','),
         ),
       );
+      unawaited(backend.setSetting('home_layout_schema_version', 2));
     }
     notifyListeners();
   }
@@ -498,6 +522,7 @@ class CadenceAppState extends ChangeNotifier {
     if (backend.isAvailable) {
       unawaited(backend.setSetting('home_section_order', ''));
       unawaited(backend.setSetting('home_hidden_sections', ''));
+      unawaited(backend.setSetting('home_layout_schema_version', 2));
       unawaited(backend.setSetting('mornye_stage_cards', true));
       unawaited(backend.setSetting('mornye_featured_mixes', false));
       unawaited(backend.setSetting('mornye_favorites', false));

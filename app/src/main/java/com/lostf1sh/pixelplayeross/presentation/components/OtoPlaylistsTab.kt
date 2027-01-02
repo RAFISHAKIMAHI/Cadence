@@ -1,9 +1,14 @@
 package com.lostf1sh.pixelplayeross.presentation.components
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -36,13 +41,14 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.MoreVert
@@ -63,6 +69,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
@@ -70,6 +77,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.material3.ripple
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -85,6 +94,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -113,7 +123,6 @@ import com.lostf1sh.pixelplayeross.presentation.navigation.Screen
 import com.lostf1sh.pixelplayeross.presentation.navigation.navigateSafely
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerViewModel
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlaylistUiState
-import com.lostf1sh.pixelplayeross.ui.theme.LocalPixelPlayerDarkTheme
 import com.lostf1sh.pixelplayeross.utils.formatSongCount
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -127,7 +136,7 @@ private val OtoPlaylistArtTargetSize = Size(180, 180)
 
 /**
  * Playlists tab layout:
- * - Two colorful quick-access hero cards (Favorites & History) with subtle watermark icons
+ * - Two Material You 3 Expressive quick-access hero cards (Favorites & History) with organic shapes
  * - Sort pill (e.g. NAME ↑) + segmented List/Grid toggle pill
  * - 2-column staggered grid of slanted playlist cards
  * - Rounded-square "+" FAB to create a manual or smart playlist
@@ -933,6 +942,7 @@ internal fun computeHeroCollapseFraction(
     return (collapseOffsetPx / maxCollapsePx).coerceIn(0f, 1f)
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun OtoPlaylistHeroShortcutsRow(
     onFavoritesClick: () -> Unit,
@@ -940,19 +950,15 @@ private fun OtoPlaylistHeroShortcutsRow(
     collapseFraction: Float = 0f,
     modifier: Modifier = Modifier
 ) {
-    val isDark = LocalPixelPlayerDarkTheme.current
+    val colorScheme = MaterialTheme.colorScheme
+    val favContainerStart = colorScheme.primaryContainer
+    val favContainerEnd = lerp(colorScheme.primaryContainer, colorScheme.surfaceContainerHigh, 0.28f)
+    val histContainerStart = colorScheme.tertiaryContainer
+    val histContainerEnd = lerp(colorScheme.tertiaryContainer, colorScheme.surfaceContainerHigh, 0.28f)
 
-    val favBg = if (isDark) Color(0xFF473E63) else Color(0xFFE7DFFA)
-    val favBadgeBg = if (isDark) Color(0xFFD5C4F7) else Color(0xFF5D4B8A)
-    val favBadgeIcon = if (isDark) Color(0xFF332652) else Color.White
-    val favText = if (isDark) Color.White else Color(0xFF281D45)
-    val favWatermark = if (isDark) Color.White.copy(alpha = 0.14f) else Color(0xFF5D4B8A).copy(alpha = 0.12f)
-
-    val histBg = if (isDark) Color(0xFF0A4F66) else Color(0xFFD1EEF7)
-    val histBadgeBg = if (isDark) Color(0xFF8BD4F4) else Color(0xFF0B5F7A)
-    val histBadgeIcon = if (isDark) Color(0xFF063445) else Color.White
-    val histText = if (isDark) Color.White else Color(0xFF073140)
-    val histWatermark = if (isDark) Color.White.copy(alpha = 0.14f) else Color(0xFF0B5F7A).copy(alpha = 0.12f)
+    val favBadgeShape = MaterialShapes.Cookie9Sided.toShape()
+    val histBadgeShape = MaterialShapes.Cookie6Sided.toShape()
+    val histAmbientShape = MaterialShapes.SoftBurst.toShape()
 
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -960,12 +966,16 @@ private fun OtoPlaylistHeroShortcutsRow(
     ) {
         OtoPlaylistHeroShortcutCard(
             title = stringResource(R.string.home_oto_action_favorites),
-            icon = Icons.Rounded.FavoriteBorder,
-            backgroundColor = favBg,
-            badgeBackgroundColor = favBadgeBg,
-            badgeIconTint = favBadgeIcon,
-            titleColor = favText,
-            watermarkColor = favWatermark,
+            icon = Icons.Rounded.Favorite,
+            containerStartColor = favContainerStart,
+            containerEndColor = favContainerEnd,
+            badgeShape = favBadgeShape,
+            badgeBackgroundColor = colorScheme.primary,
+            badgeIconTint = colorScheme.onPrimary,
+            titleColor = colorScheme.onPrimaryContainer,
+            ambientShape = favBadgeShape,
+            ambientColor = colorScheme.primary.copy(alpha = 0.12f),
+            borderColor = colorScheme.onPrimaryContainer.copy(alpha = 0.08f),
             collapseFraction = collapseFraction,
             onClick = onFavoritesClick,
             modifier = Modifier.weight(1f)
@@ -973,11 +983,15 @@ private fun OtoPlaylistHeroShortcutsRow(
         OtoPlaylistHeroShortcutCard(
             title = stringResource(R.string.home_oto_action_history),
             icon = Icons.Rounded.History,
-            backgroundColor = histBg,
-            badgeBackgroundColor = histBadgeBg,
-            badgeIconTint = histBadgeIcon,
-            titleColor = histText,
-            watermarkColor = histWatermark,
+            containerStartColor = histContainerStart,
+            containerEndColor = histContainerEnd,
+            badgeShape = histBadgeShape,
+            badgeBackgroundColor = colorScheme.tertiary,
+            badgeIconTint = colorScheme.onTertiary,
+            titleColor = colorScheme.onTertiaryContainer,
+            ambientShape = histAmbientShape,
+            ambientColor = colorScheme.tertiary.copy(alpha = 0.12f),
+            borderColor = colorScheme.onTertiaryContainer.copy(alpha = 0.08f),
             collapseFraction = collapseFraction,
             onClick = onHistoryClick,
             modifier = Modifier.weight(1f)
@@ -985,113 +999,179 @@ private fun OtoPlaylistHeroShortcutsRow(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun OtoPlaylistHeroShortcutCard(
     title: String,
     icon: ImageVector,
-    backgroundColor: Color,
+    containerStartColor: Color,
+    containerEndColor: Color,
+    badgeShape: Shape,
     badgeBackgroundColor: Color,
     badgeIconTint: Color,
     titleColor: Color,
-    watermarkColor: Color,
+    ambientShape: Shape,
+    ambientColor: Color,
+    borderColor: Color,
     collapseFraction: Float = 0f,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val clampedCollapse = collapseFraction.coerceIn(0f, 1f)
-    val cardHeight = lerp(114.dp, 48.dp, clampedCollapse)
-    val cornerRadius = lerp(22.dp, 16.dp, clampedCollapse)
+    val cardHeight = lerp(118.dp, 52.dp, clampedCollapse)
+    val idleCorner = lerp(28.dp, 20.dp, clampedCollapse)
+    val pressedCorner = lerp(18.dp, 14.dp, clampedCollapse)
+
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (isPressed) 0.96f else 1f,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "heroShortcutPressScale"
+    )
+    val cornerRadius by animateDpAsState(
+        targetValue = if (isPressed) pressedCorner else idleCorner,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "heroShortcutCornerRadius"
+    )
     val shape = RoundedCornerShape(cornerRadius)
-    val watermarkAlpha = (1f - clampedCollapse * 1.6f).coerceIn(0f, 1f)
+    val ambientAlpha = (1f - clampedCollapse * 1.6f).coerceIn(0f, 1f)
     val stackedAlpha = (1f - clampedCollapse * 2f).coerceIn(0f, 1f)
     val compactAlpha = ((clampedCollapse - 0.5f) * 2f).coerceIn(0f, 1f)
 
-    Box(
+    Surface(
         modifier = modifier
             .height(cardHeight)
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            }
             .clip(shape)
-            .background(backgroundColor)
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = ripple(),
+                onClick = onClick
+            ),
+        shape = shape,
+        color = containerStartColor,
+        border = BorderStroke(1.dp, borderColor)
     ) {
-        if (watermarkAlpha > 0.01f) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = watermarkColor,
-                modifier = Modifier
-                    .size(86.dp)
-                    .align(Alignment.BottomEnd)
-                    .offset(x = 14.dp, y = 16.dp)
-                    .graphicsLayer { alpha = watermarkAlpha }
-            )
-        }
-
-        if (clampedCollapse < 0.5f) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = stackedAlpha }
-                    .padding(14.dp),
-                verticalArrangement = Arrangement.SpaceBetween
-            ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.linearGradient(
+                        colors = listOf(containerStartColor, containerEndColor)
+                    )
+                )
+        ) {
+            if (ambientAlpha > 0.01f) {
                 Box(
                     modifier = Modifier
-                        .size(34.dp)
-                        .clip(CircleShape)
-                        .background(badgeBackgroundColor),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = badgeIconTint,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold
-                    ),
-                    color = titleColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                        .size(96.dp)
+                        .align(Alignment.BottomEnd)
+                        .offset(x = 18.dp, y = 20.dp)
+                        .graphicsLayer { alpha = ambientAlpha }
+                        .clip(ambientShape)
+                        .background(ambientColor)
                 )
             }
-        } else {
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = compactAlpha }
-                    .padding(horizontal = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Box(
+
+            if (clampedCollapse < 0.5f) {
+                Column(
                     modifier = Modifier
-                        .size(28.dp)
-                        .clip(CircleShape)
-                        .background(badgeBackgroundColor),
-                    contentAlignment = Alignment.Center
+                        .fillMaxSize()
+                        .graphicsLayer { alpha = stackedAlpha }
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = badgeIconTint,
-                        modifier = Modifier.size(15.dp)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(badgeShape)
+                                .background(badgeBackgroundColor),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = null,
+                                tint = badgeIconTint,
+                                modifier = Modifier.size(21.dp)
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .clip(CircleShape)
+                                .background(titleColor.copy(alpha = 0.10f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                                contentDescription = null,
+                                tint = titleColor.copy(alpha = 0.85f),
+                                modifier = Modifier.size(15.dp)
+                            )
+                        }
+                    }
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = (-0.3).sp
+                        ),
+                        color = titleColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold
-                    ),
-                    color = titleColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+            } else {
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer { alpha = compactAlpha }
+                        .padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(30.dp)
+                            .clip(badgeShape)
+                            .background(badgeBackgroundColor),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            tint = badgeIconTint,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        color = titleColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                        contentDescription = null,
+                        tint = titleColor.copy(alpha = 0.78f),
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
             }
         }
     }

@@ -83,7 +83,7 @@ const val MIN_TABLET_PLAYER_WIDTH_PERCENT = 26
 const val MAX_TABLET_PLAYER_WIDTH_PERCENT = 50
 const val DEFAULT_TABLET_PLAYER_WIDTH_PERCENT = 34
 
-const val CURRENT_HOME_LAYOUT_SCHEMA_VERSION = 4
+const val CURRENT_HOME_LAYOUT_SCHEMA_VERSION = 5
 
 object MornyeMixPlayButtonShape {
     const val ROUNDED_SQUARE = "rounded_square"
@@ -1022,11 +1022,21 @@ constructor(
                     com.lostf1sh.pixelplayeross.data.model.HomeSectionId.DEFAULT_HIDDEN
             } else if (storedSchemaVersion < CURRENT_HOME_LAYOUT_SCHEMA_VERSION) {
                 val mutable = rawOrder.toMutableList()
-                val topTracksIdx = mutable.indexOf(com.lostf1sh.pixelplayeross.data.model.HomeSectionId.TOP_TRACKS)
-                val recentlyAddedIdx = mutable.indexOf(com.lostf1sh.pixelplayeross.data.model.HomeSectionId.RECENTLY_ADDED)
-                if (topTracksIdx >= 0 && recentlyAddedIdx >= 0 && topTracksIdx < recentlyAddedIdx) {
-                    mutable[topTracksIdx] = com.lostf1sh.pixelplayeross.data.model.HomeSectionId.RECENTLY_ADDED
-                    mutable[recentlyAddedIdx] = com.lostf1sh.pixelplayeross.data.model.HomeSectionId.TOP_TRACKS
+                if (storedSchemaVersion < 4) {
+                    val topTracksIdx = mutable.indexOf(com.lostf1sh.pixelplayeross.data.model.HomeSectionId.TOP_TRACKS)
+                    val recentlyAddedIdx = mutable.indexOf(com.lostf1sh.pixelplayeross.data.model.HomeSectionId.RECENTLY_ADDED)
+                    if (topTracksIdx >= 0 && recentlyAddedIdx >= 0 && topTracksIdx < recentlyAddedIdx) {
+                        mutable[topTracksIdx] = com.lostf1sh.pixelplayeross.data.model.HomeSectionId.RECENTLY_ADDED
+                        mutable[recentlyAddedIdx] = com.lostf1sh.pixelplayeross.data.model.HomeSectionId.TOP_TRACKS
+                    }
+                }
+                if (storedSchemaVersion < 5) {
+                    val recentlyPlayedIdx = mutable.indexOf(com.lostf1sh.pixelplayeross.data.model.HomeSectionId.RECENTLY_PLAYED_SONGS)
+                    val recentlyAddedIdx = mutable.indexOf(com.lostf1sh.pixelplayeross.data.model.HomeSectionId.RECENTLY_ADDED)
+                    if (recentlyPlayedIdx >= 0 && recentlyAddedIdx >= 0 && recentlyPlayedIdx < recentlyAddedIdx) {
+                        mutable[recentlyPlayedIdx] = com.lostf1sh.pixelplayeross.data.model.HomeSectionId.RECENTLY_ADDED
+                        mutable[recentlyAddedIdx] = com.lostf1sh.pixelplayeross.data.model.HomeSectionId.RECENTLY_PLAYED_SONGS
+                    }
                 }
                 mutable.toList() to parsedHidden
             } else {
@@ -1057,8 +1067,10 @@ constructor(
     /**
      * Performs one-time migrations for Home layout defaults:
      * - < 3: applies updated section order/visibility and Search pill header style.
-     * - == 3: swaps Top tracks and Recently added songs in stored order.
-     * - < 4: initializes per-section Mornye stage card defaults (Top albums ON, Mixes & Favorites OFF).
+     * - < 4: swaps Top tracks and Recently added in stored order, and initializes per-section
+     *        Mornye stage card defaults (Top albums ON, Mixes & Favorites OFF).
+     * - < 5: swaps Recently played and Recently added in stored order without overwriting
+     *        existing v4 users' Mornye stage card toggles.
      */
     suspend fun ensureHomeDefaultsV3Migrated() {
         dataStore.edit { preferences ->
@@ -1077,19 +1089,36 @@ constructor(
                 val rawOrder = com.lostf1sh.pixelplayeross.data.model.HomeSectionId.parseOrder(
                     preferences[PreferencesKeys.HOME_SECTION_ORDER]
                 ).toMutableList()
-                val topTracksIdx = rawOrder.indexOf(com.lostf1sh.pixelplayeross.data.model.HomeSectionId.TOP_TRACKS)
-                val recentlyAddedIdx = rawOrder.indexOf(com.lostf1sh.pixelplayeross.data.model.HomeSectionId.RECENTLY_ADDED)
-                if (topTracksIdx >= 0 && recentlyAddedIdx >= 0 && topTracksIdx < recentlyAddedIdx) {
-                    rawOrder[topTracksIdx] = com.lostf1sh.pixelplayeross.data.model.HomeSectionId.RECENTLY_ADDED
-                    rawOrder[recentlyAddedIdx] = com.lostf1sh.pixelplayeross.data.model.HomeSectionId.TOP_TRACKS
+                var orderChanged = false
+                if (storedSchemaVersion < 4) {
+                    val topTracksIdx = rawOrder.indexOf(com.lostf1sh.pixelplayeross.data.model.HomeSectionId.TOP_TRACKS)
+                    val recentlyAddedIdx = rawOrder.indexOf(com.lostf1sh.pixelplayeross.data.model.HomeSectionId.RECENTLY_ADDED)
+                    if (topTracksIdx >= 0 && recentlyAddedIdx >= 0 && topTracksIdx < recentlyAddedIdx) {
+                        rawOrder[topTracksIdx] = com.lostf1sh.pixelplayeross.data.model.HomeSectionId.RECENTLY_ADDED
+                        rawOrder[recentlyAddedIdx] = com.lostf1sh.pixelplayeross.data.model.HomeSectionId.TOP_TRACKS
+                        orderChanged = true
+                    }
+                }
+                if (storedSchemaVersion < 5) {
+                    val recentlyPlayedIdx = rawOrder.indexOf(com.lostf1sh.pixelplayeross.data.model.HomeSectionId.RECENTLY_PLAYED_SONGS)
+                    val recentlyAddedIdx = rawOrder.indexOf(com.lostf1sh.pixelplayeross.data.model.HomeSectionId.RECENTLY_ADDED)
+                    if (recentlyPlayedIdx >= 0 && recentlyAddedIdx >= 0 && recentlyPlayedIdx < recentlyAddedIdx) {
+                        rawOrder[recentlyPlayedIdx] = com.lostf1sh.pixelplayeross.data.model.HomeSectionId.RECENTLY_ADDED
+                        rawOrder[recentlyAddedIdx] = com.lostf1sh.pixelplayeross.data.model.HomeSectionId.RECENTLY_PLAYED_SONGS
+                        orderChanged = true
+                    }
+                }
+                if (orderChanged) {
                     preferences[PreferencesKeys.HOME_SECTION_ORDER] =
                         com.lostf1sh.pixelplayeross.data.model.HomeSectionId.serializeOrder(rawOrder)
                 }
             }
-            if (storedSchemaVersion < CURRENT_HOME_LAYOUT_SCHEMA_VERSION) {
+            if (storedSchemaVersion < 4) {
                 preferences[PreferencesKeys.HOME_MORNYE_TOP_ALBUMS] = true
                 preferences[PreferencesKeys.HOME_MORNYE_FEATURED_MIXES] = false
                 preferences[PreferencesKeys.HOME_MORNYE_FAVORITES] = false
+            }
+            if (storedSchemaVersion < CURRENT_HOME_LAYOUT_SCHEMA_VERSION) {
                 preferences[PreferencesKeys.HOME_LAYOUT_SCHEMA_VERSION] = CURRENT_HOME_LAYOUT_SCHEMA_VERSION
             }
         }
