@@ -5,6 +5,7 @@ import '../../models/library_models.dart';
 import '../../services/audio/audio_controller.dart';
 import '../../services/audio/playback_engine.dart';
 import '../widgets/artwork_widget.dart';
+import '../widgets/wavy_slider_expressive.dart';
 
 /// Compact floating mini-player capsule positioned bottom-center, matching
 /// Cadence's tablet mini-player (circular art, title/artist, prev/play-pause/next,
@@ -14,31 +15,29 @@ class CadenceFloatingMiniPlayer extends StatelessWidget {
     super.key,
     required this.audio,
     required this.onExpand,
-    this.maxWidth = 440,
+    this.maxWidth = 430,
+    this.embedded = false,
   });
 
   final AudioController audio;
   final VoidCallback onExpand;
   final double maxWidth;
+  final bool embedded;
 
   @override
   Widget build(BuildContext context) {
     final song = audio.currentSong;
     if (song == null) return const SizedBox.shrink();
     final scheme = Theme.of(context).colorScheme;
+    final capsuleColor = Color.lerp(scheme.primaryContainer, scheme.surfaceContainerHigh, 0.30)!;
 
-    return ConstrainedBox(
-      constraints: BoxConstraints(maxWidth: maxWidth, minWidth: 260),
-      child: Material(
-        elevation: 8,
-        shadowColor: Colors.black.withValues(alpha: 0.35),
-        color: scheme.surfaceContainerHigh,
-        shape: const StadiumBorder(),
-        child: InkWell(
-          onTap: onExpand,
-          customBorder: const StadiumBorder(),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(8, 7, 10, 7),
+    final inner = InkWell(
+      onTap: onExpand,
+      customBorder: const StadiumBorder(),
+      child: SizedBox(
+        height: 64,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(9, 7, 10, 7),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -95,100 +94,109 @@ class CadenceFloatingMiniPlayer extends StatelessWidget {
             ),
           ),
         ),
+      );
+
+    if (embedded) return inner;
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: maxWidth, minWidth: 260),
+      child: Material(
+        elevation: 6,
+        shadowColor: Colors.black.withValues(alpha: 0.30),
+        color: capsuleColor,
+        shape: const StadiumBorder(),
+        child: inner,
       ),
     );
   }
 }
 
 /// Right-side pushed expanded player panel matching Cadence's tablet portrait
-/// side panel design.
+/// side panel design (album-art tinted container, swipeable artwork, wavy seek bar).
 class CadenceSidePlayerPanel extends StatelessWidget {
   const CadenceSidePlayerPanel({
     super.key,
     required this.appState,
     required this.audio,
+    this.embedded = false,
   });
 
   final CadenceAppState appState;
   final AudioController audio;
+  final bool embedded;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final song = audio.currentSong;
+    final panelColor = Color.lerp(scheme.primaryContainer, scheme.surfaceContainerHigh, 0.35)!;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainer,
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.25)),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(28),
-        child: song == null
-            ? Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
+    final body = song == null
+        ? Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.music_note_rounded, size: 42, color: scheme.onSurfaceVariant),
+                const SizedBox(height: 8),
+                Text('Nothing playing', style: TextStyle(color: scheme.onSurfaceVariant)),
+              ],
+            ),
+          )
+        : Padding(
+            padding: const EdgeInsets.fromLTRB(18, 12, 18, 16),
+            child: Column(
+              children: [
+                // Panel header
+                Row(
                   children: [
-                    Icon(Icons.music_note_rounded, size: 42, color: scheme.onSurfaceVariant),
-                    const SizedBox(height: 8),
-                    Text('Nothing playing', style: TextStyle(color: scheme.onSurfaceVariant)),
+                    IconButton(
+                      tooltip: 'Collapse to mini-player',
+                      onPressed: () =>
+                          appState.setPlayerPresentation(PlayerPresentation.mini),
+                      icon: const Icon(Icons.keyboard_arrow_down_rounded),
+                    ),
+                    const Expanded(
+                      child: Text(
+                        'Now Playing',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Full-screen player (F11)',
+                      onPressed: appState.toggleFullScreenPlayer,
+                      icon: const Icon(Icons.open_in_full_rounded, size: 19),
+                    ),
                   ],
                 ),
-              )
-            : Padding(
-                padding: const EdgeInsets.fromLTRB(18, 12, 18, 16),
-                child: Column(
-                  children: [
-                    // Panel header
-                    Row(
-                      children: [
-                        IconButton(
-                          tooltip: 'Collapse to mini-player',
-                          onPressed: () =>
-                              appState.setPlayerPresentation(PlayerPresentation.mini),
-                          icon: const Icon(Icons.keyboard_arrow_down_rounded),
-                        ),
-                        const Expanded(
-                          child: Text(
-                            'Now Playing',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
+                const SizedBox(height: 10),
+                // Responsive swipeable square artwork (left = next, right = previous)
+                Expanded(
+                  child: Center(
+                    child: _SwipeableAlbumArt(
+                      audio: audio,
+                      child: AspectRatio(
+                        aspectRatio: 1,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(24),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.28),
+                                blurRadius: 22,
+                                offset: const Offset(0, 10),
+                              ),
+                            ],
                           ),
-                        ),
-                        IconButton(
-                          tooltip: 'Full-screen player (F11)',
-                          onPressed: appState.toggleFullScreenPlayer,
-                          icon: const Icon(Icons.open_in_full_rounded, size: 19),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    // Responsive square artwork
-                    Expanded(
-                      child: Center(
-                        child: AspectRatio(
-                          aspectRatio: 1,
-                          child: Container(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(24),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.28),
-                                  blurRadius: 22,
-                                  offset: const Offset(0, 10),
-                                ),
-                              ],
-                            ),
-                            child: ArtworkWidget(
-                              path: song.artworkPath,
-                              borderRadius: 24,
-                              fallbackIcon: Icons.album_rounded,
-                            ),
+                          child: ArtworkWidget(
+                            path: song.artworkPath,
+                            borderRadius: 24,
+                            fallbackIcon: Icons.album_rounded,
                           ),
                         ),
                       ),
                     ),
+                  ),
+                ),
                     const SizedBox(height: 16),
                     if (song.formatBadge.isNotEmpty || audio.exclusiveStatus == ExclusiveOutputStatus.active)
                       Padding(
@@ -282,9 +290,19 @@ class CadenceSidePlayerPanel extends StatelessWidget {
                         _SpeedButton(audio: audio),
                       ],
                     ),
-                  ],
-                ),
+                ],
               ),
+            );
+
+    if (embedded) return body;
+    return Container(
+      decoration: BoxDecoration(
+        color: panelColor,
+        borderRadius: BorderRadius.circular(28),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(28),
+        child: body,
       ),
     );
   }
@@ -368,23 +386,26 @@ class CadenceFullScreenPlayer extends StatelessWidget {
                       children: [
                         Expanded(
                           child: Center(
-                            child: AspectRatio(
-                              aspectRatio: 1,
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(32),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withValues(alpha: 0.35),
-                                      blurRadius: 36,
-                                      offset: const Offset(0, 14),
-                                    ),
-                                  ],
-                                ),
-                                child: ArtworkWidget(
-                                  path: song.artworkPath,
-                                  borderRadius: 32,
-                                  fallbackIcon: Icons.album_rounded,
+                            child: _SwipeableAlbumArt(
+                              audio: audio,
+                              child: AspectRatio(
+                                aspectRatio: 1,
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(32),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withValues(alpha: 0.35),
+                                        blurRadius: 36,
+                                        offset: const Offset(0, 14),
+                                      ),
+                                    ],
+                                  ),
+                                  child: ArtworkWidget(
+                                    path: song.artworkPath,
+                                    borderRadius: 32,
+                                    fallbackIcon: Icons.album_rounded,
+                                  ),
                                 ),
                               ),
                             ),
@@ -652,18 +673,21 @@ class _PlayerSeekBarState extends State<_PlayerSeekBar> {
     final scheme = Theme.of(context).colorScheme;
     final durMs = widget.audio.duration.inMilliseconds.toDouble().clamp(1.0, double.infinity);
     final valMs = (_dragMs ?? widget.audio.position.inMilliseconds.toDouble()).clamp(0.0, durMs);
+    final fraction = (valMs / durMs).clamp(0.0, 1.0);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Slider(
-          value: valMs,
-          min: 0,
-          max: durMs,
-          onChanged: (v) => setState(() => _dragMs = v),
+        WavySliderExpressive(
+          value: fraction,
+          isPlaying: widget.audio.isPlaying,
+          activeColor: scheme.primary,
+          inactiveColor: scheme.onSurfaceVariant.withValues(alpha: 0.24),
+          thumbColor: scheme.primary,
+          onChanged: (v) => setState(() => _dragMs = v * durMs),
           onChangeEnd: (v) {
             setState(() => _dragMs = null);
-            widget.audio.seek(Duration(milliseconds: v.round()));
+            widget.audio.seek(Duration(milliseconds: (v * durMs).round()));
           },
         ),
         Padding(
@@ -854,6 +878,88 @@ class _BadgePill extends StatelessWidget {
           fontWeight: FontWeight.w700,
           letterSpacing: 0.3,
           color: textColor ?? scheme.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
+}
+
+/// Horizontal swipeable album artwork container matching Cadence Android's
+/// swipe-to-skip gesture (drag left = next track, drag right = previous track).
+class _SwipeableAlbumArt extends StatefulWidget {
+  const _SwipeableAlbumArt({
+    required this.audio,
+    required this.child,
+  });
+
+  final AudioController audio;
+  final Widget child;
+
+  @override
+  State<_SwipeableAlbumArt> createState() => _SwipeableAlbumArtState();
+}
+
+class _SwipeableAlbumArtState extends State<_SwipeableAlbumArt>
+    with SingleTickerProviderStateMixin {
+  double _dragDx = 0.0;
+  late final AnimationController _snapController;
+  double _snapStartDx = 0.0;
+
+  @override
+  void initState() {
+    super.initState();
+    _snapController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 240),
+    )..addListener(() {
+        setState(() {
+          final t = Curves.easeOutBack.transform(_snapController.value);
+          _dragDx = _snapStartDx * (1.0 - t);
+        });
+      });
+  }
+
+  @override
+  void dispose() {
+    _snapController.dispose();
+    super.dispose();
+  }
+
+  void _snapBack() {
+    _snapStartDx = _dragDx;
+    _snapController.forward(from: 0.0);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final norm = (_dragDx.abs() / 180.0).clamp(0.0, 1.0);
+    final scale = 1.0 - norm * 0.08;
+
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onHorizontalDragStart: (_) {
+        if (_snapController.isAnimating) _snapController.stop();
+      },
+      onHorizontalDragUpdate: (d) {
+        setState(() {
+          _dragDx = (_dragDx + d.delta.dx).clamp(-140.0, 140.0);
+        });
+      },
+      onHorizontalDragEnd: (d) {
+        final vx = d.primaryVelocity ?? 0.0;
+        if (_dragDx < -72.0 || vx < -350.0) {
+          if (widget.audio.canSkipNext) widget.audio.skipNext();
+        } else if (_dragDx > 72.0 || vx > 350.0) {
+          if (widget.audio.canSkipPrevious) widget.audio.skipPrevious();
+        }
+        _snapBack();
+      },
+      onHorizontalDragCancel: _snapBack,
+      child: Transform.translate(
+        offset: Offset(_dragDx * 0.65, 0),
+        child: Transform.scale(
+          scale: scale,
+          child: widget.child,
         ),
       ),
     );

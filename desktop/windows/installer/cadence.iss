@@ -5,11 +5,11 @@
   #define OutputDir "..\..\build\installer"
 #endif
 #ifndef OutputBaseName
-  #define OutputBaseName "Cadence-6.8.1-Windows-x64-Beta-Setup"
+  #define OutputBaseName "Cadence-7.0.0-Windows-x64-Setup"
 #endif
 
 #define AppName "Cadence"
-#define AppVerDisplay "6.8.1 Beta"
+#define AppVerDisplay "7.0.0"
 #define AppExe "cadence.exe"
 #define AppUserModelId "com.lostf1sh.cadence"
 #define AppUrl "https://github.com/RAFISHAKIMAHI/Cadence"
@@ -23,7 +23,7 @@ AppPublisher=RAFISHAKIMAHI
 AppPublisherURL={#AppUrl}
 AppSupportURL={#AppUrl}/issues
 AppUpdatesURL={#AppUrl}/releases
-VersionInfoVersion=6.8.1.0
+VersionInfoVersion=7.0.0.0
 VersionInfoProductName={#AppName}
 VersionInfoDescription={#AppName} {#AppVerDisplay} Setup
 PrivilegesRequired=lowest

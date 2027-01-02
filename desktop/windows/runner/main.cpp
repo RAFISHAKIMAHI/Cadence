@@ -23,7 +23,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   FlutterWindow window(project, std::move(command_line_arguments));
   Win32Window::Point origin(60, 40);
   Win32Window::Size size(1280, 800);
-  if (!window.Create(L"Cadence 6.8.1 Beta", origin, size)) {
+  if (!window.Create(L"Cadence", origin, size)) {
     ::CoUninitialize();
     return EXIT_FAILURE;
   }

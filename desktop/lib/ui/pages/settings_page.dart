@@ -210,10 +210,22 @@ class SettingsPage extends StatelessWidget {
               ),
               SwitchListTile(
                 secondary: const Icon(Icons.view_carousel_outlined),
-                title: const Text('Mornye Stage Cards on Home'),
+                title: const Text('Mornye Stage Cards: Top Albums'),
                 subtitle: const Text('Notched album stage cards with circle → rotating flower play button'),
-                value: appState.mornyeStageCards,
-                onChanged: appState.setMornyeStageCards,
+                value: appState.mornyeTopAlbums,
+                onChanged: appState.setMornyeTopAlbums,
+              ),
+              SwitchListTile(
+                secondary: const Icon(Icons.auto_awesome_outlined),
+                title: const Text('Mornye Style: Featured Mixes'),
+                value: appState.mornyeFeaturedMixes,
+                onChanged: appState.setMornyeFeaturedMixes,
+              ),
+              SwitchListTile(
+                secondary: const Icon(Icons.favorite_outline_rounded),
+                title: const Text('Mornye Style: Favorites'),
+                value: appState.mornyeFavorites,
+                onChanged: appState.setMornyeFavorites,
               ),
               ListTile(
                 leading: const Icon(Icons.width_normal_rounded),
@@ -226,6 +238,60 @@ class SettingsPage extends StatelessWidget {
                   onChangeEnd: (v) => appState.setSidePanelWidth(v, persist: true),
                 ),
               ),
+            ],
+          ),
+        ),
+
+        // 3b. Home Screen Customization (matches Android HomeCustomizationSheet)
+        const SizedBox(height: 22),
+        const _SectionLabel('Home Screen Customization'),
+        Card(
+          child: Column(
+            children: [
+              ListTile(
+                leading: const Icon(Icons.dashboard_customize_outlined),
+                title: const Text('Sections & Order'),
+                subtitle: const Text('Toggle visibility or reorder sections shown on Home'),
+                trailing: TextButton(
+                  onPressed: appState.resetHomeLayout,
+                  child: const Text('Reset'),
+                ),
+              ),
+              const Divider(height: 1),
+              for (var i = 0; i < appState.homeSectionOrder.length; i++) ...[
+                Builder(
+                  builder: (context) {
+                    final section = appState.homeSectionOrder[i];
+                    final visible = !appState.hiddenHomeSections.contains(section);
+                    return ListTile(
+                      dense: true,
+                      leading: Checkbox(
+                        value: visible,
+                        onChanged: (v) =>
+                            appState.toggleHomeSectionVisible(section, v ?? true),
+                      ),
+                      title: Text(section.label),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            tooltip: 'Move up',
+                            icon: const Icon(Icons.arrow_upward_rounded, size: 18),
+                            onPressed: i > 0 ? () => appState.moveHomeSection(i, i - 1) : null,
+                          ),
+                          IconButton(
+                            tooltip: 'Move down',
+                            icon: const Icon(Icons.arrow_downward_rounded, size: 18),
+                            onPressed: i < appState.homeSectionOrder.length - 1
+                                ? () => appState.moveHomeSection(i, i + 1)
+                                : null,
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ],
             ],
           ),
         ),
@@ -258,7 +324,7 @@ class SettingsPage extends StatelessWidget {
           ),
         ),
 
-        // 5. About (Clearly identifies Windows Beta vs Android Stable)
+        // 5. About
         const SizedBox(height: 22),
         const _SectionLabel('About'),
         Card(
@@ -269,9 +335,9 @@ class SettingsPage extends StatelessWidget {
                   borderRadius: BorderRadius.circular(10),
                   child: Image.asset('assets/images/cadence_logo.png', width: 42, height: 42),
                 ),
-                title: const Text('Cadence 6.8.1 Beta', style: TextStyle(fontWeight: FontWeight.w700)),
+                title: const Text('Cadence 7.0.0', style: TextStyle(fontWeight: FontWeight.w700)),
                 subtitle: Text(
-                  'Windows x64 Desktop Preview • Flutter + Rust + libmpv\n'
+                  'Windows x64 Desktop • Flutter + Rust + libmpv\n'
                   'Backend: ${appState.backend.isAvailable ? "Rust native library connected" : (appState.backend.unavailableReason ?? "Unavailable")}',
                 ),
                 isThreeLine: true,
@@ -333,7 +399,14 @@ class _ShortcutHint extends StatelessWidget {
           child: Text(keys, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
         ),
         const SizedBox(width: 6),
-        Text(action, style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant)),
+        Flexible(
+          child: Text(
+            action,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant),
+          ),
+        ),
       ],
     );
   }

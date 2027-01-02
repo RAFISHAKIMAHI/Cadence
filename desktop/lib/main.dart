@@ -108,7 +108,7 @@ Future<void> main(List<String> args) async {
 
 Future<int> _runSmokeTest(String smokeArg) async {
   final report = <String, dynamic>{
-    'app': 'Cadence 6.8.1 Beta',
+    'app': 'Cadence 7.0.0',
     'platform': Platform.operatingSystem,
     'ok': false,
   };
@@ -238,7 +238,7 @@ class _CadenceDesktopAppState extends State<CadenceDesktopApp> {
     unawaited(WindowsPlatformChannels.setDarkTitleBar(effectiveDark));
 
     return MaterialApp(
-      title: 'Cadence 6.8.1 Beta',
+      title: 'Cadence 7.0.0',
       debugShowCheckedModeBanner: false,
       theme: lightTheme,
       darkTheme: darkTheme,

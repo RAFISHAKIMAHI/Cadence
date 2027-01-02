@@ -19,6 +19,7 @@ The full text of every license listed below is bundled in `licenses/texts/`.
 | Cadence | RAFI SHAKI MAHI (modified from PixelPlayerOSS, Nov 2026–present) | GPL-3.0 |
 | PixelPlayerOSS | Theo Vilardo, Duhan (lostf1sh) & PixelPlayerOSS contributors | GPL-3.0 |
 | PixelPlayer Contributors (MIT-era) | Theo Vilardo & open-source contributors | MIT License |
+| Mornye | zarzet · `https://github.com/mornyeapp/Mornye` (stage carousel card design & Windows audio engine) | LGPL-3.0 |
 
 ## Libraries
 

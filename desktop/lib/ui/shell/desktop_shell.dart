@@ -1,3 +1,5 @@
+import 'dart:ui' show lerpDouble;
+
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -24,9 +26,66 @@ class DesktopShell extends StatefulWidget {
   State<DesktopShell> createState() => _DesktopShellState();
 }
 
-class _DesktopShellState extends State<DesktopShell> {
+class _DesktopShellState extends State<DesktopShell>
+    with TickerProviderStateMixin {
   bool _isDraggingFiles = false;
   bool _hoveringResizeGutter = false;
+
+  late final AnimationController _morphController;
+  late final AnimationController _fullScreenController;
+  PlayerPresentation _lastPresentation = PlayerPresentation.mini;
+
+  @override
+  void initState() {
+    super.initState();
+    _lastPresentation = widget.appState.playerPresentation;
+    _morphController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 340),
+      value: _lastPresentation == PlayerPresentation.mini ? 0.0 : 1.0,
+    );
+    _fullScreenController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 320),
+      value: _lastPresentation == PlayerPresentation.fullScreen ? 1.0 : 0.0,
+    );
+    widget.appState.addListener(_syncPlayerAnimations);
+  }
+
+  @override
+  void didUpdateWidget(covariant DesktopShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.appState != widget.appState) {
+      oldWidget.appState.removeListener(_syncPlayerAnimations);
+      widget.appState.addListener(_syncPlayerAnimations);
+      _syncPlayerAnimations();
+    }
+  }
+
+  void _syncPlayerAnimations() {
+    final next = widget.appState.playerPresentation;
+    if (next == _lastPresentation) return;
+    _lastPresentation = next;
+    switch (next) {
+      case PlayerPresentation.mini:
+        _fullScreenController.animateTo(0.0, curve: Curves.easeOutCubic);
+        _morphController.animateTo(0.0, curve: Curves.easeOutCubic);
+      case PlayerPresentation.sidePanel:
+        _fullScreenController.animateTo(0.0, curve: Curves.easeOutCubic);
+        _morphController.animateTo(1.0, curve: Curves.easeOutCubic);
+      case PlayerPresentation.fullScreen:
+        _morphController.animateTo(1.0, curve: Curves.easeOutCubic);
+        _fullScreenController.animateTo(1.0, curve: Curves.easeOutCubic);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.appState.removeListener(_syncPlayerAnimations);
+    _morphController.dispose();
+    _fullScreenController.dispose();
+    super.dispose();
+  }
 
   Future<void> _pickMusicFolder() async {
     final path = await FilePicker.getDirectoryPath(dialogTitle: 'Add Music Folder');
@@ -159,35 +218,85 @@ class _DesktopShellState extends State<DesktopShell> {
             backgroundColor: scheme.surfaceContainerLowest,
             body: LayoutBuilder(
               builder: (context, constraints) {
-                final isCompactWindow = constraints.maxWidth < 1000;
-                final showSidePanel =
-                    app.playerPresentation == PlayerPresentation.sidePanel &&
-                        audio.hasTrack &&
-                        constraints.maxWidth >= 820;
-                final showMiniPlayer = audio.hasTrack &&
-                    app.playerPresentation == PlayerPresentation.mini;
+                final containerW = constraints.maxWidth;
+                final containerH = constraints.maxHeight;
+                final isCompactWindow = containerW < 1000;
+                final sidebarExpandedEffective = isCompactWindow ? false : app.sidebarExpanded;
+                final sidebarWidth = sidebarExpandedEffective
+                    ? CadencePillSidebar.expandedWidth
+                    : CadencePillSidebar.collapsedWidth;
+                final sidebarOccupied = 12.0 + sidebarWidth + 12.0;
+                final pushesContent = containerW >= 840;
+                final maxPanelW = (containerW * 0.46).clamp(300.0, 500.0);
+                final panelWidth = app.sidePanelWidth
+                    .clamp(300.0, maxPanelW)
+                    .clamp(280.0, (containerW - 24.0).clamp(280.0, 600.0));
 
-                return Stack(
-                  children: [
-                    // Primary desktop split layout
-                    Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Row(
-                        children: [
-                          // Left: Fixed pill sidebar (collapsed icon-only when narrow)
-                          CadencePillSidebar(
-                            currentDestination: app.destination,
-                            expanded: isCompactWindow ? false : app.sidebarExpanded,
-                            onToggleExpand: () =>
-                                app.toggleSidebar(isOverlay: isCompactWindow),
-                            onSelect: app.navigate,
-                          ),
-                          const SizedBox(width: 12),
-                          // Center: Main browsing area (pushes cleanly when side panel opens!)
-                          Expanded(
-                            child: Stack(
-                              children: [
-                                Container(
+                return AnimatedBuilder(
+                  animation: Listenable.merge([_morphController, _fullScreenController]),
+                  builder: (context, _) {
+                    final morph = audio.hasTrack ? _morphController.value.clamp(0.0, 1.0) : 0.0;
+                    final fs = audio.hasTrack ? _fullScreenController.value.clamp(0.0, 1.0) : 0.0;
+                    final reservedRight =
+                        (pushesContent && audio.hasTrack) ? (panelWidth + 14.0) * morph : 0.0;
+
+                    // Exact geometry interpolation mirroring TabletResponsivePlayerHost.kt:
+                    // 1) MINI capsule (bottom-center of main browsing area)
+                    final availContentW = (containerW - sidebarOccupied).clamp(240.0, 4000.0);
+                    final miniW = (availContentW - 32.0).clamp(260.0, 430.0);
+                    const miniH = 64.0;
+                    final maxMiniLeft = (containerW - miniW - 12.0).clamp(0.0, 4000.0);
+                    final miniLeft = (sidebarOccupied + (availContentW - miniW) / 2.0)
+                        .clamp((sidebarOccupied + 4.0).clamp(0.0, maxMiniLeft), maxMiniLeft);
+                    final miniTop = (containerH - 16.0 - miniH).clamp(12.0, containerH);
+                    const miniCorner = 32.0;
+
+                    // 2) SIDE_PANEL (right edge)
+                    final panelH = (containerH - 24.0).clamp(260.0, containerH);
+                    final panelLeft = (containerW - panelWidth - 12.0).clamp(12.0, containerW);
+                    const panelTop = 12.0;
+                    const panelCorner = 28.0;
+
+                    // 3) Stage 1 (MINI -> SIDE_PANEL) -> Stage 2 (SIDE_PANEL -> FULL_SCREEN)
+                    final s1Left = lerpDouble(miniLeft, panelLeft, morph)!;
+                    final s1Top = lerpDouble(miniTop, panelTop, morph)!;
+                    final s1W = lerpDouble(miniW, panelWidth, morph)!;
+                    final s1H = lerpDouble(miniH, panelH, morph)!;
+                    final s1Corner = lerpDouble(miniCorner, panelCorner, morph)!;
+
+                    final curLeft = lerpDouble(s1Left, 0.0, fs)!;
+                    final curTop = lerpDouble(s1Top, 0.0, fs)!;
+                    final curW = lerpDouble(s1W, containerW, fs)!;
+                    final curH = lerpDouble(s1H, containerH, fs)!;
+                    final curCorner = lerpDouble(s1Corner, 0.0, fs)!;
+
+                    final miniAlpha = (1.0 - morph * 2.5).clamp(0.0, 1.0);
+                    final fullAlpha = ((morph - 0.16) / 0.56).clamp(0.0, 1.0);
+                    final playerSurfaceColor = Color.lerp(
+                      Color.lerp(scheme.primaryContainer, scheme.surfaceContainerHigh, 0.30)!,
+                      Color.lerp(scheme.primaryContainer, scheme.surfaceContainerHigh, 0.35)!,
+                      morph,
+                    )!;
+                    final overlayScrimAlpha =
+                        !pushesContent ? morph * (1.0 - fs) * 0.42 : 0.0;
+
+                    return Stack(
+                      children: [
+                        // Primary desktop split layout (main content pushes smoothly)
+                        Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Row(
+                            children: [
+                              CadencePillSidebar(
+                                currentDestination: app.destination,
+                                expanded: sidebarExpandedEffective,
+                                onToggleExpand: () =>
+                                    app.toggleSidebar(isOverlay: isCompactWindow),
+                                onSelect: app.navigate,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Container(
                                   decoration: BoxDecoration(
                                     color: scheme.surfaceContainerLow,
                                     borderRadius: BorderRadius.circular(28),
@@ -199,7 +308,6 @@ class _DesktopShellState extends State<DesktopShell> {
                                     borderRadius: BorderRadius.circular(28),
                                     child: Column(
                                       children: [
-                                        // Top desktop utility header bar
                                         _TopBar(appState: app),
                                         if (app.scanProgress.scanning)
                                           _ScanProgressBanner(progress: app.scanProgress),
@@ -224,27 +332,33 @@ class _DesktopShellState extends State<DesktopShell> {
                                     ),
                                   ),
                                 ),
-                                // Floating bottom-center mini-player capsule
-                                if (showMiniPlayer)
-                                  Positioned(
-                                    left: 16,
-                                    right: 16,
-                                    bottom: 18,
-                                    child: Center(
-                                      child: CadenceFloatingMiniPlayer(
-                                        audio: audio,
-                                        onExpand: () => app.setPlayerPresentation(
-                                          PlayerPresentation.sidePanel,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                              ],
+                              ),
+                              if (reservedRight > 0.5) SizedBox(width: reservedRight),
+                            ],
+                          ),
+                        ),
+
+                        // Subtle overlay scrim when side panel overlays narrow windows (< 840px)
+                        if (overlayScrimAlpha > 0.01)
+                          Positioned.fill(
+                            child: GestureDetector(
+                              onTap: () =>
+                                  app.setPlayerPresentation(PlayerPresentation.mini),
+                              child: Container(
+                                color: scheme.surfaceContainerLowest
+                                    .withValues(alpha: overlayScrimAlpha),
+                              ),
                             ),
                           ),
-                          // Right: Draggable gutter + pushed expanded player panel
-                          if (showSidePanel) ...[
-                            MouseRegion(
+
+                        // Draggable resize gutter on left edge of open side panel
+                        if (audio.hasTrack && pushesContent && morph > 0.95 && fs < 0.05)
+                          Positioned(
+                            left: (curLeft - 14.0).clamp(0.0, containerW),
+                            top: curTop,
+                            width: 14,
+                            height: curH,
+                            child: MouseRegion(
                               cursor: SystemMouseCursors.resizeColumn,
                               onEnter: (_) => setState(() => _hoveringResizeGutter = true),
                               onExit: (_) => setState(() => _hoveringResizeGutter = false),
@@ -256,97 +370,131 @@ class _DesktopShellState extends State<DesktopShell> {
                                 onHorizontalDragEnd: (_) {
                                   app.setSidePanelWidth(app.sidePanelWidth, persist: true);
                                 },
-                                child: SizedBox(
-                                  width: 14,
-                                  child: Center(
-                                    child: AnimatedContainer(
-                                      duration: const Duration(milliseconds: 160),
-                                      width: _hoveringResizeGutter ? 4 : 2,
-                                      height: _hoveringResizeGutter ? 56 : 34,
-                                      decoration: BoxDecoration(
-                                        color: _hoveringResizeGutter
-                                            ? scheme.primary.withValues(alpha: 0.75)
-                                            : scheme.outlineVariant.withValues(alpha: 0.45),
-                                        borderRadius: BorderRadius.circular(4),
-                                      ),
+                                child: Center(
+                                  child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 160),
+                                    width: _hoveringResizeGutter ? 4 : 2,
+                                    height: _hoveringResizeGutter ? 56 : 34,
+                                    decoration: BoxDecoration(
+                                      color: _hoveringResizeGutter
+                                          ? scheme.primary.withValues(alpha: 0.75)
+                                          : scheme.outlineVariant.withValues(alpha: 0.45),
+                                      borderRadius: BorderRadius.circular(4),
                                     ),
                                   ),
                                 ),
                               ),
                             ),
-                            SizedBox(
-                              width: app.sidePanelWidth.clamp(
-                                300.0,
-                                (constraints.maxWidth * 0.46).clamp(300.0, 500.0),
-                              ),
-                              child: CadenceSidePlayerPanel(
-                                appState: app,
-                                audio: audio,
+                          ),
+
+                        // Continuous morphing player surface (MINI <-> SIDE_PANEL <-> FULL_SCREEN)
+                        if (audio.hasTrack)
+                          Positioned(
+                            left: curLeft,
+                            top: curTop,
+                            width: curW,
+                            height: curH,
+                            child: Material(
+                              color: playerSurfaceColor,
+                              elevation: lerpDouble(6.0, 0.0, fs)!,
+                              shadowColor: Colors.black.withValues(alpha: 0.30),
+                              borderRadius: BorderRadius.circular(curCorner),
+                              clipBehavior: Clip.antiAlias,
+                              child: Stack(
+                                fit: StackFit.expand,
+                                children: [
+                                  if (miniAlpha > 0.01)
+                                    Opacity(
+                                      opacity: miniAlpha,
+                                      child: IgnorePointer(
+                                        ignoring: app.playerPresentation !=
+                                            PlayerPresentation.mini,
+                                        child: CadenceFloatingMiniPlayer(
+                                          audio: audio,
+                                          embedded: true,
+                                          onExpand: () => app.setPlayerPresentation(
+                                            PlayerPresentation.sidePanel,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  if (morph > 0.06)
+                                    Opacity(
+                                      opacity: fullAlpha,
+                                      child: IgnorePointer(
+                                        ignoring: app.playerPresentation ==
+                                            PlayerPresentation.mini,
+                                        child: fs >= 0.45
+                                            ? CadenceFullScreenPlayer(
+                                                appState: app,
+                                                audio: audio,
+                                              )
+                                            : CadenceSidePlayerPanel(
+                                                appState: app,
+                                                audio: audio,
+                                                embedded: true,
+                                              ),
+                                      ),
+                                    ),
+                                ],
                               ),
                             ),
-                          ],
-                        ],
-                      ),
-                    ),
-
-                    // Narrow-window overlay pill sidebar
-                    if (isCompactWindow && app.sidebarOverlayOpen) ...[
-                      Positioned.fill(
-                        child: GestureDetector(
-                          onTap: app.closeSidebarOverlay,
-                          child: Container(
-                            color: scheme.scrim.withValues(alpha: 0.42),
                           ),
-                        ),
-                      ),
-                      Positioned(
-                        left: 12,
-                        top: 12,
-                        bottom: 12,
-                        child: CadencePillSidebar(
-                          currentDestination: app.destination,
-                          expanded: true,
-                          isOverlay: true,
-                          onToggleExpand: app.closeSidebarOverlay,
-                          onSelect: app.navigate,
-                        ),
-                      ),
-                    ],
 
-                    // Full-screen 3-segment player overlay
-                    if (app.playerPresentation == PlayerPresentation.fullScreen &&
-                        audio.hasTrack)
-                      Positioned.fill(
-                        child: CadenceFullScreenPlayer(
-                          appState: app,
-                          audio: audio,
-                        ),
-                      ),
-
-                    // Drag-and-drop overlay indicator
-                    if (_isDraggingFiles)
-                      Positioned.fill(
-                        child: Container(
-                          color: scheme.primaryContainer.withValues(alpha: 0.85),
-                          alignment: Alignment.center,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.library_add_rounded, size: 64, color: scheme.onPrimaryContainer),
-                              const SizedBox(height: 12),
-                              Text(
-                                'Drop music files or folders to add & play',
-                                style: TextStyle(
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.w700,
-                                  color: scheme.onPrimaryContainer,
-                                ),
+                        // Narrow-window overlay pill sidebar
+                        if (isCompactWindow && app.sidebarOverlayOpen) ...[
+                          Positioned.fill(
+                            child: GestureDetector(
+                              onTap: app.closeSidebarOverlay,
+                              child: Container(
+                                color: scheme.scrim.withValues(alpha: 0.42),
                               ),
-                            ],
+                            ),
                           ),
-                        ),
-                      ),
-                  ],
+                          Positioned(
+                            left: 12,
+                            top: 12,
+                            bottom: 12,
+                            child: CadencePillSidebar(
+                              currentDestination: app.destination,
+                              expanded: true,
+                              isOverlay: true,
+                              onToggleExpand: app.closeSidebarOverlay,
+                              onSelect: app.navigate,
+                            ),
+                          ),
+                        ],
+
+                        // Drag-and-drop overlay indicator
+                        if (_isDraggingFiles)
+                          Positioned.fill(
+                            child: Container(
+                              color: scheme.primaryContainer.withValues(alpha: 0.85),
+                              alignment: Alignment.center,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.library_add_rounded,
+                                    size: 64,
+                                    color: scheme.onPrimaryContainer,
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Text(
+                                    'Drop music files or folders to add & play',
+                                    style: TextStyle(
+                                      fontSize: 22,
+                                      fontWeight: FontWeight.w700,
+                                      color: scheme.onPrimaryContainer,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
+                    );
+                  },
                 );
               },
             ),
@@ -366,73 +514,102 @@ class _TopBar extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 14, 16, 4),
-      child: Row(
-        children: [
-          InkWell(
-            borderRadius: BorderRadius.circular(22),
-            onTap: () => appState.navigate(NavDestination.search),
-            child: Container(
-              width: 300,
-              height: 40,
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              decoration: BoxDecoration(
-                color: scheme.surfaceContainer,
-                borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.28)),
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.search_rounded, size: 18, color: scheme.onSurfaceVariant),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Search library…',
-                      style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13.5),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final tight = constraints.maxWidth < 460;
+          final showBadge = constraints.maxWidth >= 340;
+          return Row(
+            children: [
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 300),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(22),
+                      onTap: () => appState.navigate(NavDestination.search),
+                      child: Container(
+                        height: 40,
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        decoration: BoxDecoration(
+                          color: scheme.surfaceContainer,
+                          borderRadius: BorderRadius.circular(22),
+                          border: Border.all(
+                            color: scheme.outlineVariant.withValues(alpha: 0.28),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(Icons.search_rounded, size: 18, color: scheme.onSurfaceVariant),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Search library…',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: scheme.onSurfaceVariant,
+                                  fontSize: 13.5,
+                                ),
+                              ),
+                            ),
+                            if (!tight) ...[
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: scheme.surfaceContainerHighest,
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  'Ctrl+K',
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
                     ),
                   ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: scheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      'Ctrl+K',
-                      style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: scheme.onSurfaceVariant),
+                ),
+              ),
+              if (showBadge) ...[
+                const SizedBox(width: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: scheme.secondaryContainer.withValues(alpha: 0.7),
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                  child: Text(
+                    'Windows 7.0.0',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onSecondaryContainer,
                     ),
                   ),
-                ],
+                ),
+              ],
+              const SizedBox(width: 6),
+              IconButton(
+                tooltip: 'Toggle window fullscreen',
+                onPressed: appState.toggleWindowFullscreen,
+                icon: Icon(
+                  appState.isWindowFullscreen
+                      ? Icons.fullscreen_exit_rounded
+                      : Icons.fullscreen_rounded,
+                  size: 20,
+                ),
               ),
-            ),
-          ),
-          const Spacer(),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: scheme.secondaryContainer.withValues(alpha: 0.7),
-              borderRadius: BorderRadius.circular(99),
-            ),
-            child: Text(
-              'Windows 6.8.1 Beta',
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: scheme.onSecondaryContainer,
-              ),
-            ),
-          ),
-          const SizedBox(width: 6),
-          IconButton(
-            tooltip: 'Toggle window fullscreen',
-            onPressed: appState.toggleWindowFullscreen,
-            icon: Icon(
-              appState.isWindowFullscreen
-                  ? Icons.fullscreen_exit_rounded
-                  : Icons.fullscreen_rounded,
-              size: 20,
-            ),
-          ),
-        ],
+            ],
+          );
+        },
       ),
     );
   }
@@ -457,11 +634,19 @@ class _ScanProgressBanner extends StatelessWidget {
         children: [
           Row(
             children: [
-              const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)),
+              const SizedBox(
+                width: 14,
+                height: 14,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
               const SizedBox(width: 10),
               Text(
                 'Scanning library: ${progress.scannedFiles} / ${progress.totalFiles}',
-                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: scheme.onPrimaryContainer),
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: scheme.onPrimaryContainer,
+                ),
               ),
             ],
           ),

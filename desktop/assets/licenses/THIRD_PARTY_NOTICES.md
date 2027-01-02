@@ -1,6 +1,6 @@
 # Cadence Desktop (Windows x64) — Third-Party Notices
 
-This build is **Cadence 6.8.1 Beta** for Windows (`cadence.exe`).  
+This build is **Cadence 7.0.0** for Windows (`cadence.exe`).  
 Application source code is licensed under **GPL-3.0-or-later** (`GPL-3.0.txt`).
 
 ## Upstream Cadence / PixelPlayerOSS / PixelPlayer
